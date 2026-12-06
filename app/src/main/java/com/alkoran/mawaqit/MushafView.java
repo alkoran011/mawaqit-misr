@@ -219,12 +219,28 @@ public class MushafView extends View {
 
         // bookmark: a soft gold wash behind the marked ayah
         if (bookmark != null) {
+            // one wash per line the marked ayah runs across, not one box per word
+            int line = 0;
+            float left = 0, right = 0, top = 0, bottom = 0;
+            boolean open = false;
             for (Placed p : placed) {
-                if (p.kind != WORD || !bookmark.equals(p.ayah)) continue;
-                float pad = Ui.dp(getContext(), 2);
-                canvas.drawRoundRect(p.x - pad, p.lineTop + pad, p.x + p.width + pad,
-                        p.lineBottom - pad, pad * 2, pad * 2, highlight);
+                boolean marked = p.kind == WORD && bookmark.equals(p.ayah);
+                if (!marked) continue;
+                int pLine = Math.round(p.lineTop);
+                if (!open || pLine != line) {
+                    if (open) wash(canvas, left, top, right, bottom);
+                    line = pLine;
+                    left = p.x;
+                    right = p.x + p.width;
+                    top = p.lineTop;
+                    bottom = p.lineBottom;
+                    open = true;
+                } else {
+                    left = Math.min(left, p.x);
+                    right = Math.max(right, p.x + p.width);
+                }
             }
+            if (open) wash(canvas, left, top, right, bottom);
         }
 
         ink.setTextAlign(Paint.Align.LEFT);
@@ -270,6 +286,12 @@ public class MushafView extends View {
             default:
                 return super.onTouchEvent(e);
         }
+    }
+
+    private void wash(Canvas canvas, float left, float top, float right, float bottom) {
+        float pad = Ui.dp(getContext(), 2);
+        float r = Ui.dp(getContext(), 4);
+        canvas.drawRoundRect(left - pad, top + pad, right + pad, bottom - pad, r, r, highlight);
     }
 
     private Placed hitTest(float x, float y) {

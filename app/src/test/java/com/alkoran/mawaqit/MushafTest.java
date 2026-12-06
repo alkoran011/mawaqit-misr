@@ -32,7 +32,7 @@ import java.util.Set;
  * The PNGs it writes are drawn by the app's own view, not by a mock.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34)
+@Config(sdk = 34, qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class MushafTest {
 
