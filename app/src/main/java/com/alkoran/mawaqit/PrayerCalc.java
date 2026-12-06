@@ -1,0 +1,73 @@
+package com.alkoran.mawaqit;
+
+public final class PrayerCalc {
+    public static final int FAJR = 0, SUNRISE = 1, DHUHR = 2, ASR = 3, MAGHRIB = 4, ISHA = 5;
+    public static final double FAJR_ANGLE = 19.5;   // Egyptian General Authority of Survey
+    public static final double ISHA_ANGLE = 17.5;   // Egyptian General Authority of Survey
+
+    private static double rad(double d) { return Math.toRadians(d); }
+    private static double deg(double r) { return Math.toDegrees(r); }
+    private static double mod(double a, double b) { return a - b * Math.floor(a / b); }
+
+    private static double julianDay(int y, int m, int d) {
+        if (m <= 2) { y -= 1; m += 12; }
+        double A = Math.floor(y / 100.0);
+        double B = 2 - A + Math.floor(A / 4.0);
+        return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+    }
+
+    /** Local times in decimal hours, index by FAJR..ISHA. */
+    public static double[] times(int year, int month, int day, double lat, double lon, double tzHours) {
+        double jd = julianDay(year, month, day) - lon / 360.0;
+        double t = (jd - 2451545.0) / 36525.0;
+
+        double L0 = mod(280.46646 + t * (36000.76983 + t * 0.0003032), 360.0);
+        double M = 357.52911 + t * (35999.05029 - 0.0001537 * t);
+        double e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+        double C = Math.sin(rad(M)) * (1.914602 - t * (0.004817 + 0.000014 * t))
+                 + Math.sin(rad(2 * M)) * (0.019993 - 0.000101 * t)
+                 + Math.sin(rad(3 * M)) * 0.000289;
+        double trueLong = L0 + C;
+        double omega = 125.04 - 1934.136 * t;
+        double lambda = trueLong - 0.00569 - 0.00478 * Math.sin(rad(omega));
+        double eps0 = 23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0;
+        double eps = eps0 + 0.00256 * Math.cos(rad(omega));
+        double decl = deg(Math.asin(Math.sin(rad(eps)) * Math.sin(rad(lambda))));
+
+        double y = Math.tan(rad(eps / 2.0));
+        y = y * y;
+        double eqTime = 4.0 * deg(y * Math.sin(2 * rad(L0))
+                - 2 * e * Math.sin(rad(M))
+                + 4 * e * y * Math.sin(rad(M)) * Math.cos(2 * rad(L0))
+                - 0.5 * y * y * Math.sin(4 * rad(L0))
+                - 1.25 * e * e * Math.sin(2 * rad(M)));
+
+        double noonUT = 720.0 - 4.0 * lon - eqTime;          // minutes UT
+        double noonLocal = noonUT + tzHours * 60.0;          // minutes local
+
+        double hAsr = deg(Math.atan(1.0 / (1.0 + Math.tan(rad(Math.abs(lat - decl))))));
+
+        double[] out = new double[6];
+        out[FAJR]    = noonLocal - 4.0 * hourAngle(-FAJR_ANGLE, lat, decl);
+        out[SUNRISE] = noonLocal - 4.0 * hourAngle(-0.833, lat, decl);
+        out[DHUHR]   = noonLocal;
+        out[ASR]     = noonLocal + 4.0 * hourAngle(hAsr, lat, decl);
+        out[MAGHRIB] = noonLocal + 4.0 * hourAngle(-0.833, lat, decl);
+        out[ISHA]    = noonLocal + 4.0 * hourAngle(-ISHA_ANGLE, lat, decl);
+        return out;
+    }
+
+    private static double hourAngle(double altitude, double lat, double decl) {
+        double c = (Math.sin(rad(altitude)) - Math.sin(rad(lat)) * Math.sin(rad(decl)))
+                 / (Math.cos(rad(lat)) * Math.cos(rad(decl)));
+        c = Math.max(-1.0, Math.min(1.0, c));
+        return deg(Math.acos(c));
+    }
+
+    /** Format a time given in minutes after local midnight. */
+    public static String hhmm(double minutes) {
+        int total = (int) Math.round(mod(minutes, 1440.0));
+        if (total >= 1440) total -= 1440;
+        return String.format("%02d:%02d", total / 60, total % 60);
+    }
+}
