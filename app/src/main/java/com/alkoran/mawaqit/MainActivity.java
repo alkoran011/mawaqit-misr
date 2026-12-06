@@ -28,6 +28,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -64,10 +65,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[5];
-    private final LinearLayout[] navItems = new LinearLayout[5];
-    private final ImageView[] navIcons = new ImageView[5];
-    private final TextView[] navTexts = new TextView[5];
+    private final View[] pages = new View[7];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -123,62 +121,182 @@ public class MainActivity extends Activity {
         root.addView(content, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        pages[0] = buildTimesPage();
-        pages[1] = buildQiblaPage();
-        pages[2] = buildAdhkarPage();
-        pages[3] = buildQuranPage();
-        pages[4] = buildSettingsPage();
+        pages[0] = buildHomePage();
+        pages[1] = buildTimesPage();
+        pages[2] = buildQiblaPage();
+        pages[3] = buildAdhkarPage();
+        pages[4] = buildQuranPage();
+        pages[5] = buildTasbihPage();
+        pages[6] = buildSettingsPage();
         for (View p : pages) content.addView(p);
 
-        root.addView(buildNavBar());
         showPage(0);
         return root;
     }
 
-    private View buildNavBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackground(Ui.rounded(this, Ui.BG2, 0, Ui.BORDER, 1));
-        bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 6));
+    public void showHome() {
+        showPage(0);
+    }
 
-        for (int i = 0; i < 5; i++) {
-            final int index = i;
-            LinearLayout item = new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
+    @Override public void onBackPressed() {
+        if (currentPage != 0) {
+            showPage(0);
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    /** Home: every section on one screen, one word each, one icon family. */
+    private View buildHomePage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(getString(R.string.app_name)));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 20));
+
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(3);
+        grid.setRowCount(2);
+        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        grid.setUseDefaultMargins(false);
+
+        String[] labels = {"المواقيت", "القبلة", "القرآن", "الأذكار", "المسبحة", "الإعدادات"};
+        int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
+                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_settings};
+        int[] targets = {1, 2, 4, 3, 5, 6};
+
+        for (int i = 0; i < labels.length; i++) {
+            final int target = targets[i];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setBackground(Ui.rounded(this, Ui.CARD, 18, Ui.BORDER, 1));
+            cell.setPadding(Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 14));
 
             ImageView icon = new ImageView(this);
-            icon.setImageResource(NAV_ICONS[i]);
-            icon.setColorFilter(Ui.MUTED);
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22));
-            item.addView(icon, ilp);
+            icon.setImageResource(icons[i]);
+            icon.setColorFilter(Ui.GOLD);
+            cell.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28)));
 
-            TextView label = Ui.text(this, NAV_LABELS[i], 10, Ui.MUTED, Ui.body(this));
+            TextView label = Ui.text(this, labels[i], 14, Ui.TEXT, Ui.body(this));
             label.setGravity(Gravity.CENTER);
-            label.setPadding(0, Ui.dp(this, 3), 0, 0);
-            item.addView(label);
+            label.setPadding(0, Ui.dp(this, 10), 0, 0);
+            cell.addView(label);
 
-            item.setOnClickListener(v -> showPage(index));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            bar.addView(item, lp);
+            cell.setOnClickListener(v -> showPage(target));
 
-            navItems[i] = item;
-            navIcons[i] = icon;
-            navTexts[i] = label;
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = 0;
+            lp.height = Ui.dp(this, 104);
+            lp.columnSpec = GridLayout.spec(i % 3, 1, GridLayout.FILL);
+            lp.rowSpec = GridLayout.spec(i / 3, 1, GridLayout.FILL);
+            lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
+            grid.addView(cell, lp);
         }
-        return bar;
+
+        body.addView(grid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView dedication = Ui.text(this, "صدقة جارية", 11, Ui.GOLD_DEEP, Ui.body(this));
+        dedication.setGravity(Gravity.CENTER);
+        dedication.setPadding(0, Ui.dp(this, 26), 0, 0);
+        body.addView(dedication);
+
+        scroll.addView(body);
+        page.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    /** Tasbih counter: the count and the target stay after the app is closed. */
+    private View buildTasbihPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header("المسبحة"));
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER_HORIZONTAL);
+        body.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 20));
+
+        final TextView count = Ui.text(this, "", 64, Ui.GOLD, Ui.numbers(this));
+        count.setGravity(Gravity.CENTER);
+        body.addView(count);
+
+        final TextView target = Ui.text(this, "", 13, Ui.MUTED, Ui.body(this));
+        target.setGravity(Gravity.CENTER);
+        target.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 18));
+        body.addView(target);
+
+        final int[] targets = {33, 99, 100};
+        final String[] names = {"٣٣", "٩٩", "١٠٠"};
+        final int[] chosen = {prefs.getInt("tasbih_target", 33)};
+        final int[] value = {prefs.getInt("tasbih_count", 0)};
+
+        final Runnable paint = () -> {
+            count.setText(Mushaf.arabic(value[0]));
+            target.setText("الهدف " + Mushaf.arabic(chosen[0]) + " — اضغط الرقم للتسبيح، اضغط مطولاً للتصفير");
+        };
+
+        LinearLayout pick = new LinearLayout(this);
+        pick.setOrientation(LinearLayout.HORIZONTAL);
+        pick.setGravity(Gravity.CENTER);
+        for (int i = 0; i < targets.length; i++) {
+            final int t = targets[i];
+            TextView b = Ui.text(this, names[i], 14, Ui.TEXT, Ui.numbers(this));
+            b.setGravity(Gravity.CENTER);
+            b.setBackground(Ui.rounded(this, Ui.CARD, 30, Ui.BORDER, 1));
+            b.setPadding(Ui.dp(this, 20), Ui.dp(this, 9), Ui.dp(this, 20), Ui.dp(this, 9));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(Ui.dp(this, 5), 0, Ui.dp(this, 5), 0);
+            b.setOnClickListener(v -> {
+                chosen[0] = t;
+                prefs.edit().putInt("tasbih_target", t).apply();
+                paint.run();
+            });
+            pick.addView(b, lp);
+        }
+        body.addView(pick);
+
+        TextView button = Ui.text(this, "سبّح", 20, Ui.BG, Ui.display(this));
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(Ui.rounded(this, Ui.GOLD, 26));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 62));
+        blp.topMargin = Ui.dp(this, 22);
+        button.setOnClickListener(v -> {
+            value[0]++;
+            prefs.edit().putInt("tasbih_count", value[0]).apply();
+            paint.run();
+        });
+        button.setOnLongClickListener(v -> {
+            value[0] = 0;
+            prefs.edit().putInt("tasbih_count", 0).apply();
+            paint.run();
+            return true;
+        });
+        body.addView(button, blp);
+
+        paint.run();
+        page.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll(page);
     }
 
     private void showPage(int which) {
         currentPage = which;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < pages.length; i++) {
+            if (pages[i] == null) continue;
             pages[i].setVisibility(i == which ? View.VISIBLE : View.GONE);
-            navIcons[i].setColorFilter(i == which ? Ui.GOLD : Ui.MUTED);
-            navTexts[i].setTextColor(i == which ? Ui.GOLD : Ui.MUTED);
-            navTexts[i].setTypeface(i == which ? Ui.display(this) : Ui.body(this));
         }
-        if (which == 1) updateQibla();
-        if (which == 0) updateCountdown();
+        if (which == 2) updateQibla();
+        if (which == 1) updateCountdown();
     }
 
     private View header(String title) {
@@ -192,6 +310,13 @@ public class MainActivity extends Activity {
 
         TextView t = Ui.text(this, title, 22, Ui.GOLD, Ui.display(this));
         top.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (currentPage != 0) {
+            TextView back = Ui.text(this, "رجوع", 13, Ui.GOLD, Ui.body(this));
+            back.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
+            back.setOnClickListener(v -> showHome());
+            top.addView(back, 0);
+        }
 
         TextView chip = Ui.text(this, cityName + " ▾", 12, Ui.TEXT, Ui.body(this));
         chip.setGravity(Gravity.CENTER);

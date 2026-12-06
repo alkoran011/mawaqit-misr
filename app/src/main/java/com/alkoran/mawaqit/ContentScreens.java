@@ -34,6 +34,13 @@ public final class ContentScreens {
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
+        back.setPadding(Ui.dp(a, 8), Ui.dp(a, 6), Ui.dp(a, 8), Ui.dp(a, 6));
+        back.setOnClickListener(v -> {
+            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+        });
+        top.addView(back);
+
         TextView t = Ui.text(a, title, 22, Ui.GOLD, Ui.display(a));
         if (titleOut != null && titleOut.length > 0) titleOut[0] = t;
         top.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -177,13 +184,18 @@ public final class ContentScreens {
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 8));
 
-        final TextView tabQuran = chipTab(a, "القرآن", true);
+        final TextView tabQuran = chipTab(a, "المصحف", true);
         final TextView tabHadith = chipTab(a, "الأحاديث", false);
         final TextView tabSources = chipTab(a, "المصادر", false);
         tabs.addView(tabQuran);
         tabs.addView(tabHadith);
         tabs.addView(tabSources);
         page.addView(tabs);
+
+        final FrameLayout mushaf = new FrameLayout(a);
+        mushaf.addView(MushafScreen.create(a, () -> {
+            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+        }));
 
         final ListView list = new ListView(a);
         list.setDivider(null);
@@ -193,6 +205,8 @@ public final class ContentScreens {
         sources.addView(sourcesBody(a));
         sources.setVisibility(View.GONE);
 
+        content.addView(mushaf, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         content.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         content.addView(sources, new LinearLayout.LayoutParams(
@@ -203,13 +217,14 @@ public final class ContentScreens {
         tabQuran.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("القرآن");
             setTab(a, tabQuran, tabHadith, tabSources, 0);
-            list.setVisibility(View.VISIBLE);
+            mushaf.setVisibility(View.VISIBLE);
+            list.setVisibility(View.GONE);
             sources.setVisibility(View.GONE);
-            list.setAdapter(surahAdapter(a, host));
         });
         tabHadith.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("الأحاديث");
             setTab(a, tabQuran, tabHadith, tabSources, 1);
+            mushaf.setVisibility(View.GONE);
             list.setVisibility(View.VISIBLE);
             sources.setVisibility(View.GONE);
             list.setAdapter(hadithAdapter(a));
@@ -217,11 +232,12 @@ public final class ContentScreens {
         tabSources.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("المصادر");
             setTab(a, tabQuran, tabHadith, tabSources, 2);
+            mushaf.setVisibility(View.GONE);
             list.setVisibility(View.GONE);
             sources.setVisibility(View.VISIBLE);
         });
 
-        list.setAdapter(surahAdapter(a, host));
+        list.setVisibility(View.GONE);
         host.addView(page);
         return host;
     }
