@@ -227,10 +227,9 @@ public final class ContentScreens {
     }
 
     /**
-     * The sources page: the licence text as it came, laid out as a document.
-     * Every line starts on the same right margin. A line that mixes Arabic with a Latin name or
-     * a URL is broken into separate lines, one script each, because a mixed line is what makes
-     * the spacing between the two scripts look wrong.
+     * The sources page: the licence text as it came, laid out as a document. Each bullet stays one
+     * whole sentence on the right margin; Latin names and links inside it are wrapped in Unicode
+     * bidi isolates (LRI ... PDI) so the direction does not leak and the spacing stays clean.
      */
     private static View sourcesBody(final Activity a) {
         LinearLayout box = new LinearLayout(a);
@@ -247,57 +246,63 @@ public final class ContentScreens {
             if (bullet) t = t.substring(2).trim();
             t = t.replace("**", "");
 
-            java.util.List<String[]> segs = scriptRuns(t);
-            boolean first = true;
-            for (String[] seg : segs) {
-                boolean arabic = "ar".equals(seg[0]);
-                // a comma left hanging at the seam of the two scripts reads as a typo
-                String text = seg[1].trim().replaceAll("^[،,؛;]+", "").replaceAll("[،,؛;]+$", "");
-                if (text.trim().isEmpty()) continue;
-                TextView v = Ui.text(a, (first && bullet ? "• " : "") + text,
-                        arabic ? 13.5f : 12.5f,
-                        arabic ? Ui.TEXT : Ui.MUTED, Ui.body(a));
-                v.setTextDirection(arabic ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
-                v.setGravity(Gravity.RIGHT | Gravity.TOP);
-                v.setLineSpacing(Ui.dp(a, 5), 1f);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = Ui.dp(a, first ? 10 : 3);
-                box.addView(v, lp);
-                first = false;
-            }
+            // no bullet glyph: a neutral character at the start of an RTL line is what makes the
+            // text engine move it to the wrong end. The spacing separates the lines.
+            TextView v = Ui.text(a, isolateLatin(t), 13.5f, Ui.TEXT, Ui.body(a));
+            v.setTextDirection(View.TEXT_DIRECTION_RTL);
+            v.setGravity(Gravity.RIGHT | Gravity.TOP);
+            v.setLineSpacing(Ui.dp(a, 6), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = Ui.dp(a, 12);
+            box.addView(v, lp);
         }
         return box;
     }
 
+    private static boolean isArabicLetter(char c) {
+        return (c >= 0x0620 && c <= 0x064A) || (c >= 0x066E && c <= 0x06D3)
+                || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF);
+    }
+
     /**
-     * Splits a line into runs of Arabic words and runs of Latin words. Digits and punctuation
-     * stay with the run they sit in, so only a real change of script starts a new line.
+     * Wraps every stretch of Latin text in LRI (U+2066) and PDI (U+2069). A link or a book name
+     * then sits inside an Arabic sentence without dragging the surrounding words around, and the
+     * sentence itself stays one sentence.
      */
-    private static java.util.List<String[]> scriptRuns(String s) {
-        java.util.List<String[]> out = new java.util.ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        String mode = null;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            String m;
-            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) m = "la";
-            else if ((c >= 0x0620 && c <= 0x064A) || (c >= 0x066E && c <= 0x06D3)
-                    || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF)) m = "ar";
-            else m = null;                                   // digits, spaces and punctuation
-            if (m == null) {
-                cur.append(c);
-                continue;
+    private static String isolateLatin(String s) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < s.length()) {
+            int j = i;
+            boolean latin = false;
+            while (j < s.length()) {
+                char c = s.charAt(j);
+                if (isArabicLetter(c)) break;
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) latin = true;
+                j++;
             }
-            if (mode != null && !mode.equals(m)) {
-                out.add(new String[]{mode, cur.toString()});
-                cur = new StringBuilder();
+            String run = s.substring(i, j);
+            if (!latin) {
+                out.append(run);
+            } else {
+                // Spaces and any comma at the seam stay outside the isolate: inside it they
+                // would be pushed to the far end of the Latin name and read as a typo.
+                int b = 0, e = run.length();
+                while (b < e && (Character.isWhitespace(run.charAt(b))
+                        || "\u060c,\u061b;:\u061f!.".indexOf(run.charAt(b)) >= 0)) b++;
+                while (e > b && (Character.isWhitespace(run.charAt(e - 1))
+                        || "\u060c,\u061b;:\u061f!.".indexOf(run.charAt(e - 1)) >= 0)) e--;
+                out.append(run, 0, b).append('\u2066').append(run, b, e).append('\u2069')
+                        .append(run, e, run.length());
             }
-            mode = m;
-            cur.append(c);
+            i = j;
+            if (i < s.length()) {                       // the Arabic letter that ended the run
+                out.append(s.charAt(i));
+                i++;
+            }
         }
-        if (cur.length() > 0) out.add(new String[]{mode == null ? "ar" : mode, cur.toString()});
-        return out;
+        return out.toString();
     }
 
     private static TextView chipTab(final Activity a, String label, boolean active) {
