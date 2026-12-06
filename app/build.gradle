@@ -8,9 +8,10 @@ android {
         applicationId "com.alkoran.mawaqit"
         minSdk 26
         targetSdk 34
-        versionCode 4
-        versionName "1.3"
-        setProperty("archivesBaseName", "mawaqity-1.3")
+        // versionCode comes from CI (monotonic per build) so every new APK installs over the previous one.
+        versionCode ((System.getenv("VERSION_CODE") ?: "4") as Integer)
+        versionName "1.4"
+        setProperty("archivesBaseName", "mawaqity-" + versionCode)
     }
 
     def keystorePath = System.getenv("KEYSTORE_PATH")
