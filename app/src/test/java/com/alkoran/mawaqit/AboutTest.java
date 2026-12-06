@@ -69,6 +69,12 @@ public class AboutTest {
         }
     }
 
+    private List<TextView> allTextViews(View v) {
+        List<TextView> views = new ArrayList<>();
+        collect(v, views);
+        return views;
+    }
+
     private List<String> texts(View v) {
         List<TextView> views = new ArrayList<>();
         collect(v, views);
@@ -92,9 +98,20 @@ public class AboutTest {
         for (String banned : new String[]{"ذكاء اصطناعي", "الذكاء الاصطناعي", "AI", "هيئة إفتاء", "فريق علماء"}) {
             assertFalse("الشاشة فيها كلام ممنوع: " + banned, joined.contains(banned));
         }
-        // اللينك لسه مش موجود: مفيش زرار ميت على الشاشة
-        assertTrue(AboutScreen.PAGE_URL.isEmpty());
-        assertFalse("فيه زرار زيارة من غير لينك", joined.contains("زيارة صفحتها"));
+        // اللينك موجود: زرار واضح بيفتح المتصفح بره التطبيق
+        assertFalse(AboutScreen.PAGE_URL.isEmpty());
+        assertTrue("الاسم الكامل مش في السطر", joined.contains("حسناء عزت سعد عبدالعزيز عوض"));
+        assertTrue("زرار الصفحة مش ظاهر", joined.contains("زيارة صفحتها"));
+        TextView open = null;
+        for (TextView t : allTextViews(about)) {
+            if ("زيارة صفحتها".contentEquals(t.getText())) open = t;
+        }
+        assertNotNull("مفيش زرار للصفحة", open);
+        open.performClick();
+        android.content.Intent sent = org.robolectric.Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull("الزرار مفتحش حاجة", sent);
+        assertEquals(android.content.Intent.ACTION_VIEW, sent.getAction());
+        assertEquals(AboutScreen.PAGE_URL, String.valueOf(sent.getData()));
 
         shot(about, "about-screen.png");
     }
