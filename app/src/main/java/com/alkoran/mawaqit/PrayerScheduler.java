@@ -16,7 +16,8 @@ import android.os.Build;
 import java.util.Calendar;
 
 /**
- * Schedules one alarm per prayer per day and turns those alarms into notifications.
+ * Schedules one alarm per prayer per day, plus an optional earlier reminder,
+ * and turns those alarms into notifications.
  * All times are computed on the device; nothing here touches the network.
  */
 public final class PrayerScheduler {
@@ -24,12 +25,21 @@ public final class PrayerScheduler {
     public static final String PREFS = "mawaqit";
     public static final String KEY_MASTER = "notif_master";
     public static final String KEY_CITY = "city";
+    public static final String KEY_METHOD = "method";
+    public static final String KEY_SOUND = "sound_uri";
+    public static final String KEY_SOUND_NAME = "sound_name";
     public static final String CHANNEL = "prayer_times";
+    public static final String CHANNEL_FAJR = "prayer_fajr";
     public static final String EXTRA_PRAYER = "prayer";
     public static final String EXTRA_LABEL = "label";
+    public static final String EXTRA_PRE = "pre";
+    public static final String EXTRA_PRE_MIN = "pre_min";
 
     public static final String[] PRAYERS = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
+    public static final int[] PRE_CHOICES = {0, 5, 10, 15, 30};
     private static final int DAYS_AHEAD = 3;
+    private static final int CODE_PRAYER = 0;      // 0..29
+    private static final int CODE_PRE = 100;       // 100..129
 
     private PrayerScheduler() {}
 
@@ -49,6 +59,15 @@ public final class PrayerScheduler {
         return prefs(ctx).getString(KEY_CITY, "القاهرة");
     }
 
+    public static int method(Context ctx) {
+        return prefs(ctx).getInt(KEY_METHOD, 0);
+    }
+
+    public static String methodName(Context ctx) {
+        int m = Math.max(0, Math.min(PrayerCalc.METHOD_NAMES.length - 1, method(ctx)));
+        return PrayerCalc.METHOD_NAMES[m];
+    }
+
     public static boolean masterOn(Context ctx) {
         return prefs(ctx).getBoolean(KEY_MASTER, false);
     }
@@ -57,30 +76,116 @@ public final class PrayerScheduler {
         return prefs(ctx).getBoolean("notif_" + index, true);
     }
 
-    /** Times in minutes after local midnight for the day that contains `when`. */
+    public static void setPrayerOn(Context ctx, int index, boolean on) {
+        prefs(ctx).edit().putBoolean("notif_" + index, on).apply();
+    }
+
+    /** Manual adjustment in minutes for one prayer (positive = later). */
+    public static int offset(Context ctx, int index) {
+        return prefs(ctx).getInt("off_" + index, 0);
+    }
+
+    public static void setOffset(Context ctx, int index, int minutes) {
+        prefs(ctx).edit().putInt("off_" + index, Math.max(-15, Math.min(15, minutes))).apply();
+    }
+
+    public static int[] offsets(Context ctx) {
+        int[] out = new int[6];
+        for (int i = 0; i < 6; i++) out[i] = offset(ctx, i);
+        return out;
+    }
+
+    /** Minutes before the prayer for the earlier reminder; 0 means no reminder. */
+    public static int preMinutes(Context ctx, int index) {
+        return prefs(ctx).getInt("pre_" + index, 0);
+    }
+
+    public static void setPreMinutes(Context ctx, int index, int minutes) {
+        prefs(ctx).edit().putInt("pre_" + index, minutes).apply();
+    }
+
+    public static String soundName(Context ctx) {
+        return prefs(ctx).getString(KEY_SOUND_NAME, "نغمة الإشعار الافتراضية");
+    }
+
+    /** Stored sound, or null for "silent" or "not chosen yet". */
+    private static Uri soundUri(Context ctx) {
+        String s = prefs(ctx).getString(KEY_SOUND, null);
+        if (s == null || s.isEmpty()) return null;
+        return Uri.parse(s);
+    }
+
+    public static boolean hasCustomSound(Context ctx) {
+        String s = prefs(ctx).getString(KEY_SOUND, null);
+        return s != null && !s.isEmpty();
+    }
+
+    /** Saves the chosen sound and rebuilds the notification channels so it takes effect. */
+    public static void setSound(Context ctx, Uri uri, String name) {
+        prefs(ctx).edit()
+                .putString(KEY_SOUND, uri == null ? "" : uri.toString())
+                .putString(KEY_SOUND_NAME, name)
+                .apply();
+        recreateChannels(ctx);
+    }
+
+    /** Times in minutes after local midnight for the day that contains `when`, with manual offsets. */
     public static double[] timesFor(Context ctx, long when) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(when);
         double tz = c.getTimeZone().getOffset(when) / 3600000.0;
-        return PrayerCalc.times(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
-                c.get(Calendar.DAY_OF_MONTH), lat(ctx), lon(ctx), tz);
+        double[] t = PrayerCalc.times(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
+                c.get(Calendar.DAY_OF_MONTH), lat(ctx), lon(ctx), tz, method(ctx));
+        int[] off = offsets(ctx);
+        for (int i = 0; i < 6; i++) t[i] += off[i];
+        return t;
     }
 
     public static void initChannel(Context ctx) {
+        initChannels(ctx);
+    }
+
+    public static void initChannels(Context ctx) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "مواقيت الصلاة", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("تنبيه عند دخول وقت كل صلاة");
-        ch.enableVibration(false);
-        ch.setShowBadge(true);
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+
+        Uri sound = soundUri(ctx);
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
+
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "مواقيت الصلاة",
+                NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription("تنبيه عند دخول وقت كل صلاة");
+        ch.enableVibration(false);
+        ch.setShowBadge(true);
         ch.setSound(sound, attrs);
         nm.createNotificationChannel(ch);
+
+        NotificationChannel fajr = new NotificationChannel(CHANNEL_FAJR, "تنبيه الفجر",
+                NotificationManager.IMPORTANCE_HIGH);
+        fajr.setDescription("تنبيه الفجر بصوت أعلى واهتزاز، لأنه وقت نوم");
+        fajr.enableVibration(true);
+        fajr.setVibrationPattern(new long[]{0, 400, 250, 400});
+        fajr.setShowBadge(true);
+        fajr.setSound(sound, attrs);
+        nm.createNotificationChannel(fajr);
+    }
+
+    /** Deleting and recreating the channels is the only way to change their sound on Android 8+. */
+    public static void recreateChannels(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        nm.deleteNotificationChannel(CHANNEL);
+        nm.deleteNotificationChannel(CHANNEL_FAJR);
+        initChannels(ctx);
+    }
+
+    private static String channelFor(int index) {
+        return index == PrayerCalc.FAJR ? CHANNEL_FAJR : CHANNEL;
     }
 
     /** Cancel and re-create the alarms for the next days, for the prayers that are switched on. */
@@ -89,6 +194,10 @@ public final class PrayerScheduler {
         if (am == null) return;
         cancelAll(ctx);
         if (!masterOn(ctx)) return;
+
+        boolean exact = true;
+        if (Build.VERSION.SDK_INT >= 31) exact = am.canScheduleExactAlarms();
+        long now = System.currentTimeMillis();
 
         Calendar day = Calendar.getInstance();
         for (int d = 0; d < DAYS_AHEAD; d++) {
@@ -99,30 +208,42 @@ public final class PrayerScheduler {
             start.set(Calendar.MINUTE, 0);
             start.set(Calendar.SECOND, 0);
             start.set(Calendar.MILLISECOND, 0);
+            long startMs = start.getTimeInMillis();
 
             for (int i = 0; i < 6; i++) {
                 if (i == PrayerCalc.SUNRISE) continue;      // sunrise is not a prayer
                 if (!prayerOn(ctx, i)) continue;
-                long at = start.getTimeInMillis() + Math.round(t[i] * 60000.0);
-                if (at <= System.currentTimeMillis() + 5000) continue;
 
-                Intent intent = new Intent(ctx, PrayerAlarmReceiver.class)
-                        .putExtra(EXTRA_PRAYER, i)
-                        .putExtra(EXTRA_LABEL, PRAYERS[i]);
-                PendingIntent pi = PendingIntent.getBroadcast(ctx, d * 10 + i, intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-                boolean exact = true;
-                if (Build.VERSION.SDK_INT >= 31) {
-                    exact = am.canScheduleExactAlarms();
+                long at = startMs + Math.round(t[i] * 60000.0);
+                if (at > now + 5000) {
+                    arm(ctx, am, exact, at, CODE_PRAYER + d * 10 + i, i, false, 0);
                 }
-                if (exact) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+
+                int pre = preMinutes(ctx, i);
+                if (pre > 0) {
+                    long preAt = at - pre * 60000L;
+                    if (preAt > now + 5000) {
+                        arm(ctx, am, exact, preAt, CODE_PRE + d * 10 + i, i, true, pre);
+                    }
                 }
             }
             day.add(Calendar.DAY_OF_MONTH, 1);
+        }
+    }
+
+    private static void arm(Context ctx, AlarmManager am, boolean exact, long at, int code,
+                            int index, boolean pre, int preMin) {
+        Intent intent = new Intent(ctx, PrayerAlarmReceiver.class)
+                .putExtra(EXTRA_PRAYER, index)
+                .putExtra(EXTRA_LABEL, PRAYERS[index])
+                .putExtra(EXTRA_PRE, pre)
+                .putExtra(EXTRA_PRE_MIN, preMin);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, code, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (exact) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         }
     }
 
@@ -132,31 +253,76 @@ public final class PrayerScheduler {
         for (int d = 0; d < DAYS_AHEAD; d++) {
             for (int i = 0; i < 6; i++) {
                 Intent intent = new Intent(ctx, PrayerAlarmReceiver.class);
-                PendingIntent pi = PendingIntent.getBroadcast(ctx, d * 10 + i, intent,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                am.cancel(pi);
+                for (int code : new int[]{CODE_PRAYER + d * 10 + i, CODE_PRE + d * 10 + i}) {
+                    PendingIntent pi = PendingIntent.getBroadcast(ctx, code, intent,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    am.cancel(pi);
+                }
             }
         }
     }
 
-    public static void showNow(Context ctx, int index) {
+    public static void showNow(Context ctx, int index, boolean pre, int preMin) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        initChannel(ctx);
+        initChannels(ctx);
 
         Intent open = new Intent(ctx, MainActivity.class);
         PendingIntent content = PendingIntent.getActivity(ctx, 100 + index, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        String time = PrayerCalc.hhmm(timesFor(ctx, System.currentTimeMillis())[index]);
+        String title = pre
+                ? "اقتربت صلاة " + PRAYERS[index]
+                : "حان الآن وقت صلاة " + PRAYERS[index];
+        String text = pre
+                ? "بعد " + preMin + " دقيقة — " + time + " • " + city(ctx)
+                : city(ctx) + " — " + time;
+
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
-                ? new Notification.Builder(ctx, CHANNEL)
+                ? new Notification.Builder(ctx, channelFor(index))
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("حان الآن وقت صلاة " + PRAYERS[index])
-                .setContentText(city(ctx) + " — " + PrayerCalc.hhmm(timesFor(ctx, System.currentTimeMillis())[index]))
+                .setContentTitle(title)
+                .setContentText(text)
                 .setContentIntent(content)
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER);
-        nm.notify(200 + index, b.build());
+        nm.notify((pre ? 300 : 200) + index, b.build());
+    }
+
+    /** Posts a sample notification for the next prayer, so the user can hear the chosen sound. */
+    public static void showTest(Context ctx) {
+        double[] t = timesFor(ctx, System.currentTimeMillis());
+        Calendar start = Calendar.getInstance();
+        start.set(Calendar.HOUR_OF_DAY, 0);
+        start.set(Calendar.MINUTE, 0);
+        start.set(Calendar.SECOND, 0);
+        start.set(Calendar.MILLISECOND, 0);
+        long startMs = start.getTimeInMillis();
+        long now = System.currentTimeMillis();
+        int next = PrayerCalc.FAJR;
+        for (int i = 0; i < 6; i++) {
+            if (i == PrayerCalc.SUNRISE) continue;
+            if (startMs + Math.round(t[i] * 60000.0) > now) { next = i; break; }
+        }
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        initChannels(ctx);
+
+        Intent open = new Intent(ctx, MainActivity.class);
+        PendingIntent content = PendingIntent.getActivity(ctx, 400, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                ? new Notification.Builder(ctx, channelFor(next))
+                : new Notification.Builder(ctx);
+        b.setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("تجربة تنبيه — صلاة " + PRAYERS[next])
+                .setContentText("هذا هو شكل التنبيه وصوته: " + PrayerCalc.hhmm(t[next]))
+                .setContentIntent(content)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER);
+        nm.notify(500, b.build());
     }
 }

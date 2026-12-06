@@ -2,8 +2,19 @@ package com.alkoran.mawaqit;
 
 public final class PrayerCalc {
     public static final int FAJR = 0, SUNRISE = 1, DHUHR = 2, ASR = 3, MAGHRIB = 4, ISHA = 5;
-    public static final double FAJR_ANGLE = 19.5;   // Egyptian General Authority of Survey
-    public static final double ISHA_ANGLE = 17.5;   // Egyptian General Authority of Survey
+
+    /** Calculation methods offered in the app. Index 0 is the default (Egypt). */
+    public static final String[] METHOD_NAMES = {
+        "الهيئة المصرية العامة للمساحة",
+        "رابطة العالم الإسلامي",
+        "أم القرى (مكة المكرمة)",
+        "جامعة العلوم الإسلامية بكراتشي",
+        "أمريكا الشمالية (ISNA)"
+    };
+    private static final double[] FAJR_ANGLE = {19.5, 18.0, 18.5, 18.0, 15.0};
+    private static final double[] ISHA_ANGLE = {17.5, 17.0, 0.0, 18.0, 15.0};
+    /** Isha as minutes after maghrib; used when the method has no isha angle. */
+    private static final int[] ISHA_INTERVAL = {0, 0, 90, 0, 0};
 
     private static double rad(double d) { return Math.toRadians(d); }
     private static double deg(double r) { return Math.toDegrees(r); }
@@ -16,8 +27,18 @@ public final class PrayerCalc {
         return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
     }
 
-    /** Local times in decimal hours, index by FAJR..ISHA. */
     public static double[] times(int year, int month, int day, double lat, double lon, double tzHours) {
+        return times(year, month, day, lat, lon, tzHours, 0);
+    }
+
+    /** Local times in minutes after midnight, index by FAJR..ISHA. */
+    public static double[] times(int year, int month, int day, double lat, double lon,
+                                 double tzHours, int method) {
+        int m = Math.max(0, Math.min(METHOD_NAMES.length - 1, method));
+        double fajrAngle = FAJR_ANGLE[m];
+        double ishaAngle = ISHA_ANGLE[m];
+        int ishaGap = ISHA_INTERVAL[m];
+
         double jd = julianDay(year, month, day) - lon / 360.0;
         double t = (jd - 2451545.0) / 36525.0;
 
@@ -25,7 +46,7 @@ public final class PrayerCalc {
         double M = 357.52911 + t * (35999.05029 - 0.0001537 * t);
         double e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
         double C = Math.sin(rad(M)) * (1.914602 - t * (0.004817 + 0.000014 * t))
-                 + Math.sin(rad(2 * M)) * (0.019993 - 0.000101 * t)
+                 + Math.sin(rad(2 * M)) * (0.019993 - t * 0.000101)
                  + Math.sin(rad(3 * M)) * 0.000289;
         double trueLong = L0 + C;
         double omega = 125.04 - 1934.136 * t;
@@ -48,12 +69,14 @@ public final class PrayerCalc {
         double hAsr = deg(Math.atan(1.0 / (1.0 + Math.tan(rad(Math.abs(lat - decl))))));
 
         double[] out = new double[6];
-        out[FAJR]    = noonLocal - 4.0 * hourAngle(-FAJR_ANGLE, lat, decl);
+        out[FAJR]    = noonLocal - 4.0 * hourAngle(-fajrAngle, lat, decl);
         out[SUNRISE] = noonLocal - 4.0 * hourAngle(-0.833, lat, decl);
         out[DHUHR]   = noonLocal;
         out[ASR]     = noonLocal + 4.0 * hourAngle(hAsr, lat, decl);
         out[MAGHRIB] = noonLocal + 4.0 * hourAngle(-0.833, lat, decl);
-        out[ISHA]    = noonLocal + 4.0 * hourAngle(-ISHA_ANGLE, lat, decl);
+        out[ISHA]    = ishaAngle > 0.0
+                ? noonLocal + 4.0 * hourAngle(-ishaAngle, lat, decl)
+                : out[MAGHRIB] + ishaGap;
         return out;
     }
 

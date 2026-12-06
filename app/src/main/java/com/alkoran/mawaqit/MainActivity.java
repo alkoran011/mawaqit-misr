@@ -4,26 +4,31 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.icu.util.IslamicCalendar;
-import android.net.Uri;
-import android.os.Build;
-import android.provider.Settings;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -39,8 +44,11 @@ public class MainActivity extends Activity {
 
     private static final int REQ_LOCATION = 7;
     private static final int REQ_NOTIFICATIONS = 8;
+    private static final int REQ_SOUND_FILE = 9;
+    private static final int REQ_RINGTONE = 10;
     private static final String PREFS = "mawaqit";
     private static final String[] PRAYERS = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
+    private static final int[] PRAYER_INDEXES = {0, 2, 3, 4, 5};
     private static final String[] HIJRI_MONTHS = {
         "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
         "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
@@ -59,15 +67,21 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private TextView cityView, dateView, hijriView, nextView;
+    private TextView cityView, dateView, hijriView;
+    private TextView nextName, nextTime, nextCountdown, nextLabel;
     private final LinearLayout[] rows = new LinearLayout[6];
     private final TextView[] timeViews = new TextView[6];
+    private final ImageView[] bells = new ImageView[6];
     private View timesPage, qiblaPage, adhkarPage, notifPage;
     private TextView tabTimes, tabQibla, tabAdhkar, tabNotif;
     private Switch masterSwitch;
     private boolean pendingEnable = false;
     private QiblaView qiblaView;
     private TextView qiblaInfo;
+
+    private TextView timesNote, soundLabel, methodButton;
+    private final Button[] preButtons = new Button[6];
+    private final TextView[] offsetViews = new TextView[6];
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -86,7 +100,7 @@ public class MainActivity extends Activity {
         cityName = prefs.getString("city", "القاهرة");
 
         setContentView(buildUi());
-        PrayerScheduler.initChannel(this);
+        PrayerScheduler.initChannels(this);
         if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
         refreshTimes();
         MawaqitWidget.refreshAll(this);
@@ -97,6 +111,23 @@ public class MainActivity extends Activity {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
 
+    private GradientDrawable rounded(int color, int radiusDp, int strokeColor, int strokeDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        if (strokeDp > 0) g.setStroke(dp(strokeDp), strokeColor);
+        return g;
+    }
+
+    private TextView label(String text, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -104,32 +135,22 @@ public class MainActivity extends Activity {
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setPadding(dp(16), dp(20), dp(16), dp(8));
 
-        TextView title = new TextView(this);
-        title.setText("مواقيت الصلاة");
-        title.setTextColor(GOLD);
-        title.setTextSize(26);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView title = label("مواقيت الصلاة", 26, GOLD, true);
         title.setGravity(Gravity.CENTER);
         root.addView(title);
 
-        cityView = new TextView(this);
-        cityView.setTextColor(TEXT);
-        cityView.setTextSize(16);
+        cityView = label("", 16, TEXT, false);
         cityView.setGravity(Gravity.CENTER);
         cityView.setOnClickListener(v -> showCityPicker());
         root.addView(cityView);
 
-        dateView = new TextView(this);
-        dateView.setTextColor(MUTED);
-        dateView.setTextSize(13);
+        dateView = label("", 13, MUTED, false);
         dateView.setGravity(Gravity.CENTER);
         root.addView(dateView);
 
-        hijriView = new TextView(this);
-        hijriView.setTextColor(MUTED);
-        hijriView.setTextSize(13);
+        hijriView = label("", 13, MUTED, false);
         hijriView.setGravity(Gravity.CENTER);
-        hijriView.setPadding(0, 0, 0, dp(10));
+        hijriView.setPadding(0, 0, 0, dp(8));
         root.addView(hijriView);
 
         LinearLayout tabs = new LinearLayout(this);
@@ -163,10 +184,8 @@ public class MainActivity extends Activity {
         return root;
     }
 
-    private TextView makeTab(String label, LinearLayout parent) {
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTextSize(16);
+    private TextView makeTab(String text, LinearLayout parent) {
+        TextView t = label(text, 16, MUTED, false);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(10), 0, dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -186,6 +205,114 @@ public class MainActivity extends Activity {
         if (which == 1) updateQibla();
     }
 
+    // ---------------------------------------------------------------- times page
+
+    private View buildTimesPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rounded(CARD_NEXT, 20, GOLD, 1));
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+
+        nextLabel = label("الصلاة القادمة", 13, MUTED, false);
+        nextLabel.setGravity(Gravity.CENTER);
+        card.addView(nextLabel);
+
+        nextName = label("", 24, TEXT, true);
+        nextName.setGravity(Gravity.CENTER);
+        nextName.setPadding(0, dp(6), 0, 0);
+        card.addView(nextName);
+
+        nextTime = label("", 38, GOLD, true);
+        nextTime.setGravity(Gravity.CENTER);
+        nextTime.setTypeface(Typeface.MONOSPACE);
+        card.addView(nextTime);
+
+        nextCountdown = label("", 19, GREEN, false);
+        nextCountdown.setGravity(Gravity.CENTER);
+        nextCountdown.setTypeface(Typeface.MONOSPACE);
+        nextCountdown.setPadding(0, dp(4), 0, 0);
+        card.addView(nextCountdown);
+
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.bottomMargin = dp(14);
+        page.addView(card, cardLp);
+
+        for (int i = 0; i < 6; i++) {
+            final int index = i;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(rounded(CARD, 14, 0, 0));
+            row.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+            TextView name = label(PRAYERS[i], 18, TEXT, false);
+            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            ImageView bell = new ImageView(this);
+            LinearLayout.LayoutParams bellLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+            bellLp.setMarginEnd(dp(12));
+            bell.setImageResource(R.drawable.ic_bell_on);
+            bell.setColorFilter(GOLD);
+            bell.setPadding(dp(2), dp(2), dp(2), dp(2));
+            row.addView(bell, bellLp);
+
+            TextView time = label("--:--", 20, TEXT, false);
+            time.setTypeface(Typeface.MONOSPACE);
+            row.addView(time);
+
+            if (i == PrayerCalc.SUNRISE) {
+                bell.setVisibility(View.INVISIBLE);
+            } else {
+                bell.setOnClickListener(v -> togglePrayer(index));
+            }
+
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.bottomMargin = dp(8);
+            page.addView(row, rowLp);
+
+            rows[i] = row;
+            timeViews[i] = time;
+            bells[i] = bell;
+        }
+
+        timesNote = label("", 12, MUTED, false);
+        timesNote.setGravity(Gravity.CENTER);
+        timesNote.setPadding(0, dp(8), 0, dp(8));
+        page.addView(timesNote);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(page);
+        return scroll;
+    }
+
+    private void togglePrayer(int index) {
+        boolean on = !PrayerScheduler.prayerOn(this, index);
+        PrayerScheduler.setPrayerOn(this, index, on);
+        if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+        MawaqitWidget.refreshAll(this);
+        refreshBells();
+        Toast.makeText(this, on
+                ? "تنبيه " + PRAYERS[index] + " اتفتح"
+                : "تنبيه " + PRAYERS[index] + " اتقفل", Toast.LENGTH_SHORT).show();
+    }
+
+    private void refreshBells() {
+        for (int i = 0; i < 6; i++) {
+            if (bells[i] == null || i == PrayerCalc.SUNRISE) continue;
+            boolean on = PrayerScheduler.prayerOn(this, i);
+            bells[i].setImageResource(on ? R.drawable.ic_bell_on : R.drawable.ic_bell_off);
+            bells[i].setColorFilter(on ? GOLD : MUTED);
+        }
+    }
+
+    // ---------------------------------------------------------- notifications page
+
     private View buildNotificationsPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -199,27 +326,125 @@ public class MainActivity extends Activity {
         masterSwitch.setOnCheckedChangeListener((btn, checked) -> onMasterChanged(checked));
         page.addView(masterSwitch);
 
-        TextView head = new TextView(this);
-        head.setText("الصلاة التي تصلك تنبيهاتها:");
-        head.setTextColor(MUTED);
-        head.setTextSize(13);
-        head.setPadding(0, dp(8), 0, dp(4));
-        page.addView(head);
-
-        final int[] order = {PrayerCalc.FAJR, PrayerCalc.DHUHR, PrayerCalc.ASR, PrayerCalc.MAGHRIB, PrayerCalc.ISHA};
-        for (int i = 0; i < order.length; i++) {
-            final int index = order[i];
+        page.addView(sectionLabel("الصلاة التي تصلك تنبيهاتها:"));
+        for (int i = 0; i < PRAYERS.length; i++) {
+            if (i == PrayerCalc.SUNRISE) continue;
+            final int index = i;
             Switch s = new Switch(this);
-            s.setText(PrayerScheduler.PRAYERS[index]);
+            s.setText(PRAYERS[i]);
             s.setTextColor(TEXT);
             s.setTextSize(16);
-            s.setChecked(PrayerScheduler.prayerOn(this, index));
+            s.setChecked(PrayerScheduler.prayerOn(this, i));
             s.setOnCheckedChangeListener((btn, checked) -> {
-                PrayerScheduler.prefs(this).edit().putBoolean("notif_" + index, checked).apply();
-                PrayerScheduler.schedule(this);
+                PrayerScheduler.setPrayerOn(this, index, checked);
+                if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
                 MawaqitWidget.refreshAll(this);
+                refreshBells();
             });
             page.addView(s);
+        }
+
+        page.addView(sectionLabel("تنبيه قبل الصلاة (اختياري):"));
+        for (final int index : PRAYER_INDEXES) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, dp(4));
+
+            TextView name = label(PRAYERS[index], 16, TEXT, false);
+            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            Button b = new Button(this);
+            b.setText(preLabel(PrayerScheduler.preMinutes(this, index)));
+            b.setTextSize(13);
+            b.setAllCaps(false);
+            b.setOnClickListener(v -> cyclePre(index));
+            row.addView(b);
+            preButtons[index] = b;
+
+            page.addView(row);
+        }
+
+        page.addView(sectionLabel("صوت التنبيه:"));
+        soundLabel = label("الصوت الحالي: " + PrayerScheduler.soundName(this), 14, TEXT, false);
+        soundLabel.setPadding(0, dp(2), 0, dp(6));
+        page.addView(soundLabel);
+
+        LinearLayout soundRow = new LinearLayout(this);
+        soundRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button pickTone = smallButton("نغمة من الجهاز");
+        pickTone.setOnClickListener(v -> pickRingtone());
+        soundRow.addView(pickTone, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button pickFile = smallButton("ملف أذان عندك");
+        pickFile.setOnClickListener(v -> pickSoundFile());
+        soundRow.addView(pickFile, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button silent = smallButton("بدون صوت");
+        silent.setOnClickListener(v -> {
+            PrayerScheduler.setSound(this, null, "بدون صوت");
+            soundLabel.setText("الصوت الحالي: بدون صوت");
+        });
+        soundRow.addView(silent, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        page.addView(soundRow);
+
+        Button test = new Button(this);
+        test.setText("جرّب التنبيه دلوقتي");
+        test.setAllCaps(false);
+        test.setTextSize(14);
+        test.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
+                return;
+            }
+            PrayerScheduler.showTest(this);
+            Toast.makeText(this, "لو الإشعارات مسموحة، هتلاقي التنبيه في شريط الإشعارات", Toast.LENGTH_LONG).show();
+        });
+        LinearLayout.LayoutParams testLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        testLp.topMargin = dp(8);
+        page.addView(test, testLp);
+
+        page.addView(sectionLabel("طريقة الحساب:"));
+        methodButton = new Button(this);
+        methodButton.setText(PrayerScheduler.methodName(this) + "  ▾");
+        methodButton.setAllCaps(false);
+        methodButton.setTextSize(14);
+        methodButton.setOnClickListener(v -> showMethodPicker());
+        page.addView(methodButton);
+
+        page.addView(sectionLabel("تعديل الدقايق لكل صلاة:"));
+        for (final int index : PRAYER_INDEXES) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, dp(4));
+
+            TextView name = label(PRAYERS[index], 16, TEXT, false);
+            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            Button minus = new Button(this);
+            minus.setText("−");
+            minus.setTextSize(16);
+            minus.setAllCaps(false);
+            minus.setOnClickListener(v -> changeOffset(index, -1));
+            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT);
+            row.addView(minus, bLp);
+
+            TextView value = label(offsetLabel(PrayerScheduler.offset(this, index)), 16, GOLD, true);
+            value.setGravity(Gravity.CENTER);
+            row.addView(value, new LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT));
+            offsetViews[index] = value;
+
+            Button plus = new Button(this);
+            plus.setText("+");
+            plus.setTextSize(16);
+            plus.setAllCaps(false);
+            plus.setOnClickListener(v -> changeOffset(index, 1));
+            row.addView(plus, new LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            page.addView(row);
         }
 
         if (Build.VERSION.SDK_INT >= 31) {
@@ -227,6 +452,7 @@ public class MainActivity extends Activity {
             if (am != null && !am.canScheduleExactAlarms()) {
                 Button allow = new Button(this);
                 allow.setText("السماح بالتنبيه في الوقت المضبوط");
+                allow.setAllCaps(false);
                 allow.setOnClickListener(v -> {
                     try {
                         Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
@@ -234,15 +460,16 @@ public class MainActivity extends Activity {
                         startActivity(i);
                     } catch (Exception ignored) { }
                 });
-                page.addView(allow);
+                LinearLayout.LayoutParams allowLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                allowLp.topMargin = dp(12);
+                page.addView(allow, allowLp);
             }
         }
 
-        TextView note = new TextView(this);
-        note.setText("التنبيه بصوت هادئ من نغمات الهاتف، بدون أذان مسجل. يعمل بدون إنترنت.");
-        note.setTextColor(MUTED);
-        note.setTextSize(12);
-        note.setPadding(0, dp(12), 0, 0);
+        TextView note = label("التنبيه بيستخدم الصوت اللي تختاره، بدون أذان مسجل داخل التطبيق. "
+                + "كل حاجة بتتحسب على الجهاز وبدون إنترنت.", 12, MUTED, false);
+        note.setPadding(0, dp(12), 0, dp(12));
         page.addView(note);
 
         ScrollView scroll = new ScrollView(this);
@@ -251,9 +478,140 @@ public class MainActivity extends Activity {
         return scroll;
     }
 
+    private TextView sectionLabel(String text) {
+        TextView t = label(text, 13, MUTED, false);
+        t.setPadding(0, dp(14), 0, dp(4));
+        return t;
+    }
+
+    private Button smallButton(String text) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextSize(12);
+        b.setAllCaps(false);
+        b.setPadding(dp(4), dp(4), dp(4), dp(4));
+        return b;
+    }
+
+    private String preLabel(int minutes) {
+        return minutes == 0 ? "بدون" : minutes + " د";
+    }
+
+    private void cyclePre(int index) {
+        int current = PrayerScheduler.preMinutes(this, index);
+        int pos = 0;
+        for (int i = 0; i < PrayerScheduler.PRE_CHOICES.length; i++) {
+            if (PrayerScheduler.PRE_CHOICES[i] == current) { pos = i; break; }
+        }
+        pos = (pos + 1) % PrayerScheduler.PRE_CHOICES.length;
+        int next = PrayerScheduler.PRE_CHOICES[pos];
+        PrayerScheduler.setPreMinutes(this, index, next);
+        if (preButtons[index] != null) preButtons[index].setText(preLabel(next));
+        if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+    }
+
+    private String offsetLabel(int minutes) {
+        if (minutes == 0) return "0";
+        return (minutes > 0 ? "+" : "−") + Math.abs(minutes);
+    }
+
+    private void changeOffset(int index, int delta) {
+        int value = Math.max(-15, Math.min(15, PrayerScheduler.offset(this, index) + delta));
+        PrayerScheduler.setOffset(this, index, value);
+        if (offsetViews[index] != null) offsetViews[index].setText(offsetLabel(value));
+        if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+        refreshTimes();
+    }
+
+    private void showMethodPicker() {
+        new AlertDialog.Builder(this)
+                .setTitle("طريقة الحساب")
+                .setSingleChoiceItems(PrayerCalc.METHOD_NAMES, PrayerScheduler.method(this),
+                        (dialog, which) -> {
+                            prefs.edit().putInt(PrayerScheduler.KEY_METHOD, which).apply();
+                            if (methodButton != null) methodButton.setText(PrayerCalc.METHOD_NAMES[which] + "  ▾");
+                            if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+                            refreshTimes();
+                            dialog.dismiss();
+                        })
+                .show();
+    }
+
+    private void pickRingtone() {
+        Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+        String current = prefs.getString(PrayerScheduler.KEY_SOUND, null);
+        if (current != null && !current.isEmpty()) {
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(current));
+        }
+        try {
+            startActivityForResult(intent, REQ_RINGTONE);
+        } catch (Exception e) {
+            Toast.makeText(this, "جهازك مش بيدعم اختيار النغمة من هنا", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void pickSoundFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("audio/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQ_SOUND_FILE);
+        } catch (Exception e) {
+            Toast.makeText(this, "مفيش تطبيق مدير ملفات على الجهاز", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null) return;
+
+        if (requestCode == REQ_RINGTONE) {
+            Uri uri = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            if (uri == null) {
+                PrayerScheduler.setSound(this, null, "بدون صوت");
+                if (soundLabel != null) soundLabel.setText("الصوت الحالي: بدون صوت");
+                return;
+            }
+            String name = "نغمة من الجهاز";
+            try {
+                android.media.Ringtone r = RingtoneManager.getRingtone(this, uri);
+                if (r != null && r.getTitle(this) != null) name = r.getTitle(this);
+            } catch (Exception ignored) { }
+            PrayerScheduler.setSound(this, uri, name);
+            if (soundLabel != null) soundLabel.setText("الصوت الحالي: " + name);
+        } else if (requestCode == REQ_SOUND_FILE) {
+            Uri uri = data.getData();
+            if (uri == null) return;
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) { }
+            String name = fileName(uri);
+            PrayerScheduler.setSound(this, uri, name);
+            if (soundLabel != null) soundLabel.setText("الصوت الحالي: " + name);
+        }
+    }
+
+    private String fileName(Uri uri) {
+        String name = null;
+        try (Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) name = c.getString(idx);
+            }
+        } catch (Exception ignored) { }
+        if (name == null) name = "ملف صوت";
+        return name;
+    }
+
     private void onMasterChanged(boolean checked) {
         if (!checked) {
-            PrayerScheduler.prefs(this).edit().putBoolean(PrayerScheduler.KEY_MASTER, false).apply();
+            prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, false).apply();
             PrayerScheduler.cancelAll(this);
             return;
         }
@@ -264,62 +622,12 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
             return;
         }
-        PrayerScheduler.prefs(this).edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
-        PrayerScheduler.initChannel(this);
+        prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
+        PrayerScheduler.initChannels(this);
         PrayerScheduler.schedule(this);
     }
 
-    private View buildTimesPage() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-
-        nextView = new TextView(this);
-        nextView.setTextColor(GOLD);
-        nextView.setTextSize(15);
-        nextView.setGravity(Gravity.CENTER);
-        nextView.setPadding(0, dp(4), 0, dp(12));
-        page.addView(nextView);
-
-        for (int i = 0; i < 6; i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setBackgroundColor(CARD);
-            row.setPadding(dp(16), dp(14), dp(16), dp(14));
-            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rowLp.bottomMargin = dp(8);
-            page.addView(row, rowLp);
-
-            TextView name = new TextView(this);
-            name.setText(PRAYERS[i]);
-            name.setTextColor(TEXT);
-            name.setTextSize(18);
-            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            TextView time = new TextView(this);
-            time.setText("--:--");
-            time.setTextColor(TEXT);
-            time.setTextSize(20);
-            time.setTypeface(Typeface.MONOSPACE);
-            row.addView(time);
-
-            rows[i] = row;
-            timeViews[i] = time;
-        }
-
-        TextView note = new TextView(this);
-        note.setText("الحساب: الهيئة المصرية العامة للمساحة — يعمل بدون إنترنت");
-        note.setTextColor(MUTED);
-        note.setTextSize(12);
-        note.setGravity(Gravity.CENTER);
-        note.setPadding(0, dp(8), 0, dp(8));
-        page.addView(note);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.addView(page);
-        return scroll;
-    }
+    // ------------------------------------------------------------------ qibla page
 
     private LinearLayout buildQiblaPage() {
         LinearLayout page = new LinearLayout(this);
@@ -331,17 +639,12 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(16);
         page.addView(qiblaView, lp);
 
-        qiblaInfo = new TextView(this);
-        qiblaInfo.setTextColor(TEXT);
-        qiblaInfo.setTextSize(15);
+        qiblaInfo = label("", 15, TEXT, false);
         qiblaInfo.setGravity(Gravity.CENTER);
         qiblaInfo.setPadding(0, dp(16), 0, dp(8));
         page.addView(qiblaInfo);
 
-        TextView hint = new TextView(this);
-        hint.setText("ضع الهاتف أفقياً وأبعد عن المعادن. الاتجاه يُحسب من موقعك إلى الكعبة.");
-        hint.setTextColor(MUTED);
-        hint.setTextSize(12);
+        TextView hint = label("ضع الهاتف أفقياً وأبعد عن المعادن. الاتجاه يُحسب من موقعك إلى الكعبة.", 12, MUTED, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(dp(8), 0, dp(8), 0);
         page.addView(hint);
@@ -354,14 +657,12 @@ public class MainActivity extends Activity {
         page.setOrientation(LinearLayout.VERTICAL);
 
         final int[] count = {0};
-        final TextView counter = new TextView(this);
-        counter.setTextColor(GOLD);
-        counter.setTextSize(30);
+        final TextView counter = label("0", 30, GOLD, false);
         counter.setGravity(Gravity.CENTER);
-        counter.setText("0");
 
         Button tap = new Button(this);
         tap.setText("سبّح");
+        tap.setAllCaps(false);
         tap.setOnClickListener(v -> {
             count[0]++;
             counter.setText(String.valueOf(count[0]));
@@ -374,7 +675,7 @@ public class MainActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackgroundColor(CARD);
+        card.setBackground(rounded(CARD, 14, 0, 0));
         card.setPadding(dp(16), dp(12), dp(16), dp(12));
         card.addView(counter);
         card.addView(tap);
@@ -386,20 +687,13 @@ public class MainActivity extends Activity {
         for (String[] item : Adhkar.CARDS) {
             LinearLayout c = new LinearLayout(this);
             c.setOrientation(LinearLayout.VERTICAL);
-            c.setBackgroundColor(CARD);
+            c.setBackground(rounded(CARD, 14, 0, 0));
             c.setPadding(dp(16), dp(12), dp(16), dp(12));
 
-            TextView t = new TextView(this);
-            t.setText(item[0]);
-            t.setTextColor(GOLD);
-            t.setTextSize(15);
-            t.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView t = label(item[0], 15, GOLD, true);
             c.addView(t);
 
-            TextView b = new TextView(this);
-            b.setText(item[1]);
-            b.setTextColor(TEXT);
-            b.setTextSize(16);
+            TextView b = label(item[1], 16, TEXT, false);
             b.setPadding(0, dp(6), 0, 0);
             c.addView(b);
 
@@ -414,6 +708,8 @@ public class MainActivity extends Activity {
         scroll.addView(page);
         return scroll;
     }
+
+    // ------------------------------------------------------------------- helpers
 
     private void showCityPicker() {
         new AlertDialog.Builder(this)
@@ -440,10 +736,7 @@ public class MainActivity extends Activity {
     }
 
     private double[] timesForToday() {
-        Calendar c = Calendar.getInstance();
-        double tz = c.getTimeZone().getOffset(c.getTimeInMillis()) / 3600000.0;
-        return PrayerCalc.times(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
-                c.get(Calendar.DAY_OF_MONTH), lat, lon, tz);
+        return PrayerScheduler.timesFor(this, System.currentTimeMillis());
     }
 
     private void refreshTimes() {
@@ -463,6 +756,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 6; i++) {
             timeViews[i].setText(PrayerCalc.hhmm(t[i]));
         }
+        if (timesNote != null) {
+            timesNote.setText("الحساب: " + PrayerScheduler.methodName(this) + " — بدون إنترنت");
+        }
+        refreshBells();
         updateCountdown();
         if (qiblaView != null) updateQibla();
         handler.removeCallbacks(ticker);
@@ -495,20 +792,27 @@ public class MainActivity extends Activity {
             c.add(Calendar.DAY_OF_MONTH, 1);
             double tz = c.getTimeZone().getOffset(c.getTimeInMillis()) / 3600000.0;
             double[] tm = PrayerCalc.times(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
-                    c.get(Calendar.DAY_OF_MONTH), lat, lon, tz);
-            nextAt = start + 86400000L + Math.round(tm[PrayerCalc.FAJR] * 60000.0);
-            nextView.setText("الصلاة القادمة: الفجر (غداً) — " + countdown(nextAt - now));
+                    c.get(Calendar.DAY_OF_MONTH), lat, lon, tz, PrayerScheduler.method(this));
+            double[] off = PrayerScheduler.offsets(this);
+            nextAt = start + 86400000L + Math.round((tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR]) * 60000.0);
+            nextName.setText("الفجر");
+            nextLabel.setText("الصلاة القادمة (غداً)");
+            nextTime.setText(PrayerCalc.hhmm(tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR]));
+            nextCountdown.setText("متبقي " + countdown(nextAt - now));
             highlight(-1);
             return;
         }
-        nextView.setText("الصلاة القادمة: " + PRAYERS[next] + " — " + countdown(nextAt - now));
+        nextLabel.setText("الصلاة القادمة");
+        nextName.setText(PRAYERS[next]);
+        nextTime.setText(PrayerCalc.hhmm(t[next]));
+        nextCountdown.setText("متبقي " + countdown(nextAt - now));
         highlight(next);
     }
 
     private void highlight(int index) {
         for (int i = 0; i < 6; i++) {
             boolean on = i == index;
-            rows[i].setBackgroundColor(on ? CARD_NEXT : CARD);
+            rows[i].setBackground(rounded(on ? CARD_NEXT : CARD, 14, on ? GOLD : 0, on ? 1 : 0));
             timeViews[i].setTextColor(on ? GREEN : TEXT);
         }
     }
@@ -610,10 +914,10 @@ public class MainActivity extends Activity {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             if (granted && pendingEnable) {
                 pendingEnable = false;
-                PrayerScheduler.prefs(this).edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
-                PrayerScheduler.initChannel(this);
+                prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
+                PrayerScheduler.initChannels(this);
                 PrayerScheduler.schedule(this);
-                masterSwitch.setChecked(true);
+                if (masterSwitch != null) masterSwitch.setChecked(true);
             } else if (!granted) {
                 Toast.makeText(this, "بدون إذن الإشعارات لن يصل التنبيه", Toast.LENGTH_SHORT).show();
             }
@@ -626,6 +930,13 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "بدون الموقع نستخدم المدينة المختارة", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+        refreshTimes();
     }
 
     @Override
