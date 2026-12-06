@@ -105,7 +105,31 @@ public class DuaTest {
             report.append(c.optString("title")).append(": ").append(items.length()).append("\n");
         }
         System.out.println("DUA COUNTS\n" + report + "total " + total);
-        assertEquals("مجموع الأدعية", 144, total);
+        assertEquals("مجموع الأدعية", 145, total);
+    }
+
+    @Test
+    public void theFuneralDuaKeepsItsWordingAndHasAFeminineTwin() {
+        Activity a = activity();
+        JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
+        JSONObject dec = null;
+        for (int i = 0; i < cats.length(); i++) {
+            if ("dua_deceased".equals(cats.optJSONObject(i).optString("id"))) dec = cats.optJSONObject(i);
+        }
+        assertNotNull(dec);
+        JSONArray items = ContentUi.array(dec, "items");
+        String original = null, feminine = null;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            String ref = it.optString("reference");
+            if (ref.contains("صحيح مسلم")) original = it.optString("text");
+            if (ref.contains("صيغة المؤنث")) feminine = it.optString("text");
+        }
+        assertNotNull("الأصل بلفظ الحديث مش موجود", original);
+        assertNotNull("نسخة المؤنث مش موجودة", feminine);
+        assertTrue("الأصل لازم يفضل بلفظ الحديث المذكر", original.contains("اغْفِرْ لَهُ وَارْحَمْهُ"));
+        assertTrue("نسخة المؤنث مش مكتوبة للمؤنث", feminine.contains("اغْفِرْ لَهَا وَارْحَمْهَا"));
+        assertFalse("الأصل اتغيّر", feminine.equals(original));
     }
 
     @Test
