@@ -103,8 +103,8 @@ public class ZakatTest {
         TextView title = find(screen, "الزكاة المستحقة: 6,656.25");
         assertNotNull("النتيجة غلط أو مش ظاهرة", title);
 
-        assertEquals("6656.25", prefs.getString("zk_last_due", ""));
-        assertEquals("266250", prefs.getString("zk_last_total", ""));
+        assertEquals("6,656.25", prefs.getString("zk_last_due", ""));
+        assertEquals("266,250", prefs.getString("zk_last_total", ""));
 
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
