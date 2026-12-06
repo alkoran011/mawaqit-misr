@@ -85,7 +85,7 @@ public final class DuaScreen {
                 JSONObject c = cats.optJSONObject(i);
                 LinearLayout card = Ui.card(a, false);
                 card.addView(Ui.text(a, c == null ? "" : c.optString("title"), 17, Ui.TEXT, Ui.display(a)));
-                TextView n = Ui.text(a, arabic(ContentUi.array(c, "items").length()) + " دعاء",
+                TextView n = Ui.text(a, arabic(ContentUi.array(c, "items").length()) + " أدعية",
                         12, Ui.GOLD, Ui.body(a));
                 n.setPadding(0, Ui.dp(a, 4), 0, 0);
                 card.addView(n);
