@@ -161,13 +161,92 @@ public final class ContentScreens {
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(pageHeader(a, "القرآن"));
+        page.addView(pageHeader(a, "القرآن والأحاديث"));
 
-        final JSONArray surahs = ContentUi.array(ContentUi.quran(a), "surahs");
-        ListView list = new ListView(a);
+        final LinearLayout content = new LinearLayout(a);
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout tabs = new LinearLayout(a);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 8));
+
+        final TextView tabQuran = chipTab(a, "القرآن", true);
+        final TextView tabHadith = chipTab(a, "الأحاديث", false);
+        final TextView tabSources = chipTab(a, "المصادر", false);
+        tabs.addView(tabQuran);
+        tabs.addView(tabHadith);
+        tabs.addView(tabSources);
+        page.addView(tabs);
+
+        final ListView list = new ListView(a);
         list.setDivider(null);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
-        list.setAdapter(new BaseAdapter() {
+
+        final ScrollView sources = new ScrollView(a);
+        TextView srcText = Ui.text(a, ContentUi.read(a, "content/sources-licenses.md"), 13, Ui.TEXT, Ui.body(a));
+        srcText.setLineSpacing(Ui.dp(a, 4), 1f);
+        srcText.setPadding(Ui.dp(a, 16), Ui.dp(a, 8), Ui.dp(a, 16), Ui.dp(a, 24));
+        sources.addView(srcText);
+        sources.setVisibility(View.GONE);
+
+        content.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        content.addView(sources, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(content, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        tabQuran.setOnClickListener(v -> {
+            setTab(a, tabQuran, tabHadith, tabSources, 0);
+            list.setVisibility(View.VISIBLE);
+            sources.setVisibility(View.GONE);
+            list.setAdapter(surahAdapter(a, host));
+        });
+        tabHadith.setOnClickListener(v -> {
+            setTab(a, tabQuran, tabHadith, tabSources, 1);
+            list.setVisibility(View.VISIBLE);
+            sources.setVisibility(View.GONE);
+            list.setAdapter(hadithAdapter(a));
+        });
+        tabSources.setOnClickListener(v -> {
+            setTab(a, tabQuran, tabHadith, tabSources, 2);
+            list.setVisibility(View.GONE);
+            sources.setVisibility(View.VISIBLE);
+        });
+
+        list.setAdapter(surahAdapter(a, host));
+        host.addView(page);
+        return host;
+    }
+
+    private static TextView chipTab(final Activity a, String label, boolean active) {
+        TextView t = Ui.text(a, label, 13, active ? Ui.BG : Ui.TEXT, Ui.body(a));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
+        t.setBackground(active
+                ? Ui.rounded(a, Ui.GOLD, 20)
+                : Ui.rounded(a, Ui.CARD, 20, Ui.BORDER, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(Ui.dp(a, 8));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private static void setTab(Activity a, TextView q, TextView h, TextView s, int active) {
+        TextView[] all = {q, h, s};
+        for (int i = 0; i < all.length; i++) {
+            boolean on = i == active;
+            all[i].setTextColor(on ? Ui.BG : Ui.TEXT);
+            all[i].setBackground(on
+                    ? Ui.rounded(a, Ui.GOLD, 20)
+                    : Ui.rounded(a, Ui.CARD, 20, Ui.BORDER, 1));
+        }
+    }
+
+    private static BaseAdapter surahAdapter(final Activity a, final FrameLayout host) {
+        final JSONArray surahs = ContentUi.array(ContentUi.quran(a), "surahs");
+        return new BaseAdapter() {
             @Override public int getCount() { return surahs.length(); }
             @Override public Object getItem(int i) { return i; }
             @Override public long getItemId(int i) { return i; }
@@ -200,11 +279,31 @@ public final class ContentScreens {
                 row.setLayoutParams(lp);
                 return row;
             }
-        });
-        page.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        host.addView(page);
-        return host;
+        };
+    }
+
+    private static BaseAdapter hadithAdapter(final Activity a) {
+        final JSONArray hadiths = ContentUi.array(ContentUi.hadiths(a), "hadiths");
+        return new BaseAdapter() {
+            @Override public int getCount() { return hadiths.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                JSONObject h = hadiths.optJSONObject(i);
+                LinearLayout card = Ui.card(a, false);
+
+                String head = h == null ? "" : h.optString("collection") + " • " + h.optString("number");
+                card.addView(Ui.text(a, head, 12, Ui.GOLD, Ui.body(a)));
+
+                TextView text = Ui.text(a, h == null ? "" : h.optString("text"), 14, Ui.TEXT, Ui.body(a));
+                text.setLineSpacing(Ui.dp(a, 4), 1f);
+                text.setPadding(0, Ui.dp(a, 6), 0, 0);
+                card.addView(text);
+
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        };
     }
 
     private static void openSurah(FrameLayout host, int index) {
