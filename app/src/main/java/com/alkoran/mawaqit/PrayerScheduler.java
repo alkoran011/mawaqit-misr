@@ -151,17 +151,21 @@ public final class PrayerScheduler {
         if (nm == null) return;
 
         Uri sound = soundUri(ctx);
+        // USAGE_ALARM: the adhan plays on the alarm stream, so it is not muted by a silenced
+        // notification stream and it keeps its own volume on the phone.
         AudioAttributes attrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
+        boolean bypass = canBypassDnd(ctx);
 
         NotificationChannel ch = new NotificationChannel(CHANNEL, "مواقيت الصلاة",
-                NotificationManager.IMPORTANCE_DEFAULT);
+                NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيه عند دخول وقت كل صلاة");
         ch.enableVibration(false);
         ch.setShowBadge(true);
         ch.setSound(sound, attrs);
+        ch.setBypassDnd(bypass);
         nm.createNotificationChannel(ch);
 
         NotificationChannel fajr = new NotificationChannel(CHANNEL_FAJR, "تنبيه الفجر",
@@ -171,7 +175,14 @@ public final class PrayerScheduler {
         fajr.setVibrationPattern(new long[]{0, 400, 250, 400});
         fajr.setShowBadge(true);
         fajr.setSound(sound, attrs);
+        fajr.setBypassDnd(bypass);
         nm.createNotificationChannel(fajr);
+    }
+
+    /** True when the user allowed this app to break through Do Not Disturb. */
+    public static boolean canBypassDnd(Context ctx) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && nm.isNotificationPolicyAccessGranted();
     }
 
     /** Deleting and recreating the channels is the only way to change their sound on Android 8+. */
@@ -241,7 +252,12 @@ public final class PrayerScheduler {
         PendingIntent pi = PendingIntent.getBroadcast(ctx, code, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         if (exact) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            // setAlarmClock is the only alarm type the system keeps exact in Doze and after a
+            // reboot of the app process; it also shows the upcoming alarm in the status bar.
+            PendingIntent show = PendingIntent.getActivity(ctx, code,
+                    new Intent(ctx, MainActivity.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pi);
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
         }
@@ -287,7 +303,13 @@ public final class PrayerScheduler {
                 .setContentText(text)
                 .setContentIntent(content)
                 .setAutoCancel(true)
-                .setCategory(Notification.CATEGORY_REMINDER);
+                .setCategory(pre ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_ALARM)
+                .setPriority(pre ? Notification.PRIORITY_DEFAULT : Notification.PRIORITY_MAX)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+        if (!pre) {
+            // full-screen intent: the adhan screen comes up over the lock screen like a call.
+            b.setFullScreenIntent(content, true);
+        }
         nm.notify((pre ? 300 : 200) + index, b.build());
     }
 
