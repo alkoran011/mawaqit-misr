@@ -351,112 +351,13 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ adhkar page
 
     private View buildAdhkarPage() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header("الأذكار"));
-
-        final int[] count = {0};
-        LinearLayout card = Ui.card(this, true);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        final TextView counter = Ui.text(this, "0", 34, Ui.GOLD, Ui.numbers(this));
-        counter.setGravity(Gravity.CENTER);
-        card.addView(counter);
-
-        Button tap = new Button(this);
-        tap.setText("سبّح");
-        tap.setAllCaps(false);
-        tap.setTextSize(15);
-        tap.setOnClickListener(v -> {
-            count[0]++;
-            counter.setText(String.valueOf(count[0]));
-        });
-        tap.setOnLongClickListener(v -> {
-            count[0] = 0;
-            counter.setText("0");
-            return true;
-        });
-        card.addView(tap);
-
-        LinearLayout.LayoutParams cardLp = Ui.cardLp(this, 12);
-        cardLp.leftMargin = Ui.dp(this, 16);
-        cardLp.rightMargin = Ui.dp(this, 16);
-        cardLp.topMargin = Ui.dp(this, 10);
-        page.addView(card, cardLp);
-
-        for (String[] item : Adhkar.CARDS) {
-            LinearLayout c = Ui.card(this, false);
-            TextView h = Ui.text(this, item[0], 15, Ui.GOLD, Ui.display(this));
-            c.addView(h);
-            TextView b = Ui.text(this, item[1], 15, Ui.TEXT, Ui.body(this));
-            b.setPadding(0, Ui.dp(this, 6), 0, 0);
-            b.setLineSpacing(Ui.dp(this, 3), 1f);
-            c.addView(b);
-            LinearLayout.LayoutParams lp = Ui.cardLp(this, 8);
-            lp.leftMargin = Ui.dp(this, 16);
-            lp.rightMargin = Ui.dp(this, 16);
-            page.addView(c, lp);
-        }
-
-        TextView more = Ui.text(this,
-                "أقسام الأذكار الكاملة هتتضاف مع حزمة المحتوى المتحقق منها.",
-                11, Ui.MUTED, Ui.body(this));
-        more.setGravity(Gravity.CENTER);
-        more.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 16));
-        page.addView(more);
-
-        return scroll(page);
+        return ContentScreens.adhkarPage(this);
     }
 
     // ------------------------------------------------------------- quran page
 
     private View buildQuranPage() {
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header("القرآن والحديث"));
-
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout card = Ui.card(this, false);
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView t1 = Ui.text(this, "فهرس السور", 18, Ui.TEXT, Ui.display(this));
-        t1.setGravity(Gravity.CENTER);
-        card.addView(t1);
-        TextView t2 = Ui.text(this,
-                "هيظهر هنا فهرس السور كامل، وبعده صفحة قراءة لكل سورة، أول ما توصل حزمة النص المتحقق منها.",
-                13, Ui.MUTED, Ui.body(this));
-        t2.setGravity(Gravity.CENTER);
-        t2.setPadding(0, Ui.dp(this, 8), 0, 0);
-        t2.setLineSpacing(Ui.dp(this, 3), 1f);
-        card.addView(t2);
-
-        LinearLayout.LayoutParams lp = Ui.cardLp(this, 10);
-        lp.leftMargin = Ui.dp(this, 16);
-        lp.rightMargin = Ui.dp(this, 16);
-        lp.topMargin = Ui.dp(this, 12);
-        body.addView(card, lp);
-
-        LinearLayout card2 = Ui.card(this, false);
-        card2.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView h1 = Ui.text(this, "الأحاديث", 18, Ui.TEXT, Ui.display(this));
-        h1.setGravity(Gravity.CENTER);
-        card2.addView(h1);
-        TextView h2 = Ui.text(this,
-                "صفحة الأحاديث جاهزة في التصميم، والنص هيتضاف من نفس الحزمة.",
-                13, Ui.MUTED, Ui.body(this));
-        h2.setGravity(Gravity.CENTER);
-        h2.setPadding(0, Ui.dp(this, 8), 0, 0);
-        h2.setLineSpacing(Ui.dp(this, 3), 1f);
-        card2.addView(h2);
-
-        LinearLayout.LayoutParams lp2 = Ui.cardLp(this, 10);
-        lp2.leftMargin = Ui.dp(this, 16);
-        lp2.rightMargin = Ui.dp(this, 16);
-        body.addView(card2, lp2);
-
-        page.addView(body);
-        return scroll(page);
+        return ContentScreens.quranPage(this);
     }
 
     // ---------------------------------------------------------- settings page

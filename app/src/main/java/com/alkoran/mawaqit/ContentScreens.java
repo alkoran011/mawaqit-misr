@@ -1,0 +1,268 @@
+package com.alkoran.mawaqit;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Adhkar and Quran screens, built from the verified content package in assets. */
+public final class ContentScreens {
+
+    private ContentScreens() {}
+
+    private static View pageHeader(final Activity a, String title) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 4));
+
+        LinearLayout top = new LinearLayout(a);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = Ui.text(a, title, 22, Ui.GOLD, Ui.display(a));
+        top.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView chip = Ui.text(a, PrayerScheduler.city(a) + " ▾", 12, Ui.TEXT, Ui.body(a));
+        chip.setBackground(Ui.rounded(a, Ui.CARD, 30, Ui.BORDER, 1));
+        chip.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
+        top.addView(chip);
+        box.addView(top);
+        return box;
+    }
+
+    private static View detailHeader(final Activity a, String title) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 6));
+
+        TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
+        back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
+        back.setOnClickListener(v -> {
+            ViewGroup parent = (ViewGroup) box.getParent();
+            if (parent != null) parent.setVisibility(View.GONE);
+        });
+        box.addView(back);
+
+        TextView t = Ui.text(a, title, 19, Ui.TEXT, Ui.display(a));
+        t.setPadding(Ui.dp(a, 8), 0, 0, 0);
+        box.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return box;
+    }
+
+    private static ScrollView scroller(Activity a, View child) {
+        ScrollView s = new ScrollView(a);
+        s.setFillViewport(true);
+        s.addView(child);
+        return s;
+    }
+
+    // ------------------------------------------------------------------ adhkar
+
+    public static View adhkarPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(pageHeader(a, "الأذكار"));
+
+        final JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return sections.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                JSONObject sec = sections.optJSONObject(i);
+                String title = sec == null ? "" : sec.optString("title");
+                int count = sec == null ? 0 : ContentUi.array(sec, "items").length();
+
+                LinearLayout card = Ui.card(a, false);
+                card.addView(Ui.text(a, title, 17, Ui.TEXT, Ui.display(a)));
+                TextView c = Ui.text(a, count + " ذكر", 12, Ui.GOLD, Ui.body(a));
+                c.setPadding(0, Ui.dp(a, 4), 0, 0);
+                card.addView(c);
+                card.setOnClickListener(v -> openSection(host, i));
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        });
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    private static void openSection(FrameLayout host, int index) {
+        Activity a = (Activity) host.getContext();
+        JSONObject sec = ContentUi.array(ContentUi.adhkar(a), "sections").optJSONObject(index);
+        if (sec == null) return;
+        JSONArray items = ContentUi.array(sec, "items");
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(Ui.BG);
+        page.addView(detailHeader(a, sec.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 20));
+
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+
+            LinearLayout card = Ui.card(a, false);
+            TextView text = Ui.text(a, item.optString("text"), 16, Ui.TEXT, Ui.body(a));
+            text.setLineSpacing(Ui.dp(a, 5), 1f);
+            card.addView(text);
+
+            LinearLayout row = Ui.row(a);
+            TextView ref = Ui.text(a, item.optString("reference"), 10, Ui.MUTED, Ui.body(a));
+            ref.setMaxLines(3);
+            row.addView(ref, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            final int target = Math.max(1, item.optInt("count", 1));
+            final TextView counter = Ui.text(a, "0 / " + target, 13, Ui.GOLD, Ui.numbers(a));
+            counter.setGravity(Gravity.CENTER);
+            counter.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+            counter.setBackground(Ui.rounded(a, Ui.CARD_ALT, 20, Ui.BORDER, 1));
+            final int[] taps = {0};
+            counter.setOnClickListener(v -> {
+                taps[0] = taps[0] >= target ? 0 : taps[0] + 1;
+                counter.setText(taps[0] + " / " + target);
+            });
+            row.addView(counter);
+            card.addView(row);
+
+            body.addView(card, Ui.cardLp(a, 8));
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+    }
+
+    // ------------------------------------------------------------------- quran
+
+    public static View quranPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(pageHeader(a, "القرآن"));
+
+        final JSONArray surahs = ContentUi.array(ContentUi.quran(a), "surahs");
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return surahs.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                JSONObject s = surahs.optJSONObject(i);
+                LinearLayout row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+                row.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+
+                TextView n = Ui.text(a, String.valueOf(s == null ? 0 : s.optInt("number")),
+                        13, Ui.GOLD, Ui.numbers(a));
+                n.setGravity(Gravity.CENTER);
+                n.setBackground(Ui.rounded(a, Ui.CARD_ALT, 20, Ui.BORDER, 1));
+                n.setWidth(Ui.dp(a, 34));
+                row.addView(n);
+
+                TextView name = Ui.text(a, s == null ? "" : s.optString("name"), 17, Ui.TEXT, Ui.display(a));
+                name.setPadding(Ui.dp(a, 12), 0, 0, 0);
+                row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                row.addView(Ui.text(a, (s == null ? "" : s.optString("ayah_count")) + " آية",
+                        11, Ui.MUTED, Ui.body(a)));
+
+                row.setOnClickListener(v -> openSurah(host, i));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.bottomMargin = Ui.dp(a, 6);
+                row.setLayoutParams(lp);
+                return row;
+            }
+        });
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    private static void openSurah(FrameLayout host, int index) {
+        final Activity a = (Activity) host.getContext();
+        JSONObject surah = ContentUi.array(ContentUi.quran(a), "surahs").optJSONObject(index);
+        if (surah == null) return;
+        final String name = surah.optString("name");
+        JSONArray ayahs = ContentUi.array(surah, "ayahs");
+
+        PrayerScheduler.prefs(a).edit().putInt("quran_last_surah", index).apply();
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(Ui.BG);
+        page.addView(detailHeader(a, name + " — " + ayahs.length() + " آية"));
+
+        Typeface quranFont;
+        try {
+            quranFont = Typeface.createFromAsset(a.getAssets(), "fonts/AmiriQuran.ttf");
+        } catch (Exception e) {
+            quranFont = Ui.body(a);
+        }
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 18), 0, Ui.dp(a, 18), Ui.dp(a, 24));
+
+        for (int i = 0; i < ayahs.length(); i++) {
+            JSONObject ayah = ayahs.optJSONObject(i);
+            if (ayah == null) continue;
+            final String text = ayah.optString("text");
+            final int ayahNumber = ayah.optInt("number");
+
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 8));
+
+            TextView t = Ui.text(a, text, 22, Ui.TEXT, quranFont);
+            t.setLineSpacing(Ui.dp(a, 12), 1f);
+            row.addView(t);
+
+            TextView marker = Ui.text(a, "﴿" + ayahNumber + "﴾", 12, Ui.GOLD, Ui.numbers(a));
+            marker.setGravity(Gravity.CENTER);
+            marker.setPadding(0, Ui.dp(a, 4), 0, 0);
+            row.addView(marker);
+
+            row.setOnLongClickListener(v -> {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("text/plain");
+                share.putExtra(Intent.EXTRA_TEXT, text + "\n\nسورة " + name + " — الآية " + ayahNumber);
+                a.startActivity(Intent.createChooser(share, "مشاركة الآية"));
+                return true;
+            });
+            body.addView(row);
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+    }
+}
