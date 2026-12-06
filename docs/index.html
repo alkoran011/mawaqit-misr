@@ -134,6 +134,7 @@ function render(){
   box.innerHTML = "";
   let nextIdx = -1, nextAt = 0;
   for (let i = 0; i < 6; i++){
+    if (i === PrayerCalc.SUNRISE) continue;   // sunrise is not a prayer
     const at = start + Math.round(t[i]) * 60000;
     if (at > now.getTime() && nextIdx === -1){ nextIdx = i; nextAt = at; }
   }
@@ -154,7 +155,7 @@ function render(){
   const g = new Intl.DateTimeFormat("ar-EG", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(now);
   let h = "";
   try {
-    h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {day:"numeric", month:"long", year:"numeric"}).format(now) + " هـ";
+    h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura", {day:"numeric", month:"long", year:"numeric"}).format(now);
   } catch (e) { h = ""; }
   el("gdate").textContent = g;
   el("hdate").textContent = h;

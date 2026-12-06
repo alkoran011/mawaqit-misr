@@ -384,6 +384,7 @@ public class MainActivity extends Activity {
         int next = -1;
         long nextAt = 0;
         for (int i = 0; i < 6; i++) {
+            if (i == PrayerCalc.SUNRISE) continue;   // sunrise is not a prayer
             long at = start + Math.round(t[i] * 60000.0);
             if (at > now) { next = i; nextAt = at; break; }
         }
