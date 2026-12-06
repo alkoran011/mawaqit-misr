@@ -358,6 +358,7 @@ public class MainActivity extends Activity {
             b.setText(preLabel(PrayerScheduler.preMinutes(this, index)));
             b.setTextSize(13);
             b.setAllCaps(false);
+            b.setTextDirection(View.TEXT_DIRECTION_LTR);
             b.setOnClickListener(v -> cyclePre(index));
             row.addView(b);
             preButtons[index] = b;
@@ -434,6 +435,7 @@ public class MainActivity extends Activity {
 
             TextView value = label(offsetLabel(PrayerScheduler.offset(this, index)), 16, GOLD, true);
             value.setGravity(Gravity.CENTER);
+            value.setTextDirection(View.TEXT_DIRECTION_LTR);
             row.addView(value, new LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.WRAP_CONTENT));
             offsetViews[index] = value;
 
@@ -793,7 +795,7 @@ public class MainActivity extends Activity {
             double tz = c.getTimeZone().getOffset(c.getTimeInMillis()) / 3600000.0;
             double[] tm = PrayerCalc.times(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1,
                     c.get(Calendar.DAY_OF_MONTH), lat, lon, tz, PrayerScheduler.method(this));
-            double[] off = PrayerScheduler.offsets(this);
+            int[] off = PrayerScheduler.offsets(this);
             nextAt = start + 86400000L + Math.round((tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR]) * 60000.0);
             nextName.setText("الفجر");
             nextLabel.setText("الصلاة القادمة (غداً)");
