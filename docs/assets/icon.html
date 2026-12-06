@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;width:512px;height:512px;overflow:hidden;background:#0B1220}
+  .wrap{width:512px;height:512px;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(90% 90% at 30% 20%, #16233A 0%, #0B1220 70%)}
+  svg{width:340px;height:340px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <mask id="crescent">
+        <rect width="200" height="200" fill="black"/>
+        <circle cx="96" cy="100" r="62" fill="white"/>
+        <circle cx="126" cy="86" r="52" fill="black"/>
+      </mask>
+    </defs>
+    <circle cx="96" cy="100" r="62" fill="#E8C46A" mask="url(#crescent)"/>
+    <path d="M150 60 L156 78 L174 84 L156 90 L150 108 L144 90 L126 84 L144 78 Z" fill="#E8C46A"/>
+    <path d="M150 128 L154 140 L166 144 L154 148 L150 160 L146 148 L134 144 L146 140 Z" fill="#E8C46A" opacity="0.75"/>
+  </svg>
+</div>
+</body>
+</html>

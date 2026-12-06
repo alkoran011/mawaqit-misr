@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;width:1024px;height:500px;overflow:hidden}
+  body{
+    background:radial-gradient(120% 120% at 80% 0%, #1B2A45 0%, #0B1220 60%);
+    color:#F2F5FA;font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+    display:flex;align-items:center;justify-content:space-between;padding:0 64px;box-sizing:border-box;
+  }
+  .left{max-width:560px}
+  h1{color:#E8C46A;font-size:64px;margin:0 0 10px;font-weight:800}
+  p{color:#C7D2E1;font-size:26px;margin:0;line-height:1.6}
+  .badge{margin-top:22px;display:flex;gap:12px}
+  .badge span{background:#16233A;border:1px solid #2A3A55;color:#E8C46A;border-radius:999px;
+    padding:8px 18px;font-size:20px}
+  .card{width:250px;background:#16233A;border:1px solid #2A3A55;border-radius:24px;
+    padding:22px 18px;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .card .t{color:#8FA0B8;font-size:17px}
+  .card .v{color:#E8C46A;font-size:52px;font-weight:800;margin:6px 0 10px}
+  .row{display:flex;justify-content:space-between;color:#C7D2E1;font-size:17px;padding:7px 4px;
+    border-top:1px solid #22314A}
+  .row.on{color:#4ADE80}
+</style>
+</head>
+<body>
+  <div class="left">
+    <h1>مواقيت الصلاة</h1>
+    <p>مواقيت الصلاة في مصر، تُحسب على هاتفك<br>بدون إنترنت، بطريقة الهيئة المصرية العامة للمساحة.</p>
+    <div class="badge"><span>بدون إنترنت</span><span>قبلة</span><span>أذكار</span><span>تنبيه لكل صلاة</span></div>
+  </div>
+  <div class="card">
+    <div class="t">الصلاة القادمة: العصر</div>
+    <div class="v">14:36</div>
+    <div class="row on"><span>الظهر</span><span>11:46</span></div>
+    <div class="row"><span>المغرب</span><span>16:55</span></div>
+    <div class="row"><span>العشاء</span><span>18:17</span></div>
+  </div>
+</body>
+</html>
