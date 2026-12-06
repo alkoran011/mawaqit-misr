@@ -99,8 +99,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        lat = Double.longBitsToDouble(prefs.getLong("lat", Double.longBitsToDouble(30.0444)));
-        lon = Double.longBitsToDouble(prefs.getLong("lon", Double.longBitsToDouble(31.2357)));
+        lat = Double.longBitsToDouble(prefs.getLong("lat", Double.doubleToLongBits(30.0444)));
+        lon = Double.longBitsToDouble(prefs.getLong("lon", Double.doubleToLongBits(31.2357)));
         cityName = prefs.getString("city", "القاهرة");
 
         setContentView(buildUi());
