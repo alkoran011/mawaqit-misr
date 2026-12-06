@@ -108,12 +108,21 @@ let place = { name: CITIES[0][0], lat: CITIES[0][1], lon: CITIES[0][2] };
 
 function el(id){ return document.getElementById(id); }
 
-function tzHours(date){
-  return -date.getTimezoneOffset() / 60;
+/* Egypt always runs on Africa/Cairo time (with its DST), whatever the visitor's device says. */
+function cairoOffsetHours(date){
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Cairo", timeZoneName: "longOffset"
+    }).formatToParts(date);
+    const tz = parts.find(p => p.type === "timeZoneName").value; // e.g. GMT+02:00
+    const m = tz.match(/GMT([+-])(\d{2}):(\d{2})/);
+    if (m) return (m[1] === "-" ? -1 : 1) * (Number(m[2]) + Number(m[3]) / 60);
+  } catch (e) { }
+  return 2;
 }
 
 function todayTimes(d){
-  return PrayerCalc.times(d.getFullYear(), d.getMonth()+1, d.getDate(), place.lat, place.lon, tzHours(d));
+  return PrayerCalc.times(d.getFullYear(), d.getMonth()+1, d.getDate(), place.lat, place.lon, cairoOffsetHours(d));
 }
 
 function render(){
