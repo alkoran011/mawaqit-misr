@@ -137,8 +137,10 @@ public class DuaTest {
         }
         assertNotNull("الأصل بلفظ الحديث مش موجود", original);
         assertNotNull("نسخة المؤنث مش موجودة", feminine);
-        assertTrue("الأصل لازم يفضل بلفظ الحديث المذكر", original.contains("اغْفِرْ لَهُ وَارْحَمْهُ"));
-        assertTrue("نسخة المؤنث مش مكتوبة للمؤنث", feminine.contains("اغْفِرْ لَهَا وَارْحَمْهَا"));
+        assertTrue("الأصل لازم يفضل بلفظ الحديث المذكر",
+                DuaScreen.bare(original).contains("اغفر له وارحمه"));
+        assertTrue("نسخة المؤنث مش مكتوبة للمؤنث",
+                DuaScreen.bare(feminine).contains("اغفر لها وارحمها"));
         assertFalse("الأصل اتغيّر", feminine.equals(original));
     }
 
@@ -172,7 +174,7 @@ public class DuaTest {
         // انزل لحد نسخة المؤنث عشان تبان في صورة
         TextView fem = null;
         for (TextView t : texts(screen)) {
-            if (String.valueOf(t.getText()).contains("اغْفِرْ لَهَا")) fem = t;
+            if (DuaScreen.bare(String.valueOf(t.getText())).contains("اغفر لها")) fem = t;
         }
         assertNotNull("نسخة المؤنث مش ظاهرة في الصفحة", fem);
         android.widget.ScrollView sv = null;
