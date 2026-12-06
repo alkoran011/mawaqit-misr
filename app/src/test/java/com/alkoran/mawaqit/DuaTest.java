@@ -132,8 +132,11 @@ public class DuaTest {
         for (int i = 0; i < items.length(); i++) {
             JSONObject it = items.optJSONObject(i);
             String ref = it.optString("reference");
-            if (ref.contains("صحيح مسلم")) original = it.optString("text");
-            if (ref.contains("صيغة المؤنث")) feminine = it.optString("text");
+            if (ref.contains("صيغة المؤنث")) {
+                feminine = it.optString("text");
+            } else if (ref.contains("صحيح مسلم")) {
+                original = it.optString("text");
+            }
         }
         assertNotNull("الأصل بلفظ الحديث مش موجود", original);
         assertNotNull("نسخة المؤنث مش موجودة", feminine);
