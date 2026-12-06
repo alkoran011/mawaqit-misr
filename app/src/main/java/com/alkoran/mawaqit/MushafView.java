@@ -11,7 +11,10 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Draws one mushaf page: fifteen lines, justified to the page width, ayah markers in place. */
+/**
+ * Draws one mushaf page on a fixed line grid: fifteen lines, justified to the page width,
+ * ayah markers in place, and never a line that runs under the frame.
+ */
 public class MushafView extends View {
 
     public interface Listener {
@@ -24,7 +27,7 @@ public class MushafView extends View {
     private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gold = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint highlight = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private Mushaf.Page page;
     private String bookmark;
@@ -41,7 +44,7 @@ public class MushafView extends View {
 
     private final List<Placed> placed = new ArrayList<>();
     private final RectF box = new RectF();
-    private float padH, headerH, lineH, textSize, titleSize, bismSize;
+    private float padH, headerH, lineH, textSize, titleSize, bismSize, bottomPad;
     private float downX, downY;
 
     public MushafView(Context c) {
@@ -62,7 +65,7 @@ public class MushafView extends View {
         border.setStyle(Paint.Style.STROKE);
         border.setColor(0x33E8C46A);
         border.setStrokeWidth(Ui.dp(c, 1));
-        highlight.setColor(0x2EE8C46A);
+        mark.setColor(Ui.GOLD);
     }
 
     public void setListener(Listener l) { this.listener = l; }
@@ -91,29 +94,35 @@ public class MushafView extends View {
         placed.clear();
         if (page == null || w <= 0 || h <= 0) return;
         padH = Ui.dp(getContext(), 9);
-        headerH = Ui.dp(getContext(), 34);
-        float bottomPad = Ui.dp(getContext(), 6);
-        int count = Math.max(15, page.lines.size());
-        float baseLineH = (h - headerH - bottomPad) / count;
-        // a short page keeps a mushaf-like line spacing instead of stretching to the full height
-        lineH = Math.min((h - headerH - bottomPad) / Math.max(1, page.lines.size()), baseLineH * 1.35f);
-        // a page that ends a surah has fewer lines: centre the block instead of leaving it at the top
-        float topShift = (count - page.lines.size()) * lineH / 2f;
+        headerH = Ui.dp(getContext(), 30);
+        bottomPad = Ui.dp(getContext(), 8);
+
+        int lines = Math.max(1, page.lines.size());
+        float grid = Math.max(15, lines);
+        float area = h - headerH - bottomPad;
+        // A page that carries fewer lines (a surah ending) still fills the page: the lines spread
+        // over the same 15-line grid area instead of sitting at the top.
+        lineH = area / lines;
+        if (lines >= grid) lineH = area / grid;
+
         float avail = w - 2 * padH;
 
-        // The biggest size at which every line still fits the page width.
+        // Largest size at which the widest line fits the width and the tallest glyphs fit the line.
         textSize = lineH * 0.72f;
-        float floor = lineH * 0.38f;
+        float floor = lineH * 0.30f;
         while (textSize > floor) {
             ink.setTextSize(textSize);
             ink.setTypeface(quranFont);
-            boolean fits = true;
-            float minGap = textSize * 0.20f;
-            for (Mushaf.Line line : page.lines) {
-                if (line.words.isEmpty()) continue;
-                float sum = 0;
-                for (Mushaf.Word word : line.words) sum += textWidth(word.text);
-                if (sum + minGap * (line.words.size() - 1) > avail) { fits = false; break; }
+            Paint.FontMetrics fm = ink.getFontMetrics();
+            boolean fits = (fm.descent - fm.ascent) <= lineH * 0.88f;
+            if (fits) {
+                float minGap = textSize * 0.20f;
+                for (Mushaf.Line line : page.lines) {
+                    if (line.words.isEmpty()) continue;
+                    float sum = 0;
+                    for (Mushaf.Word word : line.words) sum += textWidth(word.text);
+                    if (sum + minGap * (line.words.size() - 1) > avail) { fits = false; break; }
+                }
             }
             if (fits) break;
             textSize -= 1f;
@@ -122,41 +131,34 @@ public class MushafView extends View {
         ink.setTypeface(quranFont);
         ink.setColor(Ui.TEXT);
         ink.setTextAlign(Paint.Align.LEFT);
-        titleSize = lineH * 0.50f;
-        bismSize = lineH * 0.56f;
+
+        titleSize = Math.min(lineH * 0.40f, textSize * 0.95f);
+        bismSize = Math.min(lineH * 0.44f, textSize * 0.95f);
 
         Paint.FontMetrics fm = ink.getFontMetrics();
-        float baseOffset = -(fm.ascent + fm.descent) / 2f;
+        float inkHeight = fm.descent - fm.ascent;
+        float baseOffset = (lineH - inkHeight) / 2f - fm.ascent;
         float minGap = textSize * 0.20f;
 
         for (int i = 0; i < page.lines.size(); i++) {
             Mushaf.Line line = page.lines.get(i);
-            float top = headerH + topShift + i * lineH;
-            float baseline = top + lineH / 2f + baseOffset;
+            float top = headerH + i * lineH;
+            float baseline = top + baseOffset;
 
-            if (line.title != null) {
+            if (line.title != null || line.bismillah != null) {
+                boolean isTitle = line.title != null;
                 Placed p = new Placed();
-                p.kind = TITLE;
-                p.text = line.title;
-                ink.setTextSize(titleSize);
-                ink.setTypeface(titleFont);
+                p.kind = isTitle ? TITLE : BISMILLAH;
+                p.text = isTitle ? line.title : line.bismillah;
+                ink.setTextSize(isTitle ? titleSize : bismSize);
+                ink.setTypeface(isTitle ? titleFont : quranFont);
                 p.width = ink.measureText(p.text);
-                p.x = w / 2f - p.width / 2f;
-                p.baseline = baseline;
-                p.lineTop = top;
-                p.lineBottom = top + lineH;
-                placed.add(p);
-                ink.setTextSize(textSize);
-                ink.setTypeface(quranFont);
-                continue;
-            }
-            if (line.bismillah != null) {
-                Placed p = new Placed();
-                p.kind = BISMILLAH;
-                p.text = line.bismillah;
-                ink.setTextSize(bismSize);
-                ink.setTypeface(quranFont);
-                p.width = ink.measureText(p.text);
+                if (p.width > avail) {                       // never let the heading run past the frame
+                    float shrink = avail / p.width;
+                    float size = (isTitle ? titleSize : bismSize) * shrink;
+                    ink.setTextSize(size);
+                    p.width = ink.measureText(p.text);
+                }
                 p.x = w / 2f - p.width / 2f;
                 p.baseline = baseline;
                 p.lineTop = top;
@@ -172,7 +174,7 @@ public class MushafView extends View {
             float sum = 0;
             for (Mushaf.Word word : line.words) sum += textWidth(word.text);
             float gap = n > 1 ? (avail - sum) / (n - 1) : 0;
-            if (gap < minGap || gap > textSize * 1.35f) gap = minGap;   // short line: right aligned
+            if (gap < minGap || gap > textSize * 1.35f) gap = minGap;   // a short line stays right aligned
 
             float x = w - padH;
             for (Mushaf.Word word : line.words) {
@@ -197,51 +199,27 @@ public class MushafView extends View {
         int w = getWidth();
         int h = getHeight();
 
-        // page frame
-        box.set(padH * 0.55f, headerH * 0.55f, w - padH * 0.55f, h - Ui.dp(getContext(), 3));
+        box.set(padH * 0.5f, headerH * 0.45f, w - padH * 0.5f, h - bottomPad * 0.5f);
         float radius = Ui.dp(getContext(), 10);
         canvas.drawRoundRect(box, radius, radius, border);
 
-        // header: juz on the right, page number on the left, surah names in the middle
+        gold.setTypeface(Ui.body(getContext()));
+        gold.setTextSize(Ui.dp(getContext(), 11));
         gold.setTextAlign(Paint.Align.RIGHT);
         gold.setColor(Ui.GOLD_DEEP);
-        gold.setTypeface(Ui.body(getContext()));
-        gold.setTextSize(Ui.dp(getContext(), 10));
-        canvas.drawText("الجزء " + Mushaf.arabic(page.juz), w - padH * 2f, headerH - Ui.dp(getContext(), 9), gold);
+        canvas.drawText("الجزء " + Mushaf.arabic(page.juz), w - padH * 1.6f,
+                headerH - Ui.dp(getContext(), 8), gold);
         gold.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(Mushaf.arabic(page.number), padH * 2f, headerH - Ui.dp(getContext(), 9), gold);
+        canvas.drawText(Mushaf.arabic(page.number), padH * 1.6f,
+                headerH - Ui.dp(getContext(), 8), gold);
         if (page.surahNames.length() > 0) {
             gold.setTextAlign(Paint.Align.CENTER);
             gold.setColor(Ui.GOLD);
-            gold.setTextSize(Ui.dp(getContext(), 11));
-            canvas.drawText(page.surahNames, w / 2f, headerH - Ui.dp(getContext(), 9), gold);
+            gold.setTextSize(Ui.dp(getContext(), 12));
+            canvas.drawText(page.surahNames, w / 2f, headerH - Ui.dp(getContext(), 8), gold);
         }
 
-        // bookmark: a soft gold wash behind the marked ayah
-        if (bookmark != null) {
-            // one wash per line the marked ayah runs across, not one box per word
-            int line = 0;
-            float left = 0, right = 0, top = 0, bottom = 0;
-            boolean open = false;
-            for (Placed p : placed) {
-                boolean marked = p.kind == WORD && bookmark.equals(p.ayah);
-                if (!marked) continue;
-                int pLine = Math.round(p.lineTop);
-                if (!open || pLine != line) {
-                    if (open) wash(canvas, left, top, right, bottom);
-                    line = pLine;
-                    left = p.x;
-                    right = p.x + p.width;
-                    top = p.lineTop;
-                    bottom = p.lineBottom;
-                    open = true;
-                } else {
-                    left = Math.min(left, p.x);
-                    right = Math.max(right, p.x + p.width);
-                }
-            }
-            if (open) wash(canvas, left, top, right, bottom);
-        }
+        if (bookmark != null) drawMark(canvas, w);
 
         ink.setTextAlign(Paint.Align.LEFT);
         for (Placed p : placed) {
@@ -262,6 +240,51 @@ public class MushafView extends View {
                 canvas.drawText(p.text, p.x, p.baseline, ink);
             }
         }
+    }
+
+    /** A quiet margin bar plus a hairline under the marked ayah, the way a printed page marks it. */
+    private void drawMark(Canvas canvas, int w) {
+        int line = 0;
+        float left = 0, right = 0, top = 0, bottom = 0;
+        boolean open = false;
+        for (int i = 0; i <= placed.size(); i++) {
+            Placed p = i < placed.size() ? placed.get(i) : null;
+            boolean marked = p != null && p.kind == WORD && bookmark.equals(p.ayah);
+            if (marked) {
+                int pLine = Math.round(p.lineTop);
+                if (!open || pLine != line) {
+                    if (open) markRun(canvas, w, left, top, right, bottom);
+                    line = pLine;
+                    left = p.x;
+                    right = p.x + p.width;
+                    top = p.lineTop;
+                    bottom = p.lineBottom;
+                    open = true;
+                } else {
+                    left = Math.min(left, p.x);
+                    right = Math.max(right, p.x + p.width);
+                }
+            } else if (open) {
+                markRun(canvas, w, left, top, right, bottom);
+                open = false;
+            }
+        }
+        if (open) markRun(canvas, w, left, top, right, bottom);
+    }
+
+    private void markRun(Canvas canvas, int w, float left, float top, float right, float bottom) {
+        float barW = Ui.dp(getContext(), 3);
+        float barTop = top + lineH * 0.20f;
+        float barBottom = bottom - lineH * 0.20f;
+        // the bar sits in the margin on the right, clear of the text
+        float barX = Math.min(w - padH * 0.55f - barW, right + Ui.dp(getContext(), 3));
+        canvas.drawRoundRect(barX, barTop, barX + barW, barBottom, barW / 2f, barW / 2f, mark);
+
+        Paint hair = new Paint(Paint.ANTI_ALIAS_FLAG);
+        hair.setColor(0x99E8C46A);
+        hair.setStrokeWidth(Ui.dp(getContext(), 1.2f));
+        float y = bottom - Ui.dp(getContext(), 2);
+        canvas.drawLine(left - Ui.dp(getContext(), 2), y, right + Ui.dp(getContext(), 2), y, hair);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -286,12 +309,6 @@ public class MushafView extends View {
             default:
                 return super.onTouchEvent(e);
         }
-    }
-
-    private void wash(Canvas canvas, float left, float top, float right, float bottom) {
-        float pad = Ui.dp(getContext(), 2);
-        float r = Ui.dp(getContext(), 4);
-        canvas.drawRoundRect(left - pad, top + pad, right + pad, bottom - pad, r, r, highlight);
     }
 
     private Placed hitTest(float x, float y) {

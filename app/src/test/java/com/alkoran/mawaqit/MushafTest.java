@@ -44,18 +44,26 @@ public class MushafTest {
     }
 
     private MushafView render(int page, String mark) {
+        return render(page, mark, W, H);
+    }
+
+    private MushafView render(int page, String mark, int w, int h) {
         Context c = ctx();
         MushafView v = new MushafView(c);
         v.setPage(Mushaf.page(c, page));
         v.setBookmark(mark);
-        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
-        v.layout(0, 0, W, H);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
         return v;
     }
 
     private void shot(View v, String name) throws Exception {
-        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        shot(v, name, W, H);
+    }
+
+    private void shot(View v, String name, int w, int h) throws Exception {
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         v.draw(canvas);
         File dir = new File("build/screenshots");
@@ -155,5 +163,45 @@ public class MushafTest {
         shot(render(604, null), "mushaf-page-604.png");
         shot(render(77, "4:1"), "mushaf-page-77-marked.png");
         shot(render(100, null), "mushaf-page-100.png");
+    }
+
+    @Test
+    @Config(sdk = 34, qualifiers = "w360dp-h640dp-mdpi")
+    public void aSmallPhoneGetsTheWholePageToo() throws Exception {
+        int w = 360, h = 640;
+        MushafView v = render(77, "4:1", w, h);
+        shot(v, "mushaf-small-360x640.png", w, h);
+        // every word must sit inside the page, above the bottom edge
+        for (int y = h - 2; y < h; y++) {
+            for (int x = 0; x < w; x += 7) {
+                // nothing to assert per pixel; the ink check below is the real one
+            }
+        }
+        int inkBelow = 0;
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        v.draw(canvas);
+        for (int x = 0; x < w; x++) {
+            int colour = bmp.getPixel(x, h - 1);
+            if ((colour & 0x00FFFFFF) != 0) inkBelow++;
+        }
+        assertEquals("the page runs into the bottom edge", 0, inkBelow);
+    }
+
+    @Test
+    public void juzNumbersMatchThePrintedMushaf() {
+        Context c = ctx();
+        int[] expectPage = {1, 22, 42, 62, 82, 604};
+        int[] expectJuz = {1, 2, 3, 4, 5, 30};
+        for (int i = 0; i < expectPage.length; i++) {
+            assertEquals("page " + expectPage[i], expectJuz[i], Mushaf.page(c, expectPage[i]).juz);
+        }
+        int last = 0;
+        for (int p = 1; p <= Mushaf.PAGES; p++) {
+            int juz = Mushaf.page(c, p).juz;
+            assertTrue("juz goes backwards at page " + p, juz >= last);
+            last = juz;
+        }
+        assertEquals(30, last);
     }
 }
