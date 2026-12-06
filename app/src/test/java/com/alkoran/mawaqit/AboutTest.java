@@ -1,0 +1,128 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * «من نحن» و«أدعية للمتوفى»: الكلام اللي ظاهر على الشاشة، والباب اللي بيوصله.
+ * الصور دي مرسومة من الواجهة الحقيقية بكود التطبيق، مش من جهاز.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class AboutTest {
+
+    private static final int W = 1080;
+    private static final int H = 2160;
+
+    private Activity activity() {
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    private View layout(View v) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        return v;
+    }
+
+    private void shot(View v, String name) throws Exception {
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        v.draw(canvas);
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, name).length() > 5000);
+    }
+
+    private void collect(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    private List<String> texts(View v) {
+        List<TextView> views = new ArrayList<>();
+        collect(v, views);
+        List<String> s = new ArrayList<>();
+        for (TextView t : views) s.add(String.valueOf(t.getText()));
+        return s;
+    }
+
+    @Test
+    public void aboutScreenShowsHisWordsAndNothingElse() throws Exception {
+        Activity a = activity();
+        View about = layout(AboutScreen.create(a));
+        List<String> all = texts(about);
+
+        assertTrue("عنوان الشاشة مش موجود", all.contains("من نحن"));
+        assertTrue("جملة المجانية مش موجودة", all.contains(AboutScreen.T_FREE));
+        assertTrue("جملة الصدقة الجارية مش موجودة", all.contains(AboutScreen.T_SADAQAH));
+        assertTrue("جملة المصادر مش موجودة", all.contains(AboutScreen.T_SOURCES));
+
+        String joined = String.join(" ", all);
+        for (String banned : new String[]{"ذكاء اصطناعي", "الذكاء الاصطناعي", "AI", "هيئة إفتاء", "فريق علماء"}) {
+            assertFalse("الشاشة فيها كلام ممنوع: " + banned, joined.contains(banned));
+        }
+        // اللينك لسه مش موجود: مفيش زرار ميت على الشاشة
+        assertTrue(AboutScreen.PAGE_URL.isEmpty());
+        assertFalse("فيه زرار زيارة من غير لينك", joined.contains("زيارة صفحتها"));
+
+        shot(about, "about-screen.png");
+    }
+
+    @Test
+    public void theFourDuasLeadTheDeceasedSection() throws Exception {
+        Activity a = activity();
+        JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
+        JSONObject target = null;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject s = sections.optJSONObject(i);
+            if (s != null && "dua_deceased".equals(s.optString("id"))) target = s;
+        }
+        assertNotNull("مفيش قسم أدعية للمتوفى", target);
+        assertEquals("أدعية للمتوفى", target.optString("title"));
+
+        JSONArray items = ContentUi.array(target, "items");
+        assertTrue("القسم أقل من أربع أدعية", items.length() >= 4);
+        assertEquals("اللهم اغفر لها وارحمها، وعافها واعف عنها، وأكرم نزلها ووسّع مدخلها.",
+                items.optJSONObject(0).optString("text"));
+        assertEquals("اللهم اجعل كل حرف في هذا التطبيق صدقة جارية في ميزانها، واجعلها من أهل الفردوس الأعلى.",
+                items.optJSONObject(3).optString("text"));
+
+        View page = layout(ContentScreens.sectionView(a, target));
+        List<String> all = texts(page);
+        assertTrue("عنوان القسم مش ظاهر", all.contains("أدعية للمتوفى"));
+        assertTrue("أول دعاء مش ظاهر", all.contains(items.optJSONObject(0).optString("text")));
+
+        shot(page, "dua-deceased.png");
+    }
+}

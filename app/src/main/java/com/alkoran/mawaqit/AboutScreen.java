@@ -1,0 +1,119 @@
+package com.alkoran.mawaqit;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * «من نحن»: كلام صاحب التطبيق كما كتبه بالحرف، بلا ادعاءات وبلا ذكر لأي جهة.
+ * لينك الصفحة فاضي لحد ما يوصل: الزرار مش بيظهر خالص بدل ما يبقى زرار ميت.
+ */
+public final class AboutScreen {
+
+    /** لينك صفحتها. سيبها فاضية لحد ما يوصل من صاحب التطبيق. */
+    public static final String PAGE_URL = "";
+
+    static final String T_FREE =
+            "مواقيتي تطبيق مجاني بالكامل. من غير إعلانات، ومن غير اشتراكات، ومن غير حساب تسجّل بيه. "
+            + "عملناه عشان يكون عون لك على صلاتك وذكرك وتلاوتك في يومك.";
+
+    static final String T_SADAQAH =
+            "التطبيق صدقة جارية على روح زوجتي، رحمها الله. نسأل الله أن يجعله في ميزان حسناتها، "
+            + "وأن ينفع به من يقرأ أو يذكر أو يدعو.";
+
+    static final String T_DUA =
+            "ولو وصلك من التطبيق خير، فادع لها بدعوة صادقة.";
+
+    static final String T_PAGE =
+            "ولو حبيت تشاركنا الأجر، تفضل بزيارة صفحتها وادع لها هناك.";
+
+    static final String T_SOURCES =
+            "كل محتوى التطبيق من مصادر موثوقة، وكل حديث مكتوب معاه مصدره ودرجته. "
+            + "ولو لقيت خطأ، بلّغنا عليه وهنصلحه.";
+
+    private AboutScreen() {}
+
+    public static View create(final Activity a) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(Ui.BG);
+        page.addView(header(a));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 24));
+
+        body.addView(paragraph(a, T_FREE), Ui.cardLp(a, 10));
+        body.addView(paragraph(a, T_SADAQAH), Ui.cardLp(a, 10));
+        body.addView(paragraph(a, T_DUA), Ui.cardLp(a, 10));
+
+        if (!PAGE_URL.isEmpty()) {
+            body.addView(paragraph(a, T_PAGE), Ui.cardLp(a, 8));
+            Button open = new Button(a);
+            open.setText("زيارة صفحتها");
+            open.setAllCaps(false);
+            open.setTextSize(15);
+            open.setTextColor(Ui.BG);
+            open.setBackground(Ui.rounded(a, Ui.GOLD, 14));
+            open.setOnClickListener(v -> {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(PAGE_URL));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    a.startActivity(i);
+                } catch (Exception e) {
+                    android.widget.Toast.makeText(a, "مش قادر أفتح المتصفح من هنا",
+                            android.widget.Toast.LENGTH_LONG).show();
+                }
+            });
+            body.addView(open, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = Ui.dp(a, 10);
+            lp.bottomMargin = Ui.dp(a, 10);
+            open.setLayoutParams(lp);
+        }
+
+        body.addView(paragraph(a, T_SOURCES), Ui.cardLp(a, 10));
+
+        ScrollView s = new ScrollView(a);
+        s.setFillViewport(true);
+        s.addView(body);
+        page.addView(s, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    private static View paragraph(Activity a, String text) {
+        LinearLayout card = Ui.card(a, false);
+        TextView t = Ui.text(a, text, 16, Ui.TEXT, Ui.body(a));
+        t.setLineSpacing(Ui.dp(a, 6), 1f);
+        card.addView(t);
+        return card;
+    }
+
+    private static View header(final Activity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 6));
+
+        TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
+        back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
+        back.setOnClickListener(v -> {
+            if (a instanceof MainActivity) ((MainActivity) a).showSettings();
+        });
+        box.addView(back);
+
+        TextView t = Ui.text(a, "من نحن", 20, Ui.TEXT, Ui.display(a));
+        t.setPadding(Ui.dp(a, 8), 0, 0, 0);
+        box.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return box;
+    }
+}

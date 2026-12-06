@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[8];
+    private final View[] pages = new View[9];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
         pages[5] = buildTasbihPage();
         pages[6] = buildSettingsPage();
         pages[7] = ZakatScreen.create(this);
+        pages[8] = AboutScreen.create(this);
         for (View p : pages) content.addView(p);
 
         showPage(0);
@@ -137,6 +138,14 @@ public class MainActivity extends Activity {
 
     public void showHome() {
         showPage(0);
+    }
+
+    public void showSettings() {
+        showPage(6);
+    }
+
+    public void showAbout() {
+        showPage(8);
     }
 
     @Override public void onBackPressed() {
@@ -671,6 +680,13 @@ public class MainActivity extends Activity {
                 12, Ui.MUTED, Ui.body(this));
         about.setLineSpacing(Ui.dp(this, 3), 1f);
         body.addView(about);
+
+        Button aboutBtn = smallButton("من نحن");
+        aboutBtn.setOnClickListener(v -> showAbout());
+        LinearLayout.LayoutParams aboutLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        aboutLp.topMargin = Ui.dp(this, 10);
+        body.addView(aboutBtn, aboutLp);
 
         page.addView(body);
         return scroll(page);

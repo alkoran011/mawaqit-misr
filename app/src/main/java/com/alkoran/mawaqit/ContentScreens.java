@@ -121,6 +121,11 @@ public final class ContentScreens {
         Activity a = (Activity) host.getContext();
         JSONObject sec = ContentUi.array(ContentUi.adhkar(a), "sections").optJSONObject(index);
         if (sec == null) return;
+        host.addView(sectionView(a, sec));
+    }
+
+    /** One adhkar section, as a page of its own: the tests render it without a finger. */
+    static View sectionView(Activity a, JSONObject sec) {
         JSONArray items = ContentUi.array(sec, "items");
 
         LinearLayout page = new LinearLayout(a);
@@ -164,7 +169,7 @@ public final class ContentScreens {
 
         page.addView(scroller(a, body), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        host.addView(page);
+        return page;
     }
 
     // ------------------------------------------------------------------- quran
