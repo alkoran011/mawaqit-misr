@@ -118,7 +118,8 @@ public class QiblaView extends View implements SensorEventListener {
         }
 
         // cardinal letters, rotated with the phone
-        String[] cardinals = {"ش", "ق", "ج", "غ"};
+        String[] cardinals = {"شمال", "شرق", "جنوب", "غرب"};
+        textPaint.setTextSize(24f);
         for (int i = 0; i < 4; i++) {
             double a = Math.toRadians(i * 90 - azimuth);
             float x = (float) (cx + Math.sin(a) * (radius - 52f));
