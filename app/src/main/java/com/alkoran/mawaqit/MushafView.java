@@ -95,6 +95,8 @@ public class MushafView extends View {
         float bottomPad = Ui.dp(getContext(), 6);
         int count = Math.max(15, page.lines.size());
         lineH = (h - headerH - bottomPad) / count;
+        // a page that ends a surah has fewer lines: centre the block instead of leaving it at the top
+        float topShift = (count - page.lines.size()) * lineH / 2f;
         float avail = w - 2 * padH;
 
         // The biggest size at which every line still fits the page width.
@@ -127,7 +129,7 @@ public class MushafView extends View {
 
         for (int i = 0; i < page.lines.size(); i++) {
             Mushaf.Line line = page.lines.get(i);
-            float top = headerH + i * lineH;
+            float top = headerH + topShift + i * lineH;
             float baseline = top + lineH / 2f + baseOffset;
 
             if (line.title != null) {
@@ -203,14 +205,14 @@ public class MushafView extends View {
         gold.setColor(Ui.GOLD_DEEP);
         gold.setTypeface(Ui.body(getContext()));
         gold.setTextSize(Ui.dp(getContext(), 10));
-        canvas.drawText("الجزء " + Mushaf.arabic(page.juz), w - padH * 2f, headerH * 0.42f, gold);
+        canvas.drawText("الجزء " + Mushaf.arabic(page.juz), w - padH * 2f, headerH * 0.62f, gold);
         gold.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(Mushaf.arabic(page.number), padH * 2f, headerH * 0.42f, gold);
+        canvas.drawText(Mushaf.arabic(page.number), padH * 2f, headerH * 0.62f, gold);
         if (page.surahNames.length() > 0) {
             gold.setTextAlign(Paint.Align.CENTER);
             gold.setColor(Ui.GOLD);
             gold.setTextSize(Ui.dp(getContext(), 11));
-            canvas.drawText(page.surahNames, w / 2f, headerH * 0.42f, gold);
+            canvas.drawText(page.surahNames, w / 2f, headerH * 0.62f, gold);
         }
 
         // bookmark: a soft gold wash behind the marked ayah
