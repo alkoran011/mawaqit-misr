@@ -23,6 +23,9 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Alarm regression checks
+        run: python3 tools/alarm_regression.py --repo . --report alarm-report.md
+
       - name: Decode upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -44,6 +47,7 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+            alarm-report.md
 
       - name: Publish release
         env:
@@ -53,5 +57,6 @@ jobs:
           gh release create v1.4.0 \
             app/build/outputs/apk/release/*.apk \
             app/build/outputs/bundle/release/*.aab \
+            alarm-report.md \
             --title "مواقيتي 1.4" \
             --notes "APK signed with the permanent upload key (installs over the previous build), and the signed .aab for the Play Console. Offline prayer times with a big next-prayer countdown, per-prayer bell toggles, a reminder before each prayer, notification sound picked from the phone or from your own adhan file, calculation method and per-prayer minute adjustments, a louder Fajr channel, qibla, adhkar and a home-screen widget."

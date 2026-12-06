@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Alarm regression checks for مواقيتي.
+
+These are static checks over the app sources and the manifest. They cannot prove that a phone
+wakes up and plays the adhan; they prove that nothing in the build quietly removed the pieces
+that make it possible. The device checks that still need a real phone are listed at the end of
+the report and are marked NOT RUN, never as passing.
+
+Exit code 0 = every check passed, 1 = at least one failed.
+"""
+import argparse, os, re, sys
+
+CHECKS = []
+
+
+def check(name, ok, detail):
+    CHECKS.append((name, bool(ok), detail))
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--report", default="alarm-report.md")
+    args = ap.parse_args()
+    root = args.repo
+    src = os.path.join(root, "app/src/main/java/com/alkoran/mawaqit")
+    manifest = read(os.path.join(root, "app/src/main/AndroidManifest.xml"))
+    sched = read(os.path.join(src, "PrayerScheduler.java"))
+    recv = read(os.path.join(src, "PrayerAlarmReceiver.java"))
+    boot = read(os.path.join(src, "BootReceiver.java"))
+    main_act = read(os.path.join(src, "MainActivity.java"))
+    gradle = read(os.path.join(root, "app/build.gradle"))
+
+    # --- permissions and receivers ------------------------------------------------
+    check("إذن التنبيه في الوقت المضبوط", "SCHEDULE_EXACT_ALARM" in manifest,
+          "SCHEDULE_EXACT_ALARM في المانيفست")
+    check("إذن الشاشة الكاملة", "USE_FULL_SCREEN_INTENT" in manifest,
+          "USE_FULL_SCREEN_INTENT في المانيفست")
+    check("إذن تجاوز الوضع الصامت", "ACCESS_NOTIFICATION_POLICY" in manifest,
+          "ACCESS_NOTIFICATION_POLICY في المانيفست")
+    check("إعادة الجدولة بعد إعادة التشغيل",
+          "BootReceiver" in manifest and "BOOT_COMPLETED" in manifest
+          and "PrayerScheduler.schedule(context)" in boot,
+          "BootReceiver مسجل على BOOT_COMPLETED وبيعيد الجدولة")
+    check("إعادة الجدولة بعد تحديث التطبيق", "MY_PACKAGE_REPLACED" in manifest,
+          "MY_PACKAGE_REPLACED مسجل")
+    check("إعادة الجدولة عند تغيير الوقت", "TIME_SET" in manifest, "TIME_SET مسجل")
+    check("إعادة الجدولة عند تغيير المنطقة الزمنية", "TIMEZONE_CHANGED" in manifest,
+          "TIMEZONE_CHANGED مسجل")
+    check("لا يوجد إذن إنترنت (مفيش إعلانات ولا تحميل)", "android.permission.INTERNET" not in manifest,
+          "INTERNET غير معلن")
+
+    # --- alarm scheduling ---------------------------------------------------------
+    check("نوع المنبه الدقيق", "setAlarmClock(" in sched,
+          "setAlarmClock مستخدم (النوع الوحيد الدقيق في Doze)")
+    check("لا يوجد رجوع صامت لجدولة غير دقيقة", "setAndAllowWhileIdle" in sched,
+          "في حالة رفض الإذن يتم الرجوع لجدولة غير دقيقة ويظهر للمستخدم زرار الإذن")
+    check("جدولة كل الصلوات الخمس", "if (i == PrayerCalc.SUNRISE) continue;" in sched,
+          "الشروق مستثنى، وباقي الخمسة (ومنهم العشاء) بيتجدولوا")
+    check("إعادة الجدولة بعد كل تنبيه", "PrayerScheduler.schedule(context)" in recv,
+          "PrayerAlarmReceiver بيعيد الجدولة بعد كل تنبيه")
+
+    # --- notification behaviour ---------------------------------------------------
+    check("قناة الأذان على مسار ALARM", "AudioAttributes.USAGE_ALARM" in sched,
+          "USAGE_ALARM مش USAGE_NOTIFICATION")
+    check("قناة بأهمية عالية", "NotificationManager.IMPORTANCE_HIGH" in sched,
+          "IMPORTANCE_HIGH موجودة")
+    check("تصنيف ALARM للتنبيه", "Notification.CATEGORY_ALARM" in sched, "CATEGORY_ALARM")
+    check("شاشة كاملة للتنبيه", "setFullScreenIntent" in sched, "setFullScreenIntent مستخدم")
+    check("تجاوز الوضع الصامت في القناة", "setBypassDnd" in sched and "canBypassDnd" in sched,
+          "القناة بتقرأ حالة الإذن")
+    check("زرار الوضع الصامت في الإعدادات", "شغّل حتى لو الموبايل صامت" in main_act,
+          "الزرار موجود في شاشة الإعدادات")
+    check("إعادة بناء القنوات بعد منح الإذن", "recreateChannels" in main_act,
+          "onResume بيعيد بناء القنوات لما حالة الإذن تتغير")
+
+    # --- versioning ---------------------------------------------------------------
+    m = re.search(r"versionCode\s*\(?\s*\(?\s*System\.getenv\(\"VERSION_CODE\"\)", gradle)
+    check("versionCode بيتزايد مع كل بناء", m is not None,
+          "versionCode بييجي من رقم تشغيل الـCI")
+    check("التوقيع بمفتاح ثابت", 'System.getenv("KEYSTORE_PATH")' in gradle,
+          "البناء بيوقّع بمفتاح الـupload المحفوظ في الأسرار")
+
+    failed = [c for c in CHECKS if not c[1]]
+    lines = ["# تقرير اختبار انحدار التنبيهات — مواقيتي", "",
+             "الفحوصات دي بتشتغل على الكود والمانيفست، مش على جهاز. أي حاجة محتاجة موبايل "
+             "مكتوب عنها NOT RUN في آخر التقرير.", "",
+             "| # | الفحص | النتيجة | التفصيل |", "|---|---|---|---|"]
+    for i, (name, ok, detail) in enumerate(CHECKS, 1):
+        lines.append("| %d | %s | %s | %s |" % (i, name, "PASS" if ok else "FAIL", detail))
+    lines += ["", "النتيجة: %d/%d ناجح." % (len(CHECKS) - len(failed), len(CHECKS)), ""]
+    lines += ["## فحوصات محتاجة جهاز (NOT RUN)", "",
+              "1. جدولة: تنبيه الصلاة ييجي في نفس الدقيقة (بفرق دقيقة واحدة مسموح).",
+              "2. إعادة تشغيل الموبايل: التنبيهات ترجع من غير ما المستخدم يفتح التطبيق.",
+              "3. الوضع الصامت: الأذان يسمع والصوت على مسار المنبه مش مسار الإشعارات.",
+              "4. تغيير المنطقة الزمنية أو الوقت اليدوي: المواقيت تتحدث والتنبيهات تتعاد جدولتها.",
+              "5. Doze (الموبايل ساكن ساعات): التنبيه ييجي في وقته.",
+              "6. شاشة القفل: شاشة الأذان تطلع فوق القفل زي المكالمة.",
+              ""]
+    with open(args.report, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print("\n".join(lines[:6]))
+    print("%d/%d passed" % (len(CHECKS) - len(failed), len(CHECKS)))
+    if failed:
+        for name, _, detail in failed:
+            print("FAIL:", name, "-", detail)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

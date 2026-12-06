@@ -449,6 +449,27 @@ public class MainActivity extends Activity {
         testLp.topMargin = Ui.dp(this, 8);
         body.addView(test, testLp);
 
+        // ---- playing through Do Not Disturb ----
+        body.addView(Ui.section(this, "الوضع الصامت"));
+        dndButton = smallButton(dndLabel());
+        dndButton.setOnClickListener(v -> {
+            if (PrayerScheduler.canBypassDnd(this)) {
+                Toast.makeText(this, "مفعّل: الأذان هيشتغل حتى لو الموبايل صامت", Toast.LENGTH_LONG).show();
+                return;
+            }
+            try {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                Toast.makeText(this, "اختار مواقيتي وفعّل السماح", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "مش قادر أفتح الإعدادات من هنا — افتحها من إعدادات النظام > لا تزعج",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+        LinearLayout.LayoutParams dndLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dndLp.topMargin = Ui.dp(this, 6);
+        body.addView(dndButton, dndLp);
+
         // calculation
         body.addView(Ui.section(this, "طريقة الحساب"));
         methodButton = new Button(this);
@@ -526,6 +547,14 @@ public class MainActivity extends Activity {
 
         page.addView(body);
         return scroll(page);
+    }
+
+    private Button dndButton;
+
+    private String dndLabel() {
+        return PrayerScheduler.canBypassDnd(this)
+                ? "شغّل حتى لو الموبايل صامت: مفعّل \u2713"
+                : "شغّل حتى لو الموبايل صامت";
     }
 
     private Button smallButton(String text) {
@@ -913,6 +942,14 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+        // Coming back from the Do Not Disturb screen: the channels are the only place that
+        // carries the bypass flag, so they have to be rebuilt when the grant changes.
+        boolean bypass = PrayerScheduler.canBypassDnd(this);
+        if (bypass != PrayerScheduler.prefs(this).getBoolean("dnd_bypass", false)) {
+            PrayerScheduler.prefs(this).edit().putBoolean("dnd_bypass", bypass).apply();
+            PrayerScheduler.recreateChannels(this);
+        }
+        if (dndButton != null) dndButton.setText(dndLabel());
         refreshTimes();
     }
 
