@@ -91,11 +91,13 @@ public final class MushafScreen {
 
         final TextView prev = chip(a, "السابق", false);
         final TextView index = chip(a, "الفهرس", false);
+        final TextView zoomBtn = chip(a, "تكبير", false);
         final TextView next = chip(a, "التالي", false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(Ui.dp(a, 4), 0, Ui.dp(a, 4), 0);
+        lp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
         bar.addView(next, lp);
         bar.addView(index, lp);
+        bar.addView(zoomBtn, lp);
         bar.addView(prev, lp);
         root.addView(bar);
 
@@ -138,6 +140,16 @@ public final class MushafScreen {
             paint[0].run();
         });
         index.setOnClickListener(v -> showIndex(a, current, paint[0]));
+        zoomBtn.setOnClickListener(v -> {
+            float[] steps = {1f, 1.4f, 1.8f, 2.4f};
+            float z = view.zoom();
+            float nextZ = steps[0];
+            for (int i = 0; i < steps.length; i++) {
+                if (steps[i] > z + 0.01f) { nextZ = steps[i]; break; }
+            }
+            view.setZoom(nextZ);
+            zoomBtn.setText(nextZ == 1f ? "تكبير" : "تكبير ×" + (int) Math.round(nextZ * 10) / 10.0);
+        });
         markChip.setOnClickListener(v -> {
             int p = QuranReader.markPage(a);
             if (p >= 1) {

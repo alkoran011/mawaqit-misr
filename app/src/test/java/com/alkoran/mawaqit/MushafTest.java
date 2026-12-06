@@ -185,6 +185,18 @@ public class MushafTest {
     }
 
     @Test
+    @Config(sdk = 34, qualifiers = "w360dp-h640dp-mdpi")
+    public void zoomMakesASmallPageReadable() throws Exception {
+        int w = 360, h = 640;
+        MushafView v = render(77, null, w, h);
+        v.setZoom(1.8f);
+        assertEquals(1.8f, v.zoom(), 0.01f);
+        shot(v, "mushaf-small-zoomed.png", w, h);
+        v.setZoom(1f);
+        assertEquals(1f, v.zoom(), 0.01f);
+    }
+
+    @Test
     public void juzNumbersMatchThePrintedMushaf() {
         Context c = ctx();
         int[] expectPage = {1, 22, 42, 62, 77, 82, 604};

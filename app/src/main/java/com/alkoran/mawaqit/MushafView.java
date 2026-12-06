@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -46,6 +47,8 @@ public class MushafView extends View {
     private final RectF box = new RectF();
     private float padH, headerH, lineH, textSize, titleSize, bismSize, bottomPad;
     private float downX, downY;
+    private float zoom = 1f, panX = 0f, panY = 0f;
+    private ScaleGestureDetector scaleDetector;
 
     public MushafView(Context c) {
         super(c);
@@ -62,6 +65,12 @@ public class MushafView extends View {
                 titleFont = Ui.display(c);
             }
         }
+        scaleDetector = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override public boolean onScale(ScaleGestureDetector d) {
+                setZoom(zoom * d.getScaleFactor());
+                return true;
+            }
+        });
         border.setStyle(Paint.Style.STROKE);
         border.setColor(0x33E8C46A);
         border.setStrokeWidth(Ui.dp(c, 1));
@@ -69,6 +78,19 @@ public class MushafView extends View {
     }
 
     public void setListener(Listener l) { this.listener = l; }
+
+    /** 1 = the whole page, more = a closer look at the same page. */
+    public void setZoom(float z) {
+        float next = Math.max(1f, Math.min(3f, z));
+        if (Math.abs(next - zoom) < 0.01f) return;
+        zoom = next;
+        if (zoom == 1f) { panX = 0; panY = 0; }
+        layoutPage(getWidth(), getHeight());
+        clampPan();
+        invalidate();
+    }
+
+    public float zoom() { return zoom; }
 
     public void setPage(Mushaf.Page p) {
         this.page = p;
@@ -90,10 +112,12 @@ public class MushafView extends View {
         return ink.measureText(s);
     }
 
-    private void layoutPage(int w, int h) {
+    private void layoutPage(int viewW, int viewH) {
         placed.clear();
-        if (page == null || w <= 0 || h <= 0) return;
-        padH = Ui.dp(getContext(), 9);
+        if (page == null || viewW <= 0 || viewH <= 0) return;
+        int w = Math.round(viewW / zoom);
+        int h = Math.round(viewH / zoom);
+        padH = Ui.dp(getContext(), 15);
         headerH = Ui.dp(getContext(), 30);
         bottomPad = Ui.dp(getContext(), 8);
 
@@ -174,7 +198,10 @@ public class MushafView extends View {
             float sum = 0;
             for (Mushaf.Word word : line.words) sum += textWidth(word.text);
             float gap = n > 1 ? (avail - sum) / (n - 1) : 0;
-            if (gap < minGap || gap > textSize * 1.35f) gap = minGap;   // a short line stays right aligned
+            // never stretch words apart to fill the width: the extra space belongs between the
+            // lines, not inside the sentence. A line that cannot fill at a natural gap stays
+            // right aligned.
+            if (gap < minGap || gap > textSize * 0.42f) gap = minGap;
 
             float x = w - padH;
             for (Mushaf.Word word : line.words) {
@@ -196,8 +223,11 @@ public class MushafView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         if (page == null) return;
-        int w = getWidth();
-        int h = getHeight();
+        int w = Math.round(getWidth() / zoom);
+        int h = Math.round(getHeight() / zoom);
+        canvas.save();
+        canvas.translate(panX, panY);
+        canvas.scale(zoom, zoom);
 
         box.set(padH * 0.5f, headerH * 0.45f, w - padH * 0.5f, h - bottomPad * 0.5f);
         float radius = Ui.dp(getContext(), 10);
@@ -240,6 +270,7 @@ public class MushafView extends View {
                 canvas.drawText(p.text, p.x, p.baseline, ink);
             }
         }
+        canvas.restore();
     }
 
     /** A quiet margin bar plus a hairline under the marked ayah, the way a printed page marks it. */
@@ -288,6 +319,30 @@ public class MushafView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (e.getPointerCount() > 1 || scaleDetector.isInProgress()) {
+            scaleDetector.onTouchEvent(e);
+            return true;
+        }
+        if (zoom > 1f) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    panX += e.getX() - downX;
+                    panY += e.getY() - downY;
+                    downX = e.getX();
+                    downY = e.getY();
+                    clampPan();
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    return true;
+                default:
+                    return super.onTouchEvent(e);
+            }
+        }
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
@@ -311,7 +366,17 @@ public class MushafView extends View {
         }
     }
 
+    private void clampPan() {
+        float w = getWidth(), h = getHeight();
+        float minX = w - w * zoom;
+        float minY = h - h * zoom;
+        panX = Math.max(minX, Math.min(0, panX));
+        panY = Math.max(minY, Math.min(0, panY));
+    }
+
     private Placed hitTest(float x, float y) {
+        x = (x - panX) / zoom;
+        y = (y - panY) / zoom;
         Placed best = null;
         float bestDist = Float.MAX_VALUE;
         for (Placed p : placed) {

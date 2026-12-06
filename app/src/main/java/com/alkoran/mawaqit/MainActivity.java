@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[7];
+    private final View[] pages = new View[8];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
         pages[4] = buildQuranPage();
         pages[5] = buildTasbihPage();
         pages[6] = buildSettingsPage();
+        pages[7] = ZakatScreen.create(this);
         for (View p : pages) content.addView(p);
 
         showPage(0);
@@ -161,14 +162,15 @@ public class MainActivity extends Activity {
 
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(3);
-        grid.setRowCount(2);
+        grid.setRowCount(3);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
 
-        String[] labels = {"المواقيت", "القبلة", "القرآن", "الأذكار", "المسبحة", "الإعدادات"};
+        String[] labels = {"المواقيت", "القبلة", "القرآن", "الأذكار", "المسبحة", "الزكاة", "الإعدادات"};
         int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
-                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_settings};
-        int[] targets = {1, 2, 4, 3, 5, 6};
+                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_zakat,
+                R.drawable.ic_tab_settings};
+        int[] targets = {1, 2, 4, 3, 5, 7, 6};
 
         for (int i = 0; i < labels.length; i++) {
             final int target = targets[i];
