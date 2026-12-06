@@ -41,8 +41,8 @@ jobs:
         with:
           name: mawaqit-builds
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/bundle/release/*.aab
 
       - name: Publish release
         env:
@@ -50,7 +50,7 @@ jobs:
         run: |
           gh release delete v1.3.0 --yes 2>/dev/null || true
           gh release create v1.3.0 \
-            app/build/outputs/apk/debug/app-debug.apk \
-            app/build/outputs/bundle/release/app-release.aab \
+            app/build/outputs/apk/debug/*.apk \
+            app/build/outputs/bundle/release/*.aab \
             --title "مواقيتي 1.3" \
             --notes "Debug APK for testing, and the signed .aab for the Play Console. Offline prayer times with a big next-prayer countdown, per-prayer bell toggles, a reminder before each prayer, notification sound picked from the phone or from your own adhan file, calculation method and per-prayer minute adjustments, a louder Fajr channel, qibla, adhkar and a home-screen widget."
