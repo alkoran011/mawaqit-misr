@@ -22,6 +22,11 @@ public final class ContentScreens {
     private ContentScreens() {}
 
     private static View pageHeader(final Activity a, String title) {
+        return pageHeader(a, title, null);
+    }
+
+    /** Same header, but hands the title view back so a tab can rename the screen. */
+    private static View pageHeader(final Activity a, String title, TextView[] titleOut) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 4));
@@ -30,6 +35,7 @@ public final class ContentScreens {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = Ui.text(a, title, 22, Ui.GOLD, Ui.display(a));
+        if (titleOut != null && titleOut.length > 0) titleOut[0] = t;
         top.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView chip = Ui.text(a, PrayerScheduler.city(a) + " ▾", 12, Ui.TEXT, Ui.body(a));
         chip.setBackground(Ui.rounded(a, Ui.CARD, 30, Ui.BORDER, 1));
@@ -161,7 +167,8 @@ public final class ContentScreens {
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(pageHeader(a, "القرآن والأحاديث"));
+        final TextView[] headerTitle = new TextView[1];
+        page.addView(pageHeader(a, "القرآن", headerTitle));
 
         final LinearLayout content = new LinearLayout(a);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -183,10 +190,7 @@ public final class ContentScreens {
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
 
         final ScrollView sources = new ScrollView(a);
-        TextView srcText = Ui.text(a, ContentUi.read(a, "content/sources-licenses.md"), 13, Ui.TEXT, Ui.body(a));
-        srcText.setLineSpacing(Ui.dp(a, 4), 1f);
-        srcText.setPadding(Ui.dp(a, 16), Ui.dp(a, 8), Ui.dp(a, 16), Ui.dp(a, 24));
-        sources.addView(srcText);
+        sources.addView(sourcesBody(a));
         sources.setVisibility(View.GONE);
 
         content.addView(list, new LinearLayout.LayoutParams(
@@ -197,18 +201,21 @@ public final class ContentScreens {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         tabQuran.setOnClickListener(v -> {
+            if (headerTitle[0] != null) headerTitle[0].setText("القرآن");
             setTab(a, tabQuran, tabHadith, tabSources, 0);
             list.setVisibility(View.VISIBLE);
             sources.setVisibility(View.GONE);
             list.setAdapter(surahAdapter(a, host));
         });
         tabHadith.setOnClickListener(v -> {
+            if (headerTitle[0] != null) headerTitle[0].setText("الأحاديث");
             setTab(a, tabQuran, tabHadith, tabSources, 1);
             list.setVisibility(View.VISIBLE);
             sources.setVisibility(View.GONE);
             list.setAdapter(hadithAdapter(a));
         });
         tabSources.setOnClickListener(v -> {
+            if (headerTitle[0] != null) headerTitle[0].setText("المصادر");
             setTab(a, tabQuran, tabHadith, tabSources, 2);
             list.setVisibility(View.GONE);
             sources.setVisibility(View.VISIBLE);
@@ -217,6 +224,40 @@ public final class ContentScreens {
         list.setAdapter(surahAdapter(a, host));
         host.addView(page);
         return host;
+    }
+
+    /**
+     * The sources page: the licence text as it came, but laid out as a document. Headings are
+     * gold, body text is right aligned with room between sections, and the packaging note the
+     * text file carries for whoever builds the app is dropped: it is not for the reader.
+     */
+    private static View sourcesBody(final Activity a) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 28));
+
+        String raw = ContentUi.read(a, "content/sources-licenses.md");
+        for (String line : raw.split("\n")) {
+            String t = line.trim();
+            if (t.isEmpty()) continue;
+            if (t.startsWith("#")) continue;                       // the page already has a title
+            if (t.contains("جاهز للصق")) continue;                   // note to the builder, not the reader
+
+            boolean bullet = t.startsWith("- ") || t.startsWith("* ");
+            if (bullet) t = "• " + t.substring(2).trim();
+            t = t.replace("**", "");
+
+            TextView v = Ui.text(a, t, 13.5f, bullet ? Ui.MUTED : Ui.TEXT, Ui.body(a));
+            v.setLineSpacing(Ui.dp(a, 5), 1f);
+            v.setTextDirection(View.TEXT_DIRECTION_RTL);
+            v.setGravity(Gravity.START | Gravity.TOP);
+            v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = Ui.dp(a, bullet ? 4 : 10);
+            box.addView(v, lp);
+        }
+        return box;
     }
 
     private static TextView chipTab(final Activity a, String label, boolean active) {
