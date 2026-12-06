@@ -145,7 +145,9 @@ public class MushafView extends View {
                     if (line.words.isEmpty()) continue;
                     float sum = 0;
                     for (Mushaf.Word word : line.words) sum += textWidth(word.text);
-                    if (sum + minGap * (line.words.size() - 1) > avail) { fits = false; break; }
+                    // a little slack: Arabic marks sit outside the advance width, and a word
+                    // must never poke past the page margin
+                    if (sum + minGap * (line.words.size() - 1) > avail - textSize * 0.9f) { fits = false; break; }
                 }
             }
             if (fits) break;
