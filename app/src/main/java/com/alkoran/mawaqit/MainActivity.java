@@ -5,10 +5,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.icu.util.IslamicCalendar;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -22,6 +26,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -33,6 +38,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_LOCATION = 7;
+    private static final int REQ_NOTIFICATIONS = 8;
     private static final String PREFS = "mawaqit";
     private static final String[] PRAYERS = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
     private static final String[] HIJRI_MONTHS = {
@@ -56,8 +62,10 @@ public class MainActivity extends Activity {
     private TextView cityView, dateView, hijriView, nextView;
     private final LinearLayout[] rows = new LinearLayout[6];
     private final TextView[] timeViews = new TextView[6];
-    private View timesPage, qiblaPage, adhkarPage;
-    private TextView tabTimes, tabQibla, tabAdhkar;
+    private View timesPage, qiblaPage, adhkarPage, notifPage;
+    private TextView tabTimes, tabQibla, tabAdhkar, tabNotif;
+    private Switch masterSwitch;
+    private boolean pendingEnable = false;
     private QiblaView qiblaView;
     private TextView qiblaInfo;
 
@@ -78,7 +86,10 @@ public class MainActivity extends Activity {
         cityName = prefs.getString("city", "القاهرة");
 
         setContentView(buildUi());
+        PrayerScheduler.initChannel(this);
+        if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
         refreshTimes();
+        MawaqitWidget.refreshAll(this);
         ensureLocation();
     }
 
@@ -127,6 +138,7 @@ public class MainActivity extends Activity {
         tabTimes = makeTab("المواقيت", tabs);
         tabQibla = makeTab("القبلة", tabs);
         tabAdhkar = makeTab("الأذكار", tabs);
+        tabNotif = makeTab("التنبيهات", tabs);
         root.addView(tabs);
 
         FrameLayout content = new FrameLayout(this);
@@ -136,13 +148,16 @@ public class MainActivity extends Activity {
         timesPage = buildTimesPage();
         qiblaPage = buildQiblaPage();
         adhkarPage = buildAdhkarPage();
+        notifPage = buildNotificationsPage();
         content.addView(timesPage);
         content.addView(qiblaPage);
         content.addView(adhkarPage);
+        content.addView(notifPage);
 
         tabTimes.setOnClickListener(v -> showPage(0));
         tabQibla.setOnClickListener(v -> showPage(1));
         tabAdhkar.setOnClickListener(v -> showPage(2));
+        tabNotif.setOnClickListener(v -> showPage(3));
         showPage(0);
 
         return root;
@@ -163,10 +178,95 @@ public class MainActivity extends Activity {
         timesPage.setVisibility(which == 0 ? View.VISIBLE : View.GONE);
         qiblaPage.setVisibility(which == 1 ? View.VISIBLE : View.GONE);
         adhkarPage.setVisibility(which == 2 ? View.VISIBLE : View.GONE);
+        notifPage.setVisibility(which == 3 ? View.VISIBLE : View.GONE);
         tabTimes.setTextColor(which == 0 ? GOLD : MUTED);
         tabQibla.setTextColor(which == 1 ? GOLD : MUTED);
         tabAdhkar.setTextColor(which == 2 ? GOLD : MUTED);
+        tabNotif.setTextColor(which == 3 ? GOLD : MUTED);
         if (which == 1) updateQibla();
+    }
+
+    private View buildNotificationsPage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        masterSwitch = new Switch(this);
+        masterSwitch.setText("تنبيه عند وقت كل صلاة");
+        masterSwitch.setTextColor(TEXT);
+        masterSwitch.setTextSize(16);
+        masterSwitch.setPadding(0, dp(8), 0, dp(8));
+        masterSwitch.setChecked(PrayerScheduler.masterOn(this));
+        masterSwitch.setOnCheckedChangeListener((btn, checked) -> onMasterChanged(checked));
+        page.addView(masterSwitch);
+
+        TextView head = new TextView(this);
+        head.setText("الصلاة التي تصلك تنبيهاتها:");
+        head.setTextColor(MUTED);
+        head.setTextSize(13);
+        head.setPadding(0, dp(8), 0, dp(4));
+        page.addView(head);
+
+        final int[] order = {PrayerCalc.FAJR, PrayerCalc.DHUHR, PrayerCalc.ASR, PrayerCalc.MAGHRIB, PrayerCalc.ISHA};
+        for (int i = 0; i < order.length; i++) {
+            final int index = order[i];
+            Switch s = new Switch(this);
+            s.setText(PrayerScheduler.PRAYERS[index]);
+            s.setTextColor(TEXT);
+            s.setTextSize(16);
+            s.setChecked(PrayerScheduler.prayerOn(this, index));
+            s.setOnCheckedChangeListener((btn, checked) -> {
+                PrayerScheduler.prefs(this).edit().putBoolean("notif_" + index, checked).apply();
+                PrayerScheduler.schedule(this);
+                MawaqitWidget.refreshAll(this);
+            });
+            page.addView(s);
+        }
+
+        if (Build.VERSION.SDK_INT >= 31) {
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am != null && !am.canScheduleExactAlarms()) {
+                Button allow = new Button(this);
+                allow.setText("السماح بالتنبيه في الوقت المضبوط");
+                allow.setOnClickListener(v -> {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                        i.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception ignored) { }
+                });
+                page.addView(allow);
+            }
+        }
+
+        TextView note = new TextView(this);
+        note.setText("التنبيه بصوت هادئ من نغمات الهاتف، بدون أذان مسجل. يعمل بدون إنترنت.");
+        note.setTextColor(MUTED);
+        note.setTextSize(12);
+        note.setPadding(0, dp(12), 0, 0);
+        page.addView(note);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(page);
+        return scroll;
+    }
+
+    private void onMasterChanged(boolean checked) {
+        if (!checked) {
+            PrayerScheduler.prefs(this).edit().putBoolean(PrayerScheduler.KEY_MASTER, false).apply();
+            PrayerScheduler.cancelAll(this);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            pendingEnable = true;
+            masterSwitch.setChecked(false);
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
+            return;
+        }
+        PrayerScheduler.prefs(this).edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
+        PrayerScheduler.initChannel(this);
+        PrayerScheduler.schedule(this);
     }
 
     private View buildTimesPage() {
@@ -335,6 +435,8 @@ public class MainActivity extends Activity {
                 .putLong("lon", Double.doubleToLongBits(lon))
                 .putString("city", cityName)
                 .apply();
+        if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
+        MawaqitWidget.refreshAll(this);
     }
 
     private double[] timesForToday() {
@@ -504,6 +606,19 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIFICATIONS) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && pendingEnable) {
+                pendingEnable = false;
+                PrayerScheduler.prefs(this).edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
+                PrayerScheduler.initChannel(this);
+                PrayerScheduler.schedule(this);
+                masterSwitch.setChecked(true);
+            } else if (!granted) {
+                Toast.makeText(this, "بدون إذن الإشعارات لن يصل التنبيه", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         if (requestCode == REQ_LOCATION) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 ensureLocation();
