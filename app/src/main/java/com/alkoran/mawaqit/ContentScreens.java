@@ -227,9 +227,10 @@ public final class ContentScreens {
     }
 
     /**
-     * The sources page: the licence text as it came, but laid out as a document. Headings are
-     * gold, body text is right aligned with room between sections, and the packaging note the
-     * text file carries for whoever builds the app is dropped: it is not for the reader.
+     * The sources page: the licence text as it came, laid out as a document.
+     * Every line starts on the same right margin. A line that mixes Arabic with a Latin name or
+     * a URL is broken into separate lines, one script each, because a mixed line is what makes
+     * the spacing between the two scripts look wrong.
      */
     private static View sourcesBody(final Activity a) {
         LinearLayout box = new LinearLayout(a);
@@ -240,24 +241,63 @@ public final class ContentScreens {
         for (String line : raw.split("\n")) {
             String t = line.trim();
             if (t.isEmpty()) continue;
-            if (t.startsWith("#")) continue;                       // the page already has a title
-            if (t.contains("جاهز للصق")) continue;                   // note to the builder, not the reader
-
+            if (t.startsWith("#")) continue;                 // the page header carries the title
+            if (t.contains("جاهز للصق")) continue;             // note to the builder, not the reader
             boolean bullet = t.startsWith("- ") || t.startsWith("* ");
-            if (bullet) t = "• " + t.substring(2).trim();
+            if (bullet) t = t.substring(2).trim();
             t = t.replace("**", "");
 
-            TextView v = Ui.text(a, t, 13.5f, bullet ? Ui.MUTED : Ui.TEXT, Ui.body(a));
-            v.setLineSpacing(Ui.dp(a, 5), 1f);
-            v.setTextDirection(View.TEXT_DIRECTION_RTL);
-            v.setGravity(Gravity.START | Gravity.TOP);
-            v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = Ui.dp(a, bullet ? 4 : 10);
-            box.addView(v, lp);
+            java.util.List<String[]> segs = scriptRuns(t);
+            boolean first = true;
+            for (String[] seg : segs) {
+                boolean arabic = "ar".equals(seg[0]);
+                // a comma left hanging at the seam of the two scripts reads as a typo
+                String text = seg[1].trim().replaceAll("^[،,؛;]+", "").replaceAll("[،,؛;]+$", "");
+                if (text.trim().isEmpty()) continue;
+                TextView v = Ui.text(a, (first && bullet ? "• " : "") + text,
+                        arabic ? 13.5f : 12.5f,
+                        arabic ? Ui.TEXT : Ui.MUTED, Ui.body(a));
+                v.setTextDirection(arabic ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+                v.setGravity(Gravity.RIGHT | Gravity.TOP);
+                v.setLineSpacing(Ui.dp(a, 5), 1f);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = Ui.dp(a, first ? 10 : 3);
+                box.addView(v, lp);
+                first = false;
+            }
         }
         return box;
+    }
+
+    /**
+     * Splits a line into runs of Arabic words and runs of Latin words. Digits and punctuation
+     * stay with the run they sit in, so only a real change of script starts a new line.
+     */
+    private static java.util.List<String[]> scriptRuns(String s) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        String mode = null;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            String m;
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) m = "la";
+            else if ((c >= 0x0620 && c <= 0x064A) || (c >= 0x066E && c <= 0x06D3)
+                    || (c >= 0xFB50 && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF)) m = "ar";
+            else m = null;                                   // digits, spaces and punctuation
+            if (m == null) {
+                cur.append(c);
+                continue;
+            }
+            if (mode != null && !mode.equals(m)) {
+                out.add(new String[]{mode, cur.toString()});
+                cur = new StringBuilder();
+            }
+            mode = m;
+            cur.append(c);
+        }
+        if (cur.length() > 0) out.add(new String[]{mode == null ? "ar" : mode, cur.toString()});
+        return out;
     }
 
     private static TextView chipTab(final Activity a, String label, boolean active) {
