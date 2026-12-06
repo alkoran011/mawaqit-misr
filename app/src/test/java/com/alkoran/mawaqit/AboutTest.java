@@ -111,7 +111,8 @@ public class AboutTest {
         android.content.Intent sent = org.robolectric.Shadows.shadowOf(a).getNextStartedActivity();
         assertNotNull("الزرار مفتحش حاجة", sent);
         assertEquals(android.content.Intent.ACTION_VIEW, sent.getAction());
-        assertEquals(AboutScreen.PAGE_URL, String.valueOf(sent.getData()));
+        assertEquals("https://www.facebook.com/tigerm546?mibextid=ZbWKwL",
+                String.valueOf(sent.getData()));
 
         // الاتجاه: «رجوع» على اليمين والعنوان على شماله
         TextView back = null, title = null;
