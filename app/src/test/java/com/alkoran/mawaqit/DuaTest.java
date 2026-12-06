@@ -82,6 +82,16 @@ public class DuaTest {
         return cur;
     }
 
+    private boolean isInside(View parent, View child) {
+        if (parent == child) return true;
+        if (!(parent instanceof ViewGroup)) return false;
+        ViewGroup g = (ViewGroup) parent;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            if (isInside(g.getChildAt(i), child)) return true;
+        }
+        return false;
+    }
+
     @Test
     public void everyCategoryIsCountedAndEveryDuaHasASource() {
         Activity a = activity();
@@ -158,5 +168,36 @@ public class DuaTest {
         for (TextView t : texts(screen)) opened.add(String.valueOf(t.getText()));
         assertTrue("القسم مفتحش", opened.contains("أدعية للمتوفى"));
         shot(screen, "duas-deceased.png");
+
+        // انزل لحد نسخة المؤنث عشان تبان في صورة
+        TextView fem = null;
+        for (TextView t : texts(screen)) {
+            if (String.valueOf(t.getText()).contains("اغْفِرْ لَهَا")) fem = t;
+        }
+        assertNotNull("نسخة المؤنث مش ظاهرة في الصفحة", fem);
+        android.widget.ScrollView sv = null;
+        View cur = screen;
+        while (cur != null) {
+            if (cur instanceof android.widget.ScrollView) { sv = (android.widget.ScrollView) cur; break; }
+            if (!(cur instanceof ViewGroup)) break;
+            ViewGroup g = (ViewGroup) cur;
+            View found = null;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                if (isInside(g.getChildAt(i), fem)) { found = g.getChildAt(i); break; }
+            }
+            if (found == null) break;
+            cur = found;
+        }
+        int y = 0;
+        View node = fem;
+        while (node != null && node != sv) {
+            y += node.getTop();
+            node = (View) node.getParent();
+        }
+        if (sv != null) {
+            sv.scrollTo(0, Math.max(0, y - 260));
+            layout(screen);
+        }
+        shot(screen, "duas-deceased-feminine.png");
     }
 }
