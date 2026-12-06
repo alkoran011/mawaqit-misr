@@ -224,7 +224,7 @@ public class MainActivity extends Activity {
     private View buildTimesPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header("مواقيت الصلاة"));
+        page.addView(header(getString(R.string.app_name)));
 
         LinearLayout card = Ui.card(this, true);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
