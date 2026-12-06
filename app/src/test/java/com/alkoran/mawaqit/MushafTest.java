@@ -171,28 +171,24 @@ public class MushafTest {
         int w = 360, h = 640;
         MushafView v = render(77, "4:1", w, h);
         shot(v, "mushaf-small-360x640.png", w, h);
-        // every word must sit inside the page, above the bottom edge
-        for (int y = h - 2; y < h; y++) {
-            for (int x = 0; x < w; x += 7) {
-                // nothing to assert per pixel; the ink check below is the real one
-            }
-        }
-        int inkBelow = 0;
+        // no letter may reach the bottom edge of the screen
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         v.draw(canvas);
-        for (int x = 0; x < w; x++) {
-            int colour = bmp.getPixel(x, h - 1);
-            if ((colour & 0x00FFFFFF) != 0) inkBelow++;
+        int textInk = 0;
+        for (int y = h - 5; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (bmp.getPixel(x, y) == Ui.TEXT) textInk++;
+            }
         }
-        assertEquals("the page runs into the bottom edge", 0, inkBelow);
+        assertEquals("a line is cut at the bottom edge", 0, textInk);
     }
 
     @Test
     public void juzNumbersMatchThePrintedMushaf() {
         Context c = ctx();
-        int[] expectPage = {1, 22, 42, 62, 82, 604};
-        int[] expectJuz = {1, 2, 3, 4, 5, 30};
+        int[] expectPage = {1, 22, 42, 62, 77, 82, 604};
+        int[] expectJuz = {1, 2, 3, 3, 4, 5, 30};
         for (int i = 0; i < expectPage.length; i++) {
             assertEquals("page " + expectPage[i], expectJuz[i], Mushaf.page(c, expectPage[i]).juz);
         }

@@ -276,8 +276,8 @@ public class MushafView extends View {
         float barW = Ui.dp(getContext(), 3);
         float barTop = top + lineH * 0.20f;
         float barBottom = bottom - lineH * 0.20f;
-        // the bar sits in the margin on the right, clear of the text
-        float barX = Math.min(w - padH * 0.55f - barW, right + Ui.dp(getContext(), 3));
+        // the bar always sits in the right margin, so every marked line reads the same
+        float barX = w - padH * 0.45f - barW;
         canvas.drawRoundRect(barX, barTop, barX + barW, barBottom, barW / 2f, barW / 2f, mark);
 
         Paint hair = new Paint(Paint.ANTI_ALIAS_FLAG);
