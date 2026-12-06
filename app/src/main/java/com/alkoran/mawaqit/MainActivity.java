@@ -284,11 +284,16 @@ public class MainActivity extends Activity {
         }
 
         TextView footer = Ui.text(this, "", 11, Ui.MUTED, Ui.body(this));
-        footer.setId(View.generateViewId());
         footer.setGravity(Gravity.CENTER);
-        footer.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 16));
+        footer.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 4));
         page.addView(footer);
         timesNote = footer;
+
+        TextView dedication = Ui.text(this, "صدقة جارية", 11, Ui.GOLD_DEEP, Ui.body(this));
+        dedication.setGravity(Gravity.CENTER);
+        dedication.setAlpha(0.75f);
+        dedication.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 18));
+        page.addView(dedication);
 
         return scroll(page);
     }

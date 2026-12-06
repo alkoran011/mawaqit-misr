@@ -1,7 +1,7 @@
 # Store listing — English
 
 **App name (max 30)**
-Mawaqit Misr — Prayer Times
+Mawaqity
 
 **Short description (max 80)**
 Offline prayer times for Egypt, with qibla, adhkar and a per-prayer alert.
