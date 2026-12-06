@@ -50,11 +50,13 @@ public final class MushafScreen {
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
+        Ui.rtl(root);
 
         // ---- top bar
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.rtl(top);
         top.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 4));
 
         TextView back = chip(a, "رجوع", false);

@@ -29,6 +29,7 @@ public final class ContentScreens {
     private static View pageHeader(final Activity a, String title, TextView[] titleOut) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
+        Ui.rtl(box);
         box.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 4));
 
         LinearLayout top = new LinearLayout(a);
@@ -56,6 +57,7 @@ public final class ContentScreens {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.rtl(box);
         box.setPadding(Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 6));
 
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
@@ -83,6 +85,7 @@ public final class ContentScreens {
 
     public static View adhkarPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -151,6 +154,8 @@ public final class ContentScreens {
             ref.setMaxLines(3);
             row.addView(ref, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+            // الأدعية مش حاجة بتتعدّ: العدّاد يظهر للذكر اللي ليه عدد بس
+            if (!item.has("count")) { body.addView(card, Ui.cardLp(a, 8)); continue; }
             final int target = Math.max(1, item.optInt("count", 1));
             final TextView counter = Ui.text(a, "0 / " + target, 13, Ui.GOLD, Ui.numbers(a));
             counter.setGravity(Gravity.CENTER);
@@ -176,6 +181,7 @@ public final class ContentScreens {
 
     public static View quranPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);

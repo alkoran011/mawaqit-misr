@@ -113,6 +113,25 @@ public class AboutTest {
         assertEquals(android.content.Intent.ACTION_VIEW, sent.getAction());
         assertEquals(AboutScreen.PAGE_URL, String.valueOf(sent.getData()));
 
+        // الاتجاه: «رجوع» على اليمين والعنوان على شماله
+        TextView back = null, title = null;
+        for (TextView t : allTextViews(about)) {
+            if ("رجوع".contentEquals(t.getText())) back = t;
+            if ("من نحن".contentEquals(t.getText())) title = t;
+        }
+        assertNotNull(back);
+        assertNotNull(title);
+        int[] backPos = new int[2], titlePos = new int[2];
+        back.getLocationInWindow(backPos);
+        title.getLocationInWindow(titlePos);
+        if (backPos[0] == 0 && titlePos[0] == 0) {
+            // نفس الصف: نقارن الإحداثيات داخل الأب
+            backPos[0] = back.getLeft();
+            titlePos[0] = title.getLeft();
+        }
+        assertTrue("زر الرجوع لازم يبقى على اليمين في واجهة عربية",
+                backPos[0] > titlePos[0]);
+
         shot(about, "about-screen.png");
     }
 

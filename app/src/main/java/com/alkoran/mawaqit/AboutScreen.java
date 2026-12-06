@@ -43,6 +43,7 @@ public final class AboutScreen {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(Ui.BG);
+        Ui.rtl(page);
         page.addView(header(a));
 
         LinearLayout body = new LinearLayout(a);
@@ -103,6 +104,7 @@ public final class AboutScreen {
         box.setOrientation(LinearLayout.HORIZONTAL);
         box.setGravity(android.view.Gravity.CENTER_VERTICAL);
         box.setPadding(Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 6));
+        Ui.rtl(box);
 
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));

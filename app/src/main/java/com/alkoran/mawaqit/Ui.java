@@ -60,6 +60,11 @@ public final class Ui {
         return numbers;
     }
 
+    /** الواجهة عربية دايمًا: الاتجاه من غير ما نستنى الوراثة من الأب. */
+    public static void rtl(android.view.View v) {
+        v.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+    }
+
     public static int dp(Context c, float v) {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
     }

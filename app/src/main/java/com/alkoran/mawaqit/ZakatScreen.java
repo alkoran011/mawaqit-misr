@@ -74,6 +74,7 @@ public final class ZakatScreen {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(Ui.BG);
+        Ui.rtl(page);
 
         // ---- header
         LinearLayout top = new LinearLayout(a);
