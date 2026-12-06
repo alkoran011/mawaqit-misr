@@ -106,6 +106,14 @@ public class ZakatTest {
         assertEquals("6,656.25", prefs.getString("zk_last_due", ""));
         assertEquals("266,250", prefs.getString("zk_last_total", ""));
 
+        // bring the result card into view before the picture, the way a reader would scroll
+        android.widget.ScrollView sv = findScroll(screen);
+        assertNotNull("مفيش تمرير في الشاشة", sv);
+        sv.scrollTo(0, 100000);
+        screen.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        screen.layout(0, 0, W, H);
+
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         screen.draw(canvas);
@@ -115,6 +123,18 @@ public class ZakatTest {
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
         assertTrue(new File(dir, "zakat-result.png").length() > 5000);
+    }
+
+    private android.widget.ScrollView findScroll(View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView found = findScroll(g.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private TextView find(View v, String text) {
