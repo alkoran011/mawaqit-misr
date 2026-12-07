@@ -117,6 +117,11 @@ public class MushafView extends View {
         invalidate();
     }
 
+    /** إزاحة السحب الحالية (للاختبارات: لازم ترجع صفر بعد ما الإصبع يتشال). */
+    float dragOffsetForTests() {
+        return dragY;
+    }
+
     /** آخر خط سفلي في الصفحة المعروضة (للاختبارات: بيقيس إن الصفحة مالية الشاشة). */
     float bottomOfLastLineForTests() {
         float m = 0f;

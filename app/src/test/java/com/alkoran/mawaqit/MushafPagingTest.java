@@ -58,6 +58,10 @@ public class MushafPagingTest {
             v.onTouchEvent(MotionEvent.obtain(t, t + i * 16, MotionEvent.ACTION_MOVE, W / 2f, y, 0));
         }
         v.onTouchEvent(MotionEvent.obtain(t, t + 140, MotionEvent.ACTION_UP, W / 2f, toY, 0));
+        // الصفحة بترجع لمكانها بحركة قصيرة بعد ما الإصبع يتشال؛ بنستنى الحركة تخلص
+        // عشان الصورة والقياس يبقوا على الحالة النهائية اللي المستخدم بيشوفها
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals("الصفحة ما رجعتش لمكانها بعد السحب", 0f, v.dragOffsetForTests(), 0.5f);
     }
 
     @Test
@@ -70,6 +74,9 @@ public class MushafPagingTest {
         shotScreen(a, "paging-before.png");
         swipe(v, H * 0.75f, H * 0.25f);          // سحب لفوق
         assertEquals("السحب لفوق ما راحش للصفحة اللي بعدها", 3, v.pageNumber());
+        assertTrue("بعد السحب الصفحة مش مالية الشاشة: آخر سطر عند "
+                        + v.bottomOfLastLineForTests() + " من " + v.getHeight(),
+                v.bottomOfLastLineForTests() > v.getHeight() * 0.85f);
         shotScreen(a, "paging-3.png");
 
         swipe(v, H * 0.25f, H * 0.75f);          // سحب لتحت
