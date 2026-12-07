@@ -24,7 +24,8 @@ import android.widget.Toast;
 public final class FeedbackScreen {
 
     /** مكان واحد للينك: لما يوصل اللينك النهائي بيتحط هنا وبس. */
-    public static final String FEEDBACK_FORM_URL = "";
+    public static final String FEEDBACK_FORM_URL =
+            "https://docs.google.com/forms/d/e/1FAIpQLSdlX2OozzO9hsa8aUtgfXYSqzyyYy_jwmoFgvDqX6hwIyK91w/viewform";
 
     private FeedbackScreen() {}
 
@@ -60,6 +61,10 @@ public final class FeedbackScreen {
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 24));
+
+        TextView intro = Ui.text(a, "اكتب اقتراحك أو المشكلة وهتوصلنا على طول", 12, Ui.MUTED, Ui.body(a));
+        intro.setPadding(0, Ui.dp(a, 2), 0, Ui.dp(a, 12));
+        body.addView(intro);
 
         body.addView(Ui.text(a, "نوع الرسالة", 12, Ui.MUTED, Ui.body(a)));
 

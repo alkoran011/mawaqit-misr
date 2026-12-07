@@ -88,6 +88,11 @@ public class FeedbackTest {
         Activity a = activity();
         View root = a.findViewById(android.R.id.content);
         assertNotNull("خلية «رأيك» مش على الرئيسية", find(root, "رأيك"));
-        assertEquals("لينك الفورم لسه placeholder في مكان واحد", "", FeedbackScreen.FEEDBACK_FORM_URL);
+        assertTrue("لينك الفورم مش متظبط",
+                FeedbackScreen.FEEDBACK_FORM_URL.startsWith("https://docs.google.com/forms/"));
+        assertTrue("لينك الفورم مش لينك عرض",
+                FeedbackScreen.FEEDBACK_FORM_URL.endsWith("/viewform"));
+        assertNotNull("السطر اللي بيشرح الفورم مش موجود",
+                find(root, "اكتب اقتراحك أو المشكلة وهتوصلنا على طول"));
     }
 }
