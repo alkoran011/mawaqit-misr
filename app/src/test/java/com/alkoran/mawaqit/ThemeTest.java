@@ -101,6 +101,13 @@ public class ThemeTest {
         pair(Ui.THEME_C, "C-duas", true);
     }
 
+    private static boolean hasChild(ViewGroup g, Class<?> type) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            if (type.isInstance(g.getChildAt(i))) return true;
+        }
+        return false;
+    }
+
     @Test
     public void theHomeGridHasEightCellsInThreeColumns() {
         Ui.applyTheme(ApplicationProvider.getApplicationContext(), Ui.THEME_CURRENT, true);
@@ -119,8 +126,9 @@ public class ThemeTest {
     private void collectCells(View v, java.util.List<View> out) {
         if (v instanceof android.widget.LinearLayout) {
             android.widget.LinearLayout l = (android.widget.LinearLayout) v;
-            if (l.getOrientation() == android.widget.LinearLayout.VERTICAL && l.getChildCount() == 1
-                    && l.getChildAt(0) instanceof android.widget.TextView) {
+            if (l.getOrientation() == android.widget.LinearLayout.VERTICAL
+                    && hasChild(l, android.widget.ImageView.class)
+                    && hasChild(l, android.widget.TextView.class)) {
                 out.add(v);
             }
         }
