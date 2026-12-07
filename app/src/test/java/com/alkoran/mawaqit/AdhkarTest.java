@@ -78,7 +78,12 @@ public class AdhkarTest {
                 assertTrue(id + " ذكر من غير نص", it.optString("text").trim().length() > 0);
                 // مفيش ذكر من غير مرجع مكتوب: النص كله منقول من المصدر
                 assertTrue(id + " ذكر من غير مرجع", it.optString("reference").trim().length() > 0);
-                assertTrue(id + " ذكر من غير عدد", it.optInt("count", 0) >= 1);
+                // العدد لازم يكون موجود؛ أدعية المتوفى هي الوحيدة اللي بتتقرا مرة واحدة من غير عدد
+                if (it.has("count")) {
+                    assertTrue(id + " عدد غلط", it.optInt("count", 0) >= 1);
+                } else {
+                    assertTrue(id + " ذكر من غير عدد", "dua_deceased".equals(id));
+                }
                 total++;
             }
         }
