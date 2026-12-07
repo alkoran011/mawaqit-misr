@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.NotificationChannel;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.view.View;
@@ -19,6 +21,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -82,10 +86,21 @@ public class AdhanTest {
     }
 
     @Test
-    public void theSettingsScreenOffersTheAppAdhan() {
+    public void theSettingsScreenOffersTheAppAdhan() throws Exception {
         Activity a = activity();
         ((MainActivity) a).showSettings();
         View root = a.findViewById(android.R.id.content);
+        // سكرين شوت لقسم الصوت عشان يبان بعينه
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2160, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2160);
+        Bitmap bmp = Bitmap.createBitmap(1080, 2160, Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "settings-sound.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
         assertNotNull("زر أذان التطبيق مش في الإعدادات",
                 find(root, "أذان التطبيق (شغال أوفلاين)"));
         assertNotNull("زر النغمة من الجهاز مش موجود", find(root, "نغمة من الجهاز"));
