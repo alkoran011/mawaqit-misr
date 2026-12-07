@@ -2,6 +2,7 @@ package com.alkoran.mawaqit;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -48,11 +49,25 @@ public class MushafView extends View {
     private float padH, headerH, lineH, textSize, titleSize, bismSize, bottomPad;
     private float downX, downY;
     private float zoom = 1f, panX = 0f, panY = 0f;
+    private final Paint paper = new Paint();
+    private int pageColor = Color.WHITE, inkColor = Color.BLACK;
+    private boolean night;
+
+    /** لون الورقة والحبر: ورقة بيضا نهارًا، وورقة غامقة وحبر فاتح ليلًا. */
+    private void applyColors() {
+        int mode = getContext().getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        night = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        pageColor = night ? Color.parseColor("#0F1620") : Color.parseColor("#FFFFFF");
+        inkColor = night ? Color.parseColor("#EEF1F6") : Color.parseColor("#14181F");
+        paper.setColor(pageColor);
+        setBackgroundColor(pageColor);
+    }
     private ScaleGestureDetector scaleDetector;
 
     public MushafView(Context c) {
         super(c);
-        setBackgroundColor(Ui.BG);
+        applyColors();
         if (quranFont == null) {
             try {
                 quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
@@ -118,8 +133,8 @@ public class MushafView extends View {
         int w = Math.round(viewW / zoom);
         int h = Math.round(viewH / zoom);
         padH = Ui.dp(getContext(), 15);
-        headerH = Ui.dp(getContext(), 30);
-        bottomPad = Ui.dp(getContext(), 8);
+        headerH = Ui.dp(getContext(), 26);
+        bottomPad = Ui.dp(getContext(), 6);
 
         int lines = Math.max(1, page.lines.size());
         float grid = Math.max(15, lines);
@@ -132,7 +147,7 @@ public class MushafView extends View {
         float avail = w - 2 * padH;
 
         // Largest size at which the widest line fits the width and the tallest glyphs fit the line.
-        textSize = lineH * 0.72f;
+        textSize = lineH * 0.76f;
         float floor = lineH * 0.30f;
         while (textSize > floor) {
             ink.setTextSize(textSize);
@@ -155,7 +170,7 @@ public class MushafView extends View {
         }
         ink.setTextSize(textSize);
         ink.setTypeface(quranFont);
-        ink.setColor(Ui.TEXT);
+        ink.setColor(inkColor);
         ink.setTextAlign(Paint.Align.LEFT);
 
         titleSize = Math.min(lineH * 0.40f, textSize * 0.95f);
@@ -230,6 +245,8 @@ public class MushafView extends View {
         canvas.save();
         canvas.translate(panX, panY);
         canvas.scale(zoom, zoom);
+        applyColors();
+        canvas.drawRect(0, 0, w, h, paper);
 
         box.set(padH * 0.5f, headerH * 0.45f, w - padH * 0.5f, h - bottomPad * 0.5f);
         float radius = Ui.dp(getContext(), 10);
@@ -268,7 +285,7 @@ public class MushafView extends View {
                 canvas.drawText(p.text, p.x, p.baseline, ink);
                 ink.setTextSize(textSize);
             } else {
-                ink.setColor(Ui.TEXT);
+                ink.setColor(inkColor);
                 canvas.drawText(p.text, p.x, p.baseline, ink);
             }
         }

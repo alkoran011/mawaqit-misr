@@ -166,6 +166,27 @@ public class MushafTest {
     }
 
     @Test
+    @Config(sdk = 34, qualifiers = "xxhdpi-night")
+    public void thePageIsDarkAtNightAndLightByDay() throws Exception {
+        MushafView night = render(2, null);
+        shot(night, "mushaf-page-2-night.png");
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        night.draw(new Canvas(bmp));
+        int corner = bmp.getPixel(2, H - 2);
+        assertTrue("صفحة الليل لازم تكون غامقة", ((corner >> 16) & 0xFF) < 60
+                && ((corner >> 8) & 0xFF) < 60 && (corner & 0xFF) < 60);
+    }
+
+    @Test
+    public void thePageIsWhiteInDayMode() throws Exception {
+        MushafView day = render(2, null);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        day.draw(new Canvas(bmp));
+        int corner = bmp.getPixel(2, H - 2);
+        assertEquals("صفحة النهار لازم تكون بيضا", 0xFFFFFFFF, corner);
+    }
+
+    @Test
     @Config(sdk = 34, qualifiers = "w360dp-h640dp-mdpi")
     public void aSmallPhoneGetsTheWholePageToo() throws Exception {
         int w = 360, h = 640;
@@ -176,9 +197,10 @@ public class MushafTest {
         Canvas canvas = new Canvas(bmp);
         v.draw(canvas);
         int textInk = 0;
+        int paper = bmp.getPixel(1, h - 1);
         for (int y = h - 5; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                if (bmp.getPixel(x, y) == Ui.TEXT) textInk++;
+                if (bmp.getPixel(x, y) != paper) textInk++;
             }
         }
         assertEquals("a line is cut at the bottom edge", 0, textInk);
