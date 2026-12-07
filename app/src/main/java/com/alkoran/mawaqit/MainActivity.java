@@ -237,7 +237,7 @@ public class MainActivity extends Activity {
         body.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView dedication = Ui.text(this, "صدقة جارية", 11, Ui.GOLD_DEEP, Ui.body(this));
+        TextView dedication = Ui.text(this, "صدقة جارية على روح فقيدتي 🤍", 14, Ui.GOLD, Ui.display(this));
         dedication.setGravity(Gravity.CENTER);
         dedication.setPadding(0, Ui.dp(this, 26), 0, 0);
         body.addView(dedication);
@@ -455,7 +455,7 @@ public class MainActivity extends Activity {
         page.addView(footer);
         timesNote = footer;
 
-        TextView dedication = Ui.text(this, "صدقة جارية", 11, Ui.GOLD_DEEP, Ui.body(this));
+        TextView dedication = Ui.text(this, "صدقة جارية على روح فقيدتي 🤍", 14, Ui.GOLD, Ui.display(this));
         dedication.setGravity(Gravity.CENTER);
         dedication.setAlpha(0.75f);
         dedication.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 18));
