@@ -87,10 +87,15 @@ public class ArabicTextTest {
     private void check(String screen, View root) {
         List<TextView> all = new ArrayList<>();
         collect(root, all);
+        StringBuilder bad = new StringBuilder();
         for (TextView t : all) {
             String s = t.getText() == null ? "" : t.getText().toString();
             if (s.isEmpty() || !hasArabic(s)) continue;
-            assertTrue(screen + ": رقم إنجليزي في نص عربي ← " + s, !hasLatinDigit(s));
+            if (hasLatinDigit(s)) bad.append("\n[").append(screen).append("] ").append(s);
+        }
+        if (bad.length() > 0) {
+            System.out.println("LATIN DIGITS:" + bad);
+            assertTrue("أرقام إنجليزية في نص عربي:" + bad, false);
         }
     }
 

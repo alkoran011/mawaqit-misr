@@ -43,6 +43,13 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            all {
+                testLogging {
+                    // عشان رسالة الاختبار الفاشل تبان في اللوج، مش مكان الخطأ بس
+                    exceptionFormat = 'full'
+                    showStandardStreams = true
+                }
+            }
         }
     }
 }
