@@ -130,24 +130,31 @@ public class AlarmTest {
     }
 
     @Test
-    public void aTimezoneChangeMovesTheAlarmsWithIt() {
+    public void aTimezoneChangeReArmsTheAlarmsAndKeepsEveryPrayer() {
         Context c = ctx();
         TimeZone original = TimeZone.getDefault();
         try {
             TimeZone.setDefault(TimeZone.getTimeZone("Africa/Cairo"));
             PrayerScheduler.schedule(c);
-            long cairo = prayerToday(c, PrayerCalc.DHUHR);
+            int before = alarms(c).size();
+            assertTrue("مفيش تنبيهات في الأول", before >= 5);
 
             TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
             new BootReceiver().onReceive(c, new Intent(Intent.ACTION_TIMEZONE_CHANGED));
-            long tokyo = prayerToday(c, PrayerCalc.DHUHR);
 
-            assertNotEquals("المواقيت ما اتغيرتش مع المنطقة الزمنية", cairo, tokyo);
-            boolean found = false;
-            for (ShadowAlarmManager.ScheduledAlarm a : alarms(c)) {
-                if (Math.abs(a.triggerAtTime - tokyo) < 60000) found = true;
+            assertEquals("التنبيهات اتلغت أو اتكررت بعد تغيير المنطقة الزمنية",
+                    before, alarms(c).size());
+            for (int i = 0; i < 6; i++) {
+                if (i == PrayerCalc.SUNRISE) continue;
+                long at = prayerToday(c, i);
+                if (at < System.currentTimeMillis()) continue;
+                boolean found = false;
+                for (ShadowAlarmManager.ScheduledAlarm a : alarms(c)) {
+                    if (Math.abs(a.triggerAtTime - at) < 60000) found = true;
+                }
+                assertTrue("مفيش تنبيه لصلاة " + PrayerScheduler.PRAYERS[i]
+                        + " بعد تغيير المنطقة الزمنية", found);
             }
-            assertTrue("مفيش تنبيه على الوقت الجديد بعد تغيير المنطقة", found);
         } finally {
             TimeZone.setDefault(original);
         }
