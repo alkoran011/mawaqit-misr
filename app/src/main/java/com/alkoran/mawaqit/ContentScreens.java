@@ -914,6 +914,7 @@ public final class ContentScreens {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 16));
 
+        final JSONObject doc = ContentUi.hadiths(a);
         List<String> refs = Favs.all(a);
         if (refs.isEmpty()) {
             TextView empty = Ui.text(a, "مفيش أحاديث محفوظة لسه — اضغط «حفظ» على أي حديث.",
@@ -933,7 +934,7 @@ public final class ContentScreens {
             }
             HadithRepo.Item it = HadithRepo.byNumber(a, p[0], book, p[2]);
             if (it == null) continue;
-            body.addView(favCard(a, it, ref, body, host));
+            body.addView(favCard(a, it, ref, colName(doc, p[0]), body, host));
         }
 
         ScrollView s = new ScrollView(a);
@@ -945,9 +946,22 @@ public final class ContentScreens {
         return host;
     }
 
+    /** اسم مجموعة الحديث من فهرس المحتوى، عشان كل حديث في المفضلة يبان مرجعه. */
+    private static String colName(JSONObject doc, String id) {
+        JSONArray cols = ContentUi.array(doc, "collections");
+        for (int i = 0; i < cols.length(); i++) {
+            JSONObject c = cols.optJSONObject(i);
+            if (c != null && id.equals(c.optString("id"))) return c.optString("name");
+        }
+        return "";
+    }
+
     private static View favCard(final Activity a, final HadithRepo.Item it, final String ref,
-                                final LinearLayout body, final FrameLayout host) {
+                                final String colName, final LinearLayout body, final FrameLayout host) {
         LinearLayout card = Ui.card(a, false);
+        if (colName.length() > 0) {
+            card.addView(Ui.text(a, colName + "، حديث " + digits(it.number), 12, Ui.GOLD, Ui.body(a)));
+        }
         card.addView(Ui.text(a, it.text, TextSize.sp(a, 16), Ui.TEXT, Ui.body(a)));
         LinearLayout row = Ui.row(a);
         TextView share = Ui.text(a, "مشاركة", 11, Ui.GOLD, Ui.body(a));
