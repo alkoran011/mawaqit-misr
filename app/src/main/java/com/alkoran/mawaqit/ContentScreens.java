@@ -397,7 +397,7 @@ public final class ContentScreens {
         };
     }
 
-    private static BaseAdapter hadithAdapter(final Activity a) {
+    static BaseAdapter hadithAdapter(final Activity a) {
         final JSONArray hadiths = ContentUi.array(ContentUi.hadiths(a), "hadiths");
         return new BaseAdapter() {
             @Override public int getCount() { return hadiths.length(); }
@@ -407,8 +407,15 @@ public final class ContentScreens {
                 JSONObject h = hadiths.optJSONObject(i);
                 LinearLayout card = Ui.card(a, false);
 
-                String head = h == null ? "" : h.optString("collection") + " • " + h.optString("number");
+                String head = h == null ? "" : h.optString("collection") + " • حديث رقم "
+                        + h.optString("number");
                 card.addView(Ui.text(a, head, 12, Ui.GOLD, Ui.body(a)));
+                String grade = h == null ? "" : h.optString("grade");
+                if (!grade.isEmpty()) {
+                    TextView g = Ui.text(a, "الدرجة: " + grade, 11, Ui.MUTED, Ui.body(a));
+                    g.setPadding(0, Ui.dp(a, 2), 0, 0);
+                    card.addView(g);
+                }
 
                 TextView text = Ui.text(a, h == null ? "" : h.optString("text"), 14, Ui.TEXT, Ui.body(a));
                 text.setLineSpacing(Ui.dp(a, 4), 1f);

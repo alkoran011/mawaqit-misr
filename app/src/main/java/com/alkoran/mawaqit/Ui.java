@@ -173,6 +173,14 @@ public final class Ui {
             EditText e = (EditText) root;
             e.setHighlightColor((GOLD & 0x00FFFFFF) | 0x66000000);
         }
+        if (root instanceof TextView) {
+            TextView tv = (TextView) root;
+            CharSequence cur = tv.getText();
+            if (cur != null) {
+                String fixed = arabicDigits(cur.toString());
+                if (!fixed.contentEquals(cur)) tv.setText(fixed);
+            }
+        }
         if (root instanceof Button) {
             Drawable bg = root.getBackground();
             if (bg != null && !(bg instanceof RippleDrawable)) root.setBackground(ripple(bg));
@@ -248,9 +256,28 @@ public final class Ui {
         return g;
     }
 
+    private static final char[] AR_DIGITS = {'٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'};
+
+    /** النص العربي بيتكتب بأرقام عربية: أي رقم إنجليزي جوه نص فيه حروف عربية بيتحوّل. */
+    public static String arabicDigits(String s) {
+        if (s == null || s.isEmpty()) return s;
+        boolean arabic = false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= 0x0600 && ch <= 0x06FF) { arabic = true; break; }
+        }
+        if (!arabic) return s;
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            b.append(ch >= '0' && ch <= '9' ? AR_DIGITS[ch - '0'] : ch);
+        }
+        return b.toString();
+    }
+
     public static TextView text(Context c, CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(arabicDigits(s == null ? null : s.toString()));
         t.setTextSize(sp);
         t.setTextColor(color);
         if (tf != null) t.setTypeface(tf);
