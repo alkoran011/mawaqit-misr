@@ -100,7 +100,7 @@ public class ZakatTest {
         assertNotNull("زر الحساب مش موجود", calc);
         calc.performClick();
 
-        TextView title = find(screen, "الزكاة المستحقة: 6,656.25");
+        TextView title = find(screen, Ui.arabicDigits("الزكاة المستحقة: 6,656.25"));
         assertNotNull("النتيجة غلط أو مش ظاهرة", title);
 
         assertEquals("6,656.25", prefs.getString("zk_last_due", ""));

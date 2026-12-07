@@ -1086,8 +1086,8 @@ public class MainActivity extends Activity {
         if (qiblaView != null) qiblaView.setQibla(bearing);
 
         double dist = distanceKm(lat, lon, kaabaLat, kaabaLon);
-        String info = String.format(Locale.US, "اتجاه القبلة: %.0f°  •  المسافة إلى مكة: %.0f كم",
-                bearing, dist);
+        String info = Ui.arabicDigits(String.format(Locale.US, "اتجاه القبلة: %.0f°  •  المسافة إلى مكة: %.0f كم",
+                bearing, dist));
         if (qiblaInfo != null) {
             qiblaInfo.setText(info);
             if (qiblaView != null && !qiblaView.hasSensor()) {
