@@ -40,6 +40,12 @@
 - الصفحتان: https://ar.wikisource.org/wiki/تحفة_الأطفال و https://ar.wikisource.org/wiki/منظومة_البيقوني
 - النص مضمّن زي ما هو من المصدر، من غير أي زيادة أو شرح من عندنا. التشكيل والصدر والعجز على ترتيب المصدر.
 
+## صوت الأذان
+
+- أذان «Beautiful adhan» من ويكيميديا كومنز (https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg).
+- الترخيص: CC0 1.0 (إهداء إلى الملك العام) — https://creativecommons.org/publicdomain/zero/1.0/
+- الملف مضمّن جوه التطبيق زي ما هو، من غير أي تعديل على الصوت.
+
 ## الخطوط
 
 - **Amiri** (Amiri Regular، Amiri Bold، Amiri Quran) — https://github.com/aliftype/amiri

@@ -121,6 +121,18 @@ public final class PrayerScheduler {
         return s != null && !s.isEmpty();
     }
 
+    /** الأذان المضمّن في التطبيق: أوفلاين، من غير نت ومن غير ملف من الجهاز. */
+    public static final String BUNDLED_SOUND_NAME = "أذان التطبيق";
+
+    public static Uri bundledSound(Context ctx) {
+        return Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.adhan);
+    }
+
+    public static boolean usingBundledSound(Context ctx) {
+        Uri u = soundUri(ctx);
+        return u != null && u.toString().equals(bundledSound(ctx).toString());
+    }
+
     /** Saves the chosen sound and rebuilds the notification channels so it takes effect. */
     public static void setSound(Context ctx, Uri uri, String name) {
         prefs(ctx).edit()

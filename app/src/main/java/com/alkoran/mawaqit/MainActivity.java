@@ -631,6 +631,18 @@ public class MainActivity extends Activity {
         soundLabel.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 6));
         body.addView(soundLabel);
 
+        Button bundled = smallButton("أذان التطبيق (شغال أوفلاين)");
+        bundled.setOnClickListener(v -> {
+            PrayerScheduler.setSound(this, PrayerScheduler.bundledSound(this),
+                    PrayerScheduler.BUNDLED_SOUND_NAME);
+            soundLabel.setText("الصوت الحالي: " + PrayerScheduler.soundName(this));
+            Toast.makeText(this, "بقى أذان التطبيق — شغال من غير نت", Toast.LENGTH_SHORT).show();
+        });
+        LinearLayout.LayoutParams bundledLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bundledLp.topMargin = Ui.dp(this, 4);
+        body.addView(bundled, bundledLp);
+
         LinearLayout soundRow = new LinearLayout(this);
         soundRow.setOrientation(LinearLayout.HORIZONTAL);
         Button pickTone = smallButton("نغمة من الجهاز");
