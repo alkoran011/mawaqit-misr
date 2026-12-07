@@ -117,6 +117,13 @@ public class MushafView extends View {
         invalidate();
     }
 
+    /** آخر خط سفلي في الصفحة المعروضة (للاختبارات: بيقيس إن الصفحة مالية الشاشة). */
+    float bottomOfLastLineForTests() {
+        float m = 0f;
+        for (Placed p : placed) m = Math.max(m, p.lineBottom);
+        return m;
+    }
+
     /** رقم الصفحة المعروضة دلوقتي (للاختبارات ولشريط الحالة). */
     public int pageNumber() {
         return page == null ? 0 : page.number;

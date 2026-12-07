@@ -62,8 +62,10 @@ public final class MuezzinScreen {
 
         for (int i = 0; i < Muezzins.LIST.length; i++) {
             Muezzins.M m = Muezzins.LIST[i];
+            String author = m.author == null ? "" : m.author.trim();
+            boolean named = author.length() > 0 && !"0".equals(author);
             body.addView(row(a, i, m.raw, m.name,
-                    m.title + " — " + m.licence + " — " + m.author, m.source));
+                    m.title + " — " + m.licence + (named ? " — " + author : ""), m.source));
         }
         return body;
     }

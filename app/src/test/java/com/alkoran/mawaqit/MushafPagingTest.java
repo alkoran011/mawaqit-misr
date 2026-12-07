@@ -204,4 +204,22 @@ public class MushafPagingTest {
         }
         return null;
     }
+
+    @Test
+    public void thePageFillsTheScreen() throws Exception {
+        MainActivity a = open(1);
+        MushafView v = find(a.visiblePageForTests(), MushafView.class);
+        TextView next = findText(a.visiblePageForTests(), "التالي");
+        next.performClick();
+        assertEquals(3, v.pageNumber());
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+        assertTrue("المصحف مش واخد الشاشة: ارتفاعه " + v.getHeight() + " من " + H,
+                v.getHeight() > H * 0.55f);
+        assertTrue("آخر سطر واقف عند " + v.bottomOfLastLineForTests()
+                        + " والمساحة " + v.getHeight(),
+                v.bottomOfLastLineForTests() > v.getHeight() * 0.85f);
+    }
 }
