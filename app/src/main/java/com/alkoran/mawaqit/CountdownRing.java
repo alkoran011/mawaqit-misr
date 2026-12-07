@@ -55,9 +55,9 @@ public class CountdownRing extends View {
     }
 
     public void setData(String name, String time, String countdown, float fraction) {
-        this.name = name;
-        this.time = time;
-        this.countdown = countdown;
+        this.name = Ui.arabicDigits(name);
+        this.time = Ui.arabicDigits(time);
+        this.countdown = Ui.arabicDigits(countdown);
         this.fraction = Math.max(0f, Math.min(1f, fraction));
         invalidate();
     }

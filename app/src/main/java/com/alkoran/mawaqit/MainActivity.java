@@ -983,14 +983,14 @@ public class MainActivity extends Activity {
 
     private void refreshTimes() {
         SimpleDateFormat f = new SimpleDateFormat("EEEE d MMMM y", new Locale("ar", "EG"));
-        String dateText = f.format(new Date());
+        String dateText = Ui.arabicDigits(f.format(new Date()));
 
         IslamicCalendar ic = new IslamicCalendar();
         ic.setTimeInMillis(System.currentTimeMillis());
-        String hijriText = String.format(Locale.US, "%d %s %d هـ",
+        String hijriText = Ui.arabicDigits(String.format(Locale.US, "%d %s %d هـ",
                 ic.get(IslamicCalendar.DAY_OF_MONTH),
                 HIJRI_MONTHS[Math.max(0, Math.min(11, ic.get(IslamicCalendar.MONTH)))],
-                ic.get(IslamicCalendar.YEAR));
+                ic.get(IslamicCalendar.YEAR)));
 
         for (TextView c : chips) c.setText(cityName + " ▾");
         for (TextView d : dates) d.setText(dateText);
@@ -998,7 +998,7 @@ public class MainActivity extends Activity {
 
         double[] t = timesForToday();
         for (int i = 0; i < 6; i++) {
-            if (timeViews[i] != null) timeViews[i].setText(PrayerCalc.hhmm(t[i]));
+            if (timeViews[i] != null) timeViews[i].setText(Ui.arabicDigits(PrayerCalc.hhmm(t[i])));
         }
         if (timesNote != null) {
             timesNote.setText("الحساب: " + PrayerScheduler.methodName(this) + " — بدون إنترنت");

@@ -386,8 +386,8 @@ public final class PrayerScheduler {
                 ? new Notification.Builder(ctx, CHANNEL_NEXT)
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("الصلاة القادمة: " + PRAYERS[next] + " " + PrayerCalc.hhmm(t[next]))
-                .setContentText("باقي " + remaining + " • " + city(ctx))
+                .setContentTitle(Ui.arabicDigits("الصلاة القادمة: " + PRAYERS[next] + " " + PrayerCalc.hhmm(t[next])))
+                .setContentText(Ui.arabicDigits("باقي " + remaining + " • " + city(ctx)))
                 .setContentIntent(content)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -425,7 +425,7 @@ public final class PrayerScheduler {
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("تجربة تنبيه — صلاة " + PRAYERS[next])
-                .setContentText("هذا هو شكل التنبيه وصوته: " + PrayerCalc.hhmm(t[next]))
+                .setContentText(Ui.arabicDigits("هذا هو شكل التنبيه وصوته: " + PrayerCalc.hhmm(t[next])))
                 .setContentIntent(content)
                 .setAutoCancel(true)
                 .setCategory(Notification.CATEGORY_REMINDER);
