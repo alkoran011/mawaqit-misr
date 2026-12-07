@@ -169,9 +169,9 @@ public final class Ui {
             ((ProgressBar) root).setProgressTintList(ColorStateList.valueOf(GOLD));
         }
         if (root instanceof EditText) {
-            // الحقل ليه خلفيته الخاصة، فبنلوّن المؤشر بس ومش بنلمس الخلفية
+            // الحقل ليه خلفيته الخاصة، فبنلوّن التحديد بس ومش بنلمس الخلفية
             EditText e = (EditText) root;
-            e.setTextColorHighlightColor((GOLD & 0x00FFFFFF) | 0x66000000);
+            e.setHighlightColor((GOLD & 0x00FFFFFF) | 0x66000000);
         }
         if (root instanceof Button) {
             Drawable bg = root.getBackground();
