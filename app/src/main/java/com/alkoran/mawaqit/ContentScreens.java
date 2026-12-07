@@ -932,6 +932,26 @@ public final class ContentScreens {
                 t.setLineSpacing(Ui.dp(a, 6), 1f);
                 t.setPadding(0, Ui.dp(a, 6), 0, 0);
                 card.addView(t);
+
+                // مشاركة الحديث كنص، بكتابه ورقمه واسم التطبيق
+                LinearLayout actions = Ui.row(a);
+                TextView share = Ui.text(a, "مشاركة", 11, Ui.GOLD, Ui.body(a));
+                share.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+                share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+                share.setOnClickListener(v -> {
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("text/plain");
+                    intent.putExtra(Intent.EXTRA_TEXT, it.text + "\n\n— "
+                            + collection.optString("name") + "، حديث " + digits(it.number)
+                            + "\n— من تطبيق مواقيتي");
+                    a.startActivity(Intent.createChooser(intent, "مشاركة الحديث"));
+                });
+                LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                shlp.topMargin = Ui.dp(a, 8);
+                actions.addView(share, shlp);
+                card.addView(actions);
+
                 card.setLayoutParams(Ui.cardLp(a, 8));
                 return card;
             }
