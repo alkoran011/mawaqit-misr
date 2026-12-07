@@ -604,6 +604,8 @@ public class MainActivity extends Activity {
             b.setText(preLabel(PrayerScheduler.preMinutes(this, index)));
             b.setTextSize(12);
             b.setAllCaps(false);
+            b.setTextColor(Ui.GOLD);
+            b.setBackground(Ui.rounded(this, Ui.CARD, 12, Ui.BORDER, 1));
             b.setTextDirection(View.TEXT_DIRECTION_LTR);
             b.setOnClickListener(v -> cyclePre(index));
             row.addView(b);
@@ -674,6 +676,8 @@ public class MainActivity extends Activity {
         methodButton.setText(PrayerScheduler.methodName(this) + "  ▾");
         methodButton.setAllCaps(false);
         methodButton.setTextSize(13);
+        methodButton.setTextColor(Ui.GOLD);
+        methodButton.setBackground(Ui.rounded(this, Ui.CARD, 12, Ui.BORDER, 1));
         methodButton.setOnClickListener(v -> showMethodPicker());
         body.addView(methodButton);
 
@@ -687,6 +691,8 @@ public class MainActivity extends Activity {
             minus.setText("−");
             minus.setTextSize(15);
             minus.setAllCaps(false);
+            minus.setTextColor(Ui.GOLD);
+            minus.setBackground(Ui.rounded(this, Ui.CARD, 12, Ui.BORDER, 1));
             minus.setOnClickListener(v -> changeOffset(index, -1));
             row.addView(minus, new LinearLayout.LayoutParams(Ui.dp(this, 52), ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -700,6 +706,8 @@ public class MainActivity extends Activity {
             plus.setText("+");
             plus.setTextSize(15);
             plus.setAllCaps(false);
+            plus.setTextColor(Ui.GOLD);
+            plus.setBackground(Ui.rounded(this, Ui.CARD, 12, Ui.BORDER, 1));
             plus.setOnClickListener(v -> changeOffset(index, 1));
             row.addView(plus, new LinearLayout.LayoutParams(Ui.dp(this, 52), ViewGroup.LayoutParams.WRAP_CONTENT));
 
