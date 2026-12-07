@@ -73,7 +73,7 @@ public final class ZakatScreen {
         final SharedPreferences prefs = p(a);
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(page);
         Ui.rtl(page);
 
         // ---- header

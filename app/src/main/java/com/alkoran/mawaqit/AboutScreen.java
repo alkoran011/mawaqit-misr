@@ -42,7 +42,7 @@ public final class AboutScreen {
     public static View create(final Activity a) {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(page);
         Ui.rtl(page);
         page.addView(header(a));
 

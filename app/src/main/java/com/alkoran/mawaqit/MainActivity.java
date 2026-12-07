@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(root);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         FrameLayout content = new FrameLayout(this);

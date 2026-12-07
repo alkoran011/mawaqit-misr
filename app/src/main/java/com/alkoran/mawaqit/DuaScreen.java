@@ -34,7 +34,7 @@ public final class DuaScreen {
 
         final LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(page);
         page.addView(header(a, "الأدعية"));
 
         EditText search = new EditText(a);
@@ -171,7 +171,7 @@ public final class DuaScreen {
         final Activity a = (Activity) host.getContext();
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(page);
         Ui.rtl(page);
         page.addView(detailHeader(a, c.optString("title"), host));
 

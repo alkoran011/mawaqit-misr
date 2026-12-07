@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -12,16 +13,81 @@ import android.widget.TextView;
 /** One place for the app's colours, fonts and card shapes. */
 public final class Ui {
 
-    public static final int BG = Color.parseColor("#0A0F1C");
-    public static final int BG2 = Color.parseColor("#0E1524");
-    public static final int CARD = Color.parseColor("#131C2E");
-    public static final int CARD_ALT = Color.parseColor("#1A2740");
-    public static final int BORDER = Color.parseColor("#22304A");
-    public static final int TEXT = Color.parseColor("#F5F7FB");
-    public static final int MUTED = Color.parseColor("#93A2BA");
-    public static final int GOLD = Color.parseColor("#E8C46A");
-    public static final int GOLD_DEEP = Color.parseColor("#C9A24A");
-    public static final int GREEN = Color.parseColor("#4ADE80");
+    // الألوان دي بتتغيّر مع الاتجاه (Theme). الافتراضي هو الخلفية الحالية نفسها.
+    public static int BG = Color.parseColor("#0A0F1C");
+    public static int BG2 = Color.parseColor("#0E1524");
+    public static int CARD = Color.parseColor("#131C2E");
+    public static int CARD_ALT = Color.parseColor("#1A2740");
+    public static int BORDER = Color.parseColor("#22304A");
+    public static int TEXT = Color.parseColor("#F5F7FB");
+    public static int MUTED = Color.parseColor("#93A2BA");
+    public static int GOLD = Color.parseColor("#E8C46A");
+    public static int GOLD_DEEP = Color.parseColor("#C9A24A");
+    public static int GREEN = Color.parseColor("#4ADE80");
+
+    // ---------------------------------------------------------------- الاتجاهات
+    public static final int THEME_CURRENT = 0;   // الكحلي الحالي
+    public static final int THEME_A = 1;         // كحلي أدفأ + نقش هندسي خفيف
+    public static final int THEME_B = 2;         // تدرّج أخضر مزرق (لون المسجد وقت المغرب)
+    public static final int THEME_C = 3;         // ورقي كريمي في اللايت، كحلي ناعم في الدارك
+
+    public static int theme = THEME_CURRENT;
+    public static boolean dark = true;
+    public static float patternAlpha = 0f;
+    public static int patternColor = 0;
+
+    public static void applyTheme(Context c, int which, boolean isDark) {
+        theme = which;
+        dark = isDark;
+        patternAlpha = 0f;
+        patternColor = 0;
+        if (which == THEME_A) {
+            if (isDark) {
+                set("#10131F", "#171B2B", "#1A1F31", "#232942", "#2E3550", "#F7F5F0", "#A3A8BC", "#E4C078");
+                patternColor = 0xE4C078; patternAlpha = 0.05f;
+            } else {
+                set("#F7F4EC", "#EFEADF", "#FFFFFF", "#F3EEE3", "#E0D8C7", "#1B1A17", "#5F5A50", "#A8792A");
+                patternColor = 0x8A6A2F; patternAlpha = 0.07f;
+            }
+        } else if (which == THEME_B) {
+            if (isDark) {
+                set("#0B2426", "#123A38", "#12312F", "#17403C", "#1F4F49", "#F2F7F4", "#9CB7AE", "#E6C27A");
+            } else {
+                set("#EAF4EF", "#D9EAE2", "#FFFFFF", "#E3F0E9", "#C9DED4", "#10231D", "#4E6A61", "#9A7326");
+            }
+        } else if (which == THEME_C) {
+            if (isDark) {
+                set("#14161C", "#1A1D25", "#1D212A", "#262B36", "#333A47", "#F4F1EA", "#A2A6B0", "#D9B978");
+                patternColor = 0xD9B978; patternAlpha = 0.03f;
+            } else {
+                set("#FBF7EE", "#F3EDE0", "#FFFFFF", "#F6F0E4", "#E3D9C6", "#221E18", "#6B6355", "#96702A");
+                patternColor = 0x7A5E2A; patternAlpha = 0.05f;
+            }
+        } else {
+            set("#0A0F1C", "#0E1524", "#131C2E", "#1A2740", "#22304A", "#F5F7FB", "#93A2BA", "#E8C46A");
+        }
+        GOLD_DEEP = GOLD;
+        GREEN = isDark ? Color.parseColor("#4ADE80") : Color.parseColor("#1F7A45");
+    }
+
+    private static void set(String bg, String bg2, String card, String cardAlt, String border,
+                            String text, String muted, String gold) {
+        BG = Color.parseColor(bg);
+        BG2 = Color.parseColor(bg2);
+        CARD = Color.parseColor(card);
+        CARD_ALT = Color.parseColor(cardAlt);
+        BORDER = Color.parseColor(border);
+        TEXT = Color.parseColor(text);
+        MUTED = Color.parseColor(muted);
+        GOLD = Color.parseColor(gold);
+    }
+
+    /** خلفية الشاشة: لون أو تدرّج، وفوقه النقش لو الاتجاه فيه نقش. */
+    public static void paintBackground(View v) {
+        boolean gradient = theme == THEME_B;
+        v.setBackground(new ThemeBg(BG, BG2, gradient, patternColor, patternAlpha, v.getResources()
+                .getDisplayMetrics().density * 96f));
+    }
 
     private static Typeface display, body, numbers;
 

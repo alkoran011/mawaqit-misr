@@ -49,7 +49,7 @@ public final class MushafScreen {
 
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(root);
         Ui.rtl(root);
 
         // ---- top bar

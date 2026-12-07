@@ -133,7 +133,7 @@ public final class ContentScreens {
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(page);
         page.addView(detailHeader(a, sec.optString("title")));
 
         LinearLayout body = new LinearLayout(a);
@@ -430,7 +430,7 @@ public final class ContentScreens {
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Ui.BG);
+        Ui.paintBackground(page);
         page.addView(detailHeader(a, name + " — " + ayahs.length() + " آية"));
 
         Typeface quranFont;

@@ -1,0 +1,138 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+/**
+ * اتجاهات الخلفية: بترسم الشاشة الحقيقية لكل اتجاه في اللايت والدارك،
+ * وبتحسب تباين النص على الخلفية وتفشل البناء لو نزل تحت حد AA.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ThemeTest {
+
+    private static final int W = 720;
+    private static final int H = 1440;
+
+    @After
+    public void backToTheCurrentLook() {
+        Ui.applyTheme(ApplicationProvider.getApplicationContext(), Ui.THEME_CURRENT, true);
+    }
+
+    private View renderHome() {
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ViewGroup content = a.findViewById(android.R.id.content);
+        View root = content.getChildAt(0);
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+        return root;
+    }
+
+    private View renderDuas() {
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View v = DuaScreen.create(a);
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        return v;
+    }
+
+    private Bitmap shot(View v) {
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        return bmp;
+    }
+
+    private void pair(int theme, String name) throws Exception {
+        Ui.applyTheme(ApplicationProvider.getApplicationContext(), theme, false);
+        Bitmap light = shot(name.equals("duas") ? renderDuas() : renderHome());
+        Ui.applyTheme(ApplicationProvider.getApplicationContext(), theme, true);
+        Bitmap dark = shot(name.equals("duas") ? renderDuas() : renderHome());
+
+        Bitmap both = Bitmap.createBitmap(W * 2 + 24, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(both);
+        c.drawColor(0xFF101010);
+        c.drawBitmap(light, 0, 0, null);
+        c.drawBitmap(dark, W + 24, 0, null);
+
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "theme-" + name + ".png"));
+        both.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+    }
+
+    @Test
+    public void directionA_lightAndDark() throws Exception { pair(Ui.THEME_A, "A-home"); pair(Ui.THEME_A, "A-duas"); }
+
+    @Test
+    public void directionB_lightAndDark() throws Exception { pair(Ui.THEME_B, "B-home"); pair(Ui.THEME_B, "B-duas"); }
+
+    @Test
+    public void directionC_lightAndDark() throws Exception { pair(Ui.THEME_C, "C-home"); pair(Ui.THEME_C, "C-duas"); }
+
+    @Test
+    public void theCurrentLookStaysAvailable() throws Exception { pair(Ui.THEME_CURRENT, "current-home"); }
+
+    // ------------------------------------------------------------------ التباين
+
+    private static double channel(double v) {
+        v /= 255.0;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    }
+
+    static double luminance(int color) {
+        return 0.2126 * channel((color >> 16) & 0xFF)
+                + 0.7152 * channel((color >> 8) & 0xFF)
+                + 0.0722 * channel(color & 0xFF);
+    }
+
+    static double contrast(int a, int b) {
+        double la = luminance(a), lb = luminance(b);
+        double hi = Math.max(la, lb), lo = Math.min(la, lb);
+        return (hi + 0.05) / (lo + 0.05);
+    }
+
+    @Test
+    public void everyDirectionPassesAA() {
+        int[] themes = {Ui.THEME_CURRENT, Ui.THEME_A, Ui.THEME_B, Ui.THEME_C};
+        String[] names = {"الحالي", "أ", "ب", "ج"};
+        StringBuilder report = new StringBuilder("\nتباين الاتجاهات:\n");
+        for (int i = 0; i < themes.length; i++) {
+            for (boolean isDark : new boolean[]{false, true}) {
+                Ui.applyTheme(ApplicationProvider.getApplicationContext(), themes[i], isDark);
+                double body = contrast(Ui.TEXT, Ui.BG);
+                double muted = contrast(Ui.MUTED, Ui.BG);
+                double gold = contrast(Ui.GOLD, Ui.BG);
+                double onCard = contrast(Ui.TEXT, Ui.CARD);
+                report.append(String.format("%s %s: نص %.2f | ثانوي %.2f | ذهبي %.2f | على الكارت %.2f%n",
+                        names[i], isDark ? "دارك" : "لايت", body, muted, gold, onCard));
+                assertTrue(names[i] + " نص تحت 4.5", body >= 4.5);
+                assertTrue(names[i] + " نص ثانوي تحت 4.5", muted >= 4.5);
+                assertTrue(names[i] + " ذهبي تحت 3", gold >= 3.0);
+                assertTrue(names[i] + " نص على الكارت تحت 4.5", onCard >= 4.5);
+            }
+        }
+        System.out.println(report);
+    }
+}
