@@ -67,10 +67,13 @@ jobs:
         run: |
           V=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
           TAG="v${V}.0"
+          # اسم ثابت للنسخة: لينك التحميل مبيتغيرش مع كل تشغيل
+          cp app/build/outputs/apk/release/*.apk "/tmp/mawaqity-${V}.apk"
           echo "release $TAG"
           gh release delete "$TAG" --yes 2>/dev/null || true
           gh release create "$TAG" \
             app/build/outputs/apk/release/*.apk \
+            "/tmp/mawaqity-${V}.apk" \
             app/build/outputs/bundle/release/*.aab \
             alarm-report.md \
             --title "مواقيتي $V — بيتا" \

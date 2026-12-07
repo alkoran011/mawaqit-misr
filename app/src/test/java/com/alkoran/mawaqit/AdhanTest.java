@@ -16,6 +16,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.InputStream;
@@ -62,22 +63,22 @@ public class AdhanTest {
 
     @Test
     public void choosingTheAppAdhanSticksAndChangesTheChannelSound() {
-        Activity a = activity();
+        Context c = RuntimeEnvironment.getApplication();
         assertTrue("الافتراضي المفروض ميبقاش أذان التطبيق قبل ما المستخدم يختاره",
-                !PrayerScheduler.usingBundledSound(a));
+                !PrayerScheduler.usingBundledSound(c));
 
-        PrayerScheduler.setSound(a, PrayerScheduler.bundledSound(a), PrayerScheduler.BUNDLED_SOUND_NAME);
+        PrayerScheduler.setSound(c, PrayerScheduler.bundledSound(c), PrayerScheduler.BUNDLED_SOUND_NAME);
 
-        assertTrue("اختيار أذان التطبيق مش محفوظ", PrayerScheduler.usingBundledSound(a));
-        assertEquals(PrayerScheduler.BUNDLED_SOUND_NAME, PrayerScheduler.soundName(a));
+        assertTrue("اختيار أذان التطبيق مش محفوظ", PrayerScheduler.usingBundledSound(c));
+        assertEquals(PrayerScheduler.BUNDLED_SOUND_NAME, PrayerScheduler.soundName(c));
 
-        NotificationManager nm = (NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         assertNotNull(nm);
         NotificationChannel ch = nm.getNotificationChannel(PrayerScheduler.CHANNEL);
         assertNotNull("قناة تنبيه الصلاة مش موجودة", ch);
         assertNotNull("قناة التنبيه من غير صوت", ch.getSound());
         assertEquals("صوت القناة مش أذان التطبيق",
-                PrayerScheduler.bundledSound(a).toString(), ch.getSound().toString());
+                PrayerScheduler.bundledSound(c).toString(), ch.getSound().toString());
     }
 
     @Test
