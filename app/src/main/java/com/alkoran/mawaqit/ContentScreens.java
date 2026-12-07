@@ -201,9 +201,9 @@ public final class ContentScreens {
         final TextView tabHadith = chipTab(a, "الأحاديث", false);
         final TextView tabStories = chipTab(a, "القصص", false);
         final TextView tabSources = chipTab(a, "المصادر", false);
+        // قسم القرآن قرآن بس: المصحف والمصادر. الأحاديث والقصص بقت أقسام مستقلة
+        // في الشاشة الرئيسية، فمش بتتكرر هنا.
         tabs.addView(tabQuran);
-        tabs.addView(tabHadith);
-        tabs.addView(tabStories);
         tabs.addView(tabSources);
         // التابات بتتزحلق أفقيًا لو الشاشة ضيقة، عشان مفيش تاب يتقطع
         android.widget.HorizontalScrollView tabScroll = new android.widget.HorizontalScrollView(a);
@@ -844,25 +844,33 @@ public final class ContentScreens {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 10));
 
+        LinearLayout searchRow = new LinearLayout(a);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+
         final android.widget.EditText box = new android.widget.EditText(a);
         box.setHint("ابحث في نص الحديث");
         box.setTextSize(14);
         box.setSingleLine(true);
         box.setTextColor(Ui.TEXT);
         box.setHintTextColor(Ui.MUTED);
-        box.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
-        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 8), Ui.dp(a, 12), Ui.dp(a, 8));
-        body.addView(box, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.setBackground(Ui.rounded(a, Ui.CARD_ALT, 14, Ui.BORDER, 1));
+        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 9), Ui.dp(a, 12), Ui.dp(a, 9));
+        box.setMinimumHeight(Ui.dp(a, 44));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        blp.setMarginEnd(Ui.dp(a, 8));
+        searchRow.addView(box, blp);
 
         TextView go = Ui.text(a, "ابحث", 14, Ui.BG, Ui.body(a));
         go.setGravity(Gravity.CENTER);
         go.setBackground(Ui.rounded(a, Ui.GOLD, 14));
-        go.setPadding(0, Ui.dp(a, 9), 0, Ui.dp(a, 9));
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        glp.topMargin = Ui.dp(a, 8);
-        body.addView(go, glp);
+        go.setPadding(Ui.dp(a, 18), Ui.dp(a, 12), Ui.dp(a, 18), Ui.dp(a, 12));
+        searchRow.addView(go, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(searchRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         go.setOnClickListener(v -> {
             String q = box.getText().toString().trim();
             if (!q.isEmpty()) host.addView(hadithSearchPage(a, q));
