@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[16];
+    private final View[] pages = new View[17];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
         pages[13] = ContentScreens.hadithsPage(this);
         pages[14] = SalawatScreen.create(this);
         pages[15] = PostsScreen.create(this);
+        pages[16] = ContentScreens.searchPage(this);
         for (View p : pages) content.addView(p);
 
         Ui.tintInteractive(root);
@@ -263,16 +264,16 @@ public class MainActivity extends Activity {
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
 
-        String[] labels = {"المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "الأذكار",
-                "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك", "من نحن", "الصلاة على النبي",
-                "التفاعل"};
+        String[] labels = {"المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "بحث",
+                "الأذكار", "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك", "من نحن",
+                "الصلاة على النبي", "التفاعل"};
         int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
                 R.drawable.ic_tab_mutoon, R.drawable.ic_tab_fiqh, R.drawable.ic_tab_hadith,
-                R.drawable.ic_tab_adhkar,
+                R.drawable.ic_tab_search, R.drawable.ic_tab_adhkar,
                 R.drawable.ic_tab_duas, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_zakat,
                 R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback, R.drawable.ic_tab_about,
                 R.drawable.ic_tab_adhkar, R.drawable.ic_tab_posts};
-        int[] targets = {1, 2, 4, 11, 12, 13, 3, 9, 5, 7, 6, 10, 8, 14, 15};
+        int[] targets = {1, 2, 4, 11, 12, 13, 16, 3, 9, 5, 7, 6, 10, 8, 14, 15};
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {

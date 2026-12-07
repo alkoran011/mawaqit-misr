@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -1157,4 +1158,152 @@ public final class ContentScreens {
         return host;
     }
 
+
+    /** بحث موحّد في كل الأقسام: آية، حديث، فقه، دعاء، متن، قصة — كله أوفلاين. */
+    static View searchPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
+        Ui.rtl(host);
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, "بحث موحّد"));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 12), Ui.dp(a, 2), Ui.dp(a, 12), Ui.dp(a, 16));
+
+        final EditText box = new EditText(a);
+        box.setHint("ابحث في كل الأقسام");
+        box.setTextSize(15);
+        box.setTextColor(Ui.TEXT);
+        box.setHintTextColor(Ui.MUTED);
+        box.setSingleLine(true);
+        box.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+        box.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+
+        final LinearLayout results = new LinearLayout(a);
+        results.setOrientation(LinearLayout.VERTICAL);
+
+        TextView go = Ui.text(a, "ابحث", 14, Ui.BG, Ui.body(a));
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(Ui.dp(a, 18), Ui.dp(a, 10), Ui.dp(a, 18), Ui.dp(a, 10));
+        go.setBackground(Ui.rounded(a, Ui.GOLD, 16, Ui.GOLD, 1));
+        go.setOnClickListener(v -> fillSearch(a, results, box.getText().toString(), host));
+
+        LinearLayout row = Ui.row(a);
+        row.addView(box, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.leftMargin = Ui.dp(a, 8);
+        row.addView(go, glp);
+        body.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView hint = Ui.text(a, "اكتب حرفين على الأقل: البحث في الآيات والأحاديث والفقه "
+                + "والأدعية والمتون والقصص، من غير نت.", 11, Ui.MUTED, Ui.body(a));
+        hint.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 4));
+        body.addView(hint);
+        body.addView(results);
+
+        ScrollView s = new ScrollView(a);
+        s.setFillViewport(true);
+        s.addView(body);
+        page.addView(s, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /** بيملا نتايج البحث تحت مربع الكتابة. */
+    static void fillSearch(Activity a, LinearLayout results, String query, FrameLayout host) {
+        results.removeAllViews();
+        String q = query == null ? "" : query.trim();
+        if (q.length() < 2) {
+            results.addView(Ui.text(a, "اكتب حرفين على الأقل.", 12, Ui.MUTED, Ui.body(a)));
+            return;
+        }
+        java.util.List<UnifiedSearch.Hit> hits = UnifiedSearch.search(a, q, 5);
+        if (hits.isEmpty()) {
+            results.addView(Ui.text(a, "مفيش نتايج لـ«" + q + "» في أي قسم.", 13, Ui.GOLD_DEEP, Ui.body(a)));
+            return;
+        }
+        results.addView(Ui.text(a, "نتايج «" + q + "»: " + digits(String.valueOf(hits.size())),
+                12, Ui.MUTED, Ui.body(a)));
+        String kind = "";
+        for (UnifiedSearch.Hit h : hits) {
+            if (!h.kind.equals(kind)) {
+                kind = h.kind;
+                TextView label = Ui.text(a, kind, 13, Ui.GOLD, Ui.display(a));
+                label.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 2));
+                results.addView(label);
+            }
+            results.addView(searchHitCard(a, h, host));
+        }
+    }
+
+    private static View searchHitCard(final Activity a, final UnifiedSearch.Hit h,
+                                      final FrameLayout host) {
+        LinearLayout card = Ui.card(a, false);
+        card.addView(Ui.text(a, h.title, 12, Ui.GOLD_DEEP, Ui.body(a)));
+        String text = h.text;
+        if (text.length() > 700) text = text.substring(0, 700) + "…";
+        TextView t = Ui.text(a, text, TextSize.sp(a, 15), Ui.TEXT, Ui.body(a));
+        t.setLineSpacing(Ui.dp(a, 5), 1f);
+        t.setPadding(0, Ui.dp(a, 6), 0, 0);
+        card.addView(t);
+        TextView src = Ui.text(a, "المصدر: " + h.source, 10, Ui.MUTED, Ui.body(a));
+        src.setPadding(0, Ui.dp(a, 6), 0, 0);
+        card.addView(src);
+
+        LinearLayout row = Ui.row(a);
+        TextView share = Ui.text(a, "مشاركة", 11, Ui.GOLD, Ui.body(a));
+        share.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+        share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        share.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT, h.text + "\n\n— " + h.title + "\n— المصدر: "
+                    + h.source + "\n— من تطبيق مواقيتي");
+            a.startActivity(Intent.createChooser(intent, "مشاركة"));
+        });
+        row.addView(share);
+
+        JSONObject col = findCollection(a, h.collection);
+        JSONObject book = col == null ? null : findBook(col, h.book);
+        if (book != null) {
+            TextView open = Ui.text(a, "افتح الباب", 11, Ui.MUTED, Ui.body(a));
+            open.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+            open.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+            open.setOnClickListener(v -> host.addView(hadithBookPage(a, col, book)));
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            olp.leftMargin = Ui.dp(a, 6);
+            row.addView(open, olp);
+        }
+        row.setPadding(0, Ui.dp(a, 8), 0, 0);
+        card.addView(row);
+        card.setLayoutParams(Ui.cardLp(a, 8));
+        return card;
+    }
+
+    private static JSONObject findCollection(Activity a, String id) {
+        if (id == null || id.isEmpty()) return null;
+        JSONArray cols = ContentUi.array(ContentUi.hadiths(a), "collections");
+        for (int i = 0; i < cols.length(); i++) {
+            JSONObject c = cols.optJSONObject(i);
+            if (c != null && id.equals(c.optString("id"))) return c;
+        }
+        return null;
+    }
+
+    private static JSONObject findBook(JSONObject collection, int n) {
+        JSONArray books = ContentUi.array(collection, "books");
+        for (int i = 0; i < books.length(); i++) {
+            JSONObject b = books.optJSONObject(i);
+            if (b != null && b.optInt("n") == n) return b;
+        }
+        return null;
+    }
 }
