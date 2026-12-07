@@ -551,4 +551,108 @@ public final class ContentScreens {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         host.addView(page);
     }
+
+    // ------------------------------------------------------------------ mutoon
+
+    /** المتون: قائمة المتون، وكل متن بيتفتح على أبوابه وأبياته. */
+    public static View mutoonPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(pageHeader(a, "المتون"));
+
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setAdapter(mutoonAdapter(a, host));
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        host.addView(page);
+        return host;
+    }
+
+    static BaseAdapter mutoonAdapter(final Activity a, final FrameLayout host) {
+        final JSONArray matns = ContentUi.array(ContentUi.mutoon(a), "matns");
+        return new BaseAdapter() {
+            @Override public int getCount() { return matns.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                final JSONObject m = matns.optJSONObject(i);
+                LinearLayout card = Ui.card(a, false);
+                card.addView(Ui.text(a, m == null ? "" : m.optString("title"), 17, Ui.TEXT, Ui.display(a)));
+                if (m != null) {
+                    card.addView(Ui.text(a, m.optString("author") + " • " + m.optString("category"),
+                            12, Ui.MUTED, Ui.body(a)));
+                    card.addView(Ui.text(a, DuaScreen.arabic(m.optInt("verse_count", 0)) + " بيت",
+                            12, Ui.GOLD, Ui.body(a)));
+                }
+                card.setOnClickListener(v -> {
+                    if (m != null) host.addView(matnPage(a, m));
+                });
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        };
+    }
+
+    /**
+     * صفحة المتن: كل باب بعنوانه، وكل بيت في سطرين (الصدر والعجز) مشدودين على كارت،
+     * عشان مفيش سطر يتقطع على أي عرض شاشة.
+     */
+    static View matnPage(final Activity a, final JSONObject matn) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, matn.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 24));
+
+        String meta = matn.optString("author") + " • " + matn.optString("category") + " • "
+                + DuaScreen.arabic(matn.optInt("verse_count", 0)) + " بيت";
+        body.addView(Ui.text(a, meta, 12, Ui.MUTED, Ui.body(a)));
+        String src = matn.optString("source");
+        if (!src.isEmpty()) {
+            TextView s = Ui.text(a, src, 11, Ui.MUTED, Ui.body(a));
+            s.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 6));
+            body.addView(s);
+        }
+
+        JSONArray sections = ContentUi.array(matn, "sections");
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject sec = sections.optJSONObject(i);
+            if (sec == null) continue;
+            String title = sec.optString("title");
+            if (!title.isEmpty()) {
+                TextView h = Ui.text(a, title, 15, Ui.GOLD, Ui.display(a));
+                h.setPadding(0, Ui.dp(a, 14), 0, Ui.dp(a, 6));
+                body.addView(h);
+            }
+            JSONArray verses = ContentUi.array(sec, "verses");
+            for (int j = 0; j < verses.length(); j++) {
+                JSONObject v = verses.optJSONObject(j);
+                if (v == null) continue;
+                LinearLayout card = Ui.card(a, false);
+                String text = DuaScreen.arabic(v.optInt("n", j + 1)) + ". "
+                        + v.optString("sadr") + "\n" + v.optString("ajuz");
+                TextView t = Ui.text(a, text, 17, Ui.TEXT, Ui.body(a));
+                t.setLineSpacing(Ui.dp(a, 8), 1f);
+                t.setTextDirection(View.TEXT_DIRECTION_RTL);
+                card.addView(t);
+                body.addView(card, Ui.cardLp(a, 6));
+            }
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
 }

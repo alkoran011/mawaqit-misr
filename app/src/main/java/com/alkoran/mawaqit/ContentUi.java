@@ -18,6 +18,7 @@ public final class ContentUi {
     private static JSONObject duas;
     private static JSONObject hadiths;
     private static JSONObject stories;
+    private static JSONObject mutoon;
     private static JSONObject index;
 
     private ContentUi() {}
@@ -69,6 +70,12 @@ public final class ContentUi {
     public static synchronized JSONObject stories(Context c) {
         if (stories == null) stories = parse(read(c, "content/stories.json"));
         return stories;
+    }
+
+    /** المتون: أبيات محفوظة بنصها من مصدرها، من غير أي إضافة من عندنا. */
+    public static synchronized JSONObject mutoon(Context c) {
+        if (mutoon == null) mutoon = parse(read(c, "content/mutoon.json"));
+        return mutoon;
     }
 
     public static synchronized JSONObject surahIndex(Context c) {

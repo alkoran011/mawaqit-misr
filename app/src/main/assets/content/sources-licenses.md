@@ -34,6 +34,12 @@
 - الترخيص: The Unlicense (إهداء إلى الملك العام) — https://github.com/fawazahmed0/hadith-api/blob/1/LICENSE
 - الأحاديث المضمّنة صحيحة من الصحيحين، ورقم كل حديث واسم كتابه مذكوران معه.
 
+## المتون
+
+- **تحفة الأطفال** لسليمان الجمزوري، و**منظومة البيقوني** للبيقوني: النص من ويكي مصدر (ar.wikisource.org)، والمتنان من المتون القديمة المتداولة.
+- الصفحتان: https://ar.wikisource.org/wiki/تحفة_الأطفال و https://ar.wikisource.org/wiki/منظومة_البيقوني
+- النص مضمّن زي ما هو من المصدر، من غير أي زيادة أو شرح من عندنا. التشكيل والصدر والعجز على ترتيب المصدر.
+
 ## الخطوط
 
 - **Amiri** (Amiri Regular، Amiri Bold، Amiri Quran) — https://github.com/aliftype/amiri
