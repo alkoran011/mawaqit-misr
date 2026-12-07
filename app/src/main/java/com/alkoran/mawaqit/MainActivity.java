@@ -271,7 +271,7 @@ public class MainActivity extends Activity {
                 R.drawable.ic_tab_adhkar,
                 R.drawable.ic_tab_duas, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_zakat,
                 R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback, R.drawable.ic_tab_about,
-                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_feedback};
+                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_posts};
         int[] targets = {1, 2, 4, 11, 12, 13, 3, 9, 5, 7, 6, 10, 8, 14, 15};
 
         LinearLayout row = null;

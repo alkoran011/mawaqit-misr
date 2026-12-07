@@ -75,7 +75,7 @@ public final class PostsScreen {
         input.setTextColor(Ui.TEXT);
         input.setHintTextColor(Ui.MUTED);
         input.setBackground(null);
-        input.setMinLines(3);
+        input.setMinLines(2);
         input.setGravity(Gravity.RIGHT | Gravity.TOP);
         compose.addView(input, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
