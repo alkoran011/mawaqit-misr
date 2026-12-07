@@ -163,6 +163,7 @@ public class MushafTest {
         shot(render(604, null), "mushaf-page-604.png");
         shot(render(77, "4:1"), "mushaf-page-77-marked.png");
         shot(render(100, null), "mushaf-page-100.png");
+        shot(render(3, null), "mushaf-page-3.png");
     }
 
     @Test

@@ -47,6 +47,7 @@ public class MushafView extends View {
     private final List<Placed> placed = new ArrayList<>();
     private final RectF box = new RectF();
     private float padH, headerH, lineH, textSize, titleSize, bismSize, bottomPad;
+    private int laidW = -1, laidH = -1;
     private float downX, downY;
     private float dragY;
     private boolean dragging;
@@ -246,6 +247,8 @@ public class MushafView extends View {
                 x -= p.width + gap;
             }
         }
+        laidW = Math.round(viewW / zoom);
+        laidH = Math.round(viewH / zoom);
         invalidate();
     }
 
@@ -253,6 +256,12 @@ public class MushafView extends View {
         if (page == null) return;
         int w = Math.round(getWidth() / zoom);
         int h = Math.round(getHeight() / zoom);
+        // لو المقاس الحقيقي اتغير بعد آخر تخطيط، الصفحة بتتخطّط تاني قبل الرسم
+        if (w != laidW || h != laidH) {
+            layoutPage(getWidth(), getHeight());
+            w = Math.round(getWidth() / zoom);
+            h = Math.round(getHeight() / zoom);
+        }
         canvas.save();
         canvas.translate(0, dragY);
         canvas.translate(panX, panY);
