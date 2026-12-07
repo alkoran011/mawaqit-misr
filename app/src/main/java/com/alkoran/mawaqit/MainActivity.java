@@ -28,7 +28,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -170,11 +169,9 @@ public class MainActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 20));
 
-        GridLayout grid = new GridLayout(this);
-        grid.setColumnCount(3);
-        grid.setRowCount(3);
-        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
-        grid.setUseDefaultMargins(false);
+        // صفوف من ٣ خلايا بدل GridLayout: العرض بيتقسم بالتساوي على كل شاشة.
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
 
         String[] labels = {"المواقيت", "القبلة", "القرآن", "الأذكار", "الأدعية", "المسبحة",
                 "الزكاة", "الإعدادات"};
@@ -183,7 +180,14 @@ public class MainActivity extends Activity {
                 R.drawable.ic_tab_zakat, R.drawable.ic_tab_settings};
         int[] targets = {1, 2, 4, 3, 9, 5, 7, 6};
 
+        LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                grid.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
             final int target = targets[i];
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
@@ -203,13 +207,19 @@ public class MainActivity extends Activity {
 
             cell.setOnClickListener(v -> showPage(target));
 
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = 0;
-            lp.height = Ui.dp(this, 104);
-            lp.columnSpec = GridLayout.spec(i % 3, 1, GridLayout.FILL);
-            lp.rowSpec = GridLayout.spec(i / 3, 1, GridLayout.FILL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    0, Ui.dp(this, 104), 1f);
             lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
-            grid.addView(cell, lp);
+            row.addView(cell, lp);
+        }
+        if (row != null && labels.length % 3 != 0) {
+            for (int k = labels.length % 3; k < 3; k++) {
+                View gap = new View(this);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, Ui.dp(this, 104), 1f);
+                lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
+                row.addView(gap, lp);
+            }
         }
 
         body.addView(grid, new LinearLayout.LayoutParams(

@@ -1,5 +1,6 @@
 package com.alkoran.mawaqit;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -98,6 +99,35 @@ public class ThemeTest {
     public void directionC_lightAndDark() throws Exception {
         pair(Ui.THEME_C, "C-home", false);
         pair(Ui.THEME_C, "C-duas", true);
+    }
+
+    @Test
+    public void theHomeGridHasEightCellsInThreeColumns() {
+        Ui.applyTheme(ApplicationProvider.getApplicationContext(), Ui.THEME_CURRENT, true);
+        View home = renderHome();
+        java.util.List<View> cells = new java.util.ArrayList<>();
+        collectCells(home, cells);
+        assertTrue("خلايا الرئيسية " + cells.size(), cells.size() >= 8);
+        int w = cells.get(0).getWidth();
+        assertTrue("عرض الخلية صفر", w > 100);
+        assertEquals(w, cells.get(1).getWidth(), 2);
+        assertEquals(w, cells.get(2).getWidth(), 2);
+        assertTrue("الخلية التانية مش جنب الأولى", cells.get(1).getLeft() >= w);
+        assertTrue("العرض الكلي أكبر من الشاشة", 3 * w <= W);
+    }
+
+    private void collectCells(View v, java.util.List<View> out) {
+        if (v instanceof android.widget.LinearLayout) {
+            android.widget.LinearLayout l = (android.widget.LinearLayout) v;
+            if (l.getOrientation() == android.widget.LinearLayout.VERTICAL && l.getChildCount() == 1
+                    && l.getChildAt(0) instanceof android.widget.TextView) {
+                out.add(v);
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectCells(g.getChildAt(i), out);
+        }
     }
 
     @Test
