@@ -243,6 +243,11 @@ public final class MushafScreen {
         status.setPadding(0, Ui.dp(a, 6), 0, 0);
         box.addView(status);
 
+        TextView netNote = Ui.text(a, "الصوت محتاج إنترنت — النص والتفسير شغالين من غير نت",
+                11, Ui.GOLD_DEEP, Ui.body(a));
+        netNote.setPadding(0, Ui.dp(a, 6), 0, 0);
+        box.addView(netNote);
+
         final AlertDialog dialog = new AlertDialog.Builder(a)
                 .setView(box)
                 .setNegativeButton("إغلاق", null)
