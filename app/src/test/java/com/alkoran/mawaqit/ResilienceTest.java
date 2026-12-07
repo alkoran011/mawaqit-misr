@@ -164,6 +164,7 @@ public class ResilienceTest {
     @Test
     public void rotationKeepsTheAppStanding() {
         Activity a = activity();
+        View root = a.findViewById(android.R.id.content);
         List<View> cells = homeCells(a);
         cells.get(3).performClick();            // المتون
         layout(root);
