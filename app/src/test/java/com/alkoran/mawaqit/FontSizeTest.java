@@ -5,6 +5,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -14,6 +16,9 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -34,7 +39,7 @@ public class FontSizeTest {
     }
 
     @Test
-    public void theHadithTextGrowsWhenTheChipIsPressed() {
+    public void theHadithTextGrowsWhenTheChipIsPressed() throws Exception {
         Activity a = activity();
         TextSize.set(a, 1f);
 
@@ -59,6 +64,7 @@ public class FontSizeTest {
         float after = biggestText(adapter.getView(0, null, list));
         assertTrue("حجم نص الحديث ما كبرش: " + before + " ← " + after,
                 after > before * 1.15f);
+        shot(page, "hadith-size-big.png");
     }
 
     @Test
@@ -85,6 +91,21 @@ public class FontSizeTest {
         big.performClick();
         assertEquals("الاختيار ما اتحفظش", 1.3f, TextSize.scale(a), 0.01f);
         assertTrue("الشاشة ما اتنبهتش إن الحجم اتغير", told[0]);
+    }
+
+    /** صورة للشاشة بعد التكبير، عشان الفرق يبان بالعين مش بالكود بس. */
+    private void shot(View v, String name) throws Exception {
+        int w = 1080, h = 2160;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
     }
 
     private static float biggestText(View v) {
