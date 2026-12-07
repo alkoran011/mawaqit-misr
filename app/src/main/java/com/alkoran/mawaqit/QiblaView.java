@@ -124,7 +124,7 @@ public class QiblaView extends View implements SensorEventListener {
     protected void onDraw(Canvas canvas) {
         int w = getWidth(), h = getHeight();
         float cx = w / 2f, cy = h / 2f;
-        float radius = Math.min(w, h) / 2f - 12f;
+        float radius = Math.min(w, h) / 2f - 118f;
 
         canvas.drawCircle(cx, cy, radius, ringPaint);
 
@@ -150,9 +150,14 @@ public class QiblaView extends View implements SensorEventListener {
 
         // سهم رفيع من المركز لحد ناحية القبلة، وفي آخره مجسم الكعبة
         double qa = Math.toRadians(qibla - azimuth);
-        float reach = radius - 104f;
+        float reach = radius + 2f;
         float kx = (float) (cx + Math.sin(qa) * reach);
         float ky = (float) (cy - Math.cos(qa) * reach);
+        // الكعبة بره الدايرة على نفس الاتجاه، والسهم جوه هو اللي بيشاور عليها
+        float cube = Math.min(w, h) * 0.042f;
+        float out = radius + cube * 1.45f;
+        float kx2 = (float) (cx + Math.sin(qa) * out);
+        float ky2 = (float) (cy - Math.cos(qa) * out);
 
         needlePaint.setStrokeWidth(6f);
         needlePaint.setStyle(Paint.Style.STROKE);
@@ -161,7 +166,7 @@ public class QiblaView extends View implements SensorEventListener {
         needlePaint.setStyle(Paint.Style.FILL);
         needlePaint.setColor(Color.parseColor("#E8C46A"));
 
-        drawKaaba(canvas, kx, ky, Math.min(w, h) * 0.085f);
+        drawKaaba(canvas, kx2, ky2, cube);
 
         textPaint.setTextSize(28f);
         canvas.drawText(aligned ? "أنت في اتجاه القبلة" : "حرّك الهاتف حتى تصطف السهم",
