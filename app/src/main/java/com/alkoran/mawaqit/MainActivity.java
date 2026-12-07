@@ -321,6 +321,11 @@ public class MainActivity extends Activity {
         return scroll(page);
     }
 
+    /** بترجّع رقم الشاشة المفتوحة دلوقتي — الاختبارات بتتأكد بيها إن كل خلية بتفتح قسمها. */
+    int currentPageForTests() {
+        return currentPage;
+    }
+
     private void showPage(int which) {
         currentPage = which;
         for (int i = 0; i < pages.length; i++) {
