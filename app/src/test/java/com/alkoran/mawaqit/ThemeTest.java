@@ -172,12 +172,18 @@ public class ThemeTest {
                 double muted = contrast(Ui.MUTED, Ui.BG);
                 double gold = contrast(Ui.GOLD, Ui.BG);
                 double onCard = contrast(Ui.TEXT, Ui.CARD);
-                report.append(String.format("%s %s: نص %.2f | ثانوي %.2f | ذهبي %.2f | على الكارت %.2f%n",
-                        names[i], isDark ? "دارك" : "لايت", body, muted, gold, onCard));
+                double mutedCard = contrast(Ui.MUTED, Ui.CARD);
+                double goldCard = contrast(Ui.GOLD, Ui.CARD);
+                report.append(String.format(
+                        "%s %s: نص %.2f | ثانوي %.2f | ذهبي %.2f | على الكارت نص %.2f ثانوي %.2f ذهبي %.2f%n",
+                        names[i], isDark ? "دارك" : "لايت", body, muted, gold, onCard, mutedCard, goldCard));
                 assertTrue(names[i] + " نص تحت 4.5", body >= 4.5);
                 assertTrue(names[i] + " نص ثانوي تحت 4.5", muted >= 4.5);
-                assertTrue(names[i] + " ذهبي تحت 3", gold >= 3.0);
+                // الذهبي بيتكتب بيه نص صغير (صدقة جارية، التاريخ الهجري) فمحتاج 4.5 زي أي نص عادي
+                assertTrue(names[i] + " ذهبي تحت 4.5", gold >= 4.5);
                 assertTrue(names[i] + " نص على الكارت تحت 4.5", onCard >= 4.5);
+                assertTrue(names[i] + " ثانوي على الكارت تحت 4.5", mutedCard >= 4.5);
+                assertTrue(names[i] + " ذهبي على الكارت تحت 4.5", goldCard >= 4.5);
             }
         }
         System.out.println(report);

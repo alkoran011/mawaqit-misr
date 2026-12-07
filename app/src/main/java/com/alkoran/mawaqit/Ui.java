@@ -46,21 +46,21 @@ public final class Ui {
                 set("#10131F", "#171B2B", "#1A1F31", "#232942", "#2E3550", "#F7F5F0", "#A3A8BC", "#E4C078");
                 patternColor = 0xE4C078; patternAlpha = 0.05f;
             } else {
-                set("#F7F4EC", "#EFEADF", "#FFFFFF", "#F3EEE3", "#E0D8C7", "#1B1A17", "#5F5A50", "#A8792A");
+                set("#F7F4EC", "#EFEADF", "#FFFFFF", "#F3EEE3", "#E0D8C7", "#1B1A17", "#5F5A50", "#906824");
                 patternColor = 0x8A6A2F; patternAlpha = 0.07f;
             }
         } else if (which == THEME_B) {
             if (isDark) {
                 set("#0B2426", "#123A38", "#12312F", "#17403C", "#1F4F49", "#F2F7F4", "#9CB7AE", "#E6C27A");
             } else {
-                set("#EAF4EF", "#D9EAE2", "#FFFFFF", "#E3F0E9", "#C9DED4", "#10231D", "#4E6A61", "#9A7326");
+                set("#DCEBE3", "#CBE0D6", "#FFFFFF", "#EDF6F1", "#A3C2B3", "#10231D", "#476159", "#836220");
             }
         } else if (which == THEME_C) {
             if (isDark) {
                 set("#14161C", "#1A1D25", "#1D212A", "#262B36", "#333A47", "#F4F1EA", "#A2A6B0", "#D9B978");
                 patternColor = 0xD9B978; patternAlpha = 0.03f;
             } else {
-                set("#FBF7EE", "#F3EDE0", "#FFFFFF", "#F6F0E4", "#E3D9C6", "#221E18", "#6B6355", "#96702A");
+                set("#FBF7EE", "#F3EDE0", "#FFFFFF", "#F6F0E4", "#E3D9C6", "#221E18", "#6B6355", "#8E6A28");
                 patternColor = 0x7A5E2A; patternAlpha = 0.05f;
             }
         } else {
