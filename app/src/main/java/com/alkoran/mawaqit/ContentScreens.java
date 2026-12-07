@@ -19,6 +19,9 @@ import org.json.JSONObject;
 /** Adhkar and Quran screens, built from the verified content package in assets. */
 public final class ContentScreens {
 
+    /** علامة على الحاوية اللي بتستقبل الشاشات المتفرعة، عشان زرار الرجوع يعرف يرجع شاشة واحدة. */
+    public static final String NAV_TAG = "nav-host";
+
     private ContentScreens() {}
 
     private static View pageHeader(final Activity a, String title) {
@@ -38,7 +41,7 @@ public final class ContentScreens {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 8), Ui.dp(a, 6), Ui.dp(a, 8), Ui.dp(a, 6));
         back.setOnClickListener(v -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         });
         top.addView(back);
 
@@ -63,8 +66,7 @@ public final class ContentScreens {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
         back.setOnClickListener(v -> {
-            ViewGroup parent = (ViewGroup) box.getParent();
-            if (parent != null) parent.setVisibility(View.GONE);
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         });
         box.addView(back);
 
@@ -85,6 +87,7 @@ public final class ContentScreens {
 
     public static View adhkarPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
 
         LinearLayout page = new LinearLayout(a);
@@ -181,84 +184,17 @@ public final class ContentScreens {
 
     // ------------------------------------------------------------------- quran
 
+    /**
+     * قسم القرآن: المصحف بس. الأحاديث والقصص ليهم أقسام مستقلة في الرئيسية،
+     * والمصادر بقت جوه «من نحن»، فمفيش تاب بيفتح شاشة تانية من هنا.
+     */
     public static View quranPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
-
-        LinearLayout page = new LinearLayout(a);
-        page.setOrientation(LinearLayout.VERTICAL);
-        final TextView[] headerTitle = new TextView[1];
-        page.addView(pageHeader(a, "القرآن", headerTitle));
-
-        final LinearLayout content = new LinearLayout(a);
-        content.setOrientation(LinearLayout.VERTICAL);
-
-        LinearLayout tabs = new LinearLayout(a);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        tabs.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 8));
-
-        final TextView tabQuran = chipTab(a, "المصحف", true);
-        final TextView tabHadith = chipTab(a, "الأحاديث", false);
-        final TextView tabStories = chipTab(a, "القصص", false);
-        final TextView tabSources = chipTab(a, "المصادر", false);
-        // قسم القرآن قرآن بس: المصحف والمصادر. الأحاديث والقصص بقت أقسام مستقلة
-        // في الشاشة الرئيسية، فمش بتتكرر هنا.
-        tabs.addView(tabQuran);
-        tabs.addView(tabSources);
-        // التابات بتتزحلق أفقيًا لو الشاشة ضيقة، عشان مفيش تاب يتقطع
-        android.widget.HorizontalScrollView tabScroll = new android.widget.HorizontalScrollView(a);
-        tabScroll.setHorizontalScrollBarEnabled(false);
-        tabScroll.addView(tabs);
-        page.addView(tabScroll);
-
-        final FrameLayout mushaf = new FrameLayout(a);
-        mushaf.addView(MushafScreen.create(a, () -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+        host.addView(MushafScreen.create(a, () -> {
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         }));
-
-        final ListView list = new ListView(a);
-        list.setDivider(null);
-        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
-
-        final ScrollView sources = new ScrollView(a);
-        sources.addView(sourcesBody(a));
-        sources.setVisibility(View.GONE);
-
-        content.addView(mushaf, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        content.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        content.addView(sources, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        page.addView(content, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        tabQuran.setOnClickListener(v -> {
-            if (headerTitle[0] != null) headerTitle[0].setText("القرآن");
-            setTab(a, 0, tabQuran, tabHadith, tabStories, tabSources);
-            mushaf.setVisibility(View.VISIBLE);
-            list.setVisibility(View.GONE);
-            sources.setVisibility(View.GONE);
-        });
-        tabHadith.setOnClickListener(v -> host.addView(hadithsPage(a)));
-        tabStories.setOnClickListener(v -> {
-            if (headerTitle[0] != null) headerTitle[0].setText("قصص القرآن");
-            setTab(a, 2, tabQuran, tabHadith, tabStories, tabSources);
-            mushaf.setVisibility(View.GONE);
-            list.setVisibility(View.VISIBLE);
-            sources.setVisibility(View.GONE);
-            list.setAdapter(storiesAdapter(a, host));
-        });
-        tabSources.setOnClickListener(v -> {
-            if (headerTitle[0] != null) headerTitle[0].setText("المصادر");
-            setTab(a, 3, tabQuran, tabHadith, tabStories, tabSources);
-            mushaf.setVisibility(View.GONE);
-            list.setVisibility(View.GONE);
-            sources.setVisibility(View.VISIBLE);
-        });
-
-        list.setVisibility(View.GONE);
-        host.addView(page);
         return host;
     }
 
@@ -267,7 +203,7 @@ public final class ContentScreens {
      * whole sentence on the right margin; Latin names and links inside it are wrapped in Unicode
      * bidi isolates (LRI ... PDI) so the direction does not leak and the spacing stays clean.
      */
-    private static View sourcesBody(final Activity a) {
+    static View sourcesBody(final Activity a) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(a, 20), Ui.dp(a, 8), Ui.dp(a, 20), Ui.dp(a, 28));
@@ -519,6 +455,7 @@ public final class ContentScreens {
     /** المتون: قائمة المتون، وكل متن بيتفتح على أبوابه وأبياته. */
     public static View mutoonPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
 
         LinearLayout page = new LinearLayout(a);
@@ -623,6 +560,7 @@ public final class ContentScreens {
     /** الفقه: الكتب، وكل كتاب بفهرس أبوابه، وكل باب بمسائله وأقوال الأئمة اللي فيه. */
     public static View fiqhPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
 
         LinearLayout page = new LinearLayout(a);
@@ -833,6 +771,7 @@ public final class ContentScreens {
     /** الأحاديث: الأصول السبعة، وكل أصل بكتبه، وكل كتاب بأحاديثه وشرح بابه. */
     public static View hadithsPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
 
         LinearLayout page = new LinearLayout(a);
@@ -914,6 +853,7 @@ public final class ContentScreens {
     /** كتب أصل واحد. */
     static View hadithBooksPage(final Activity a, final JSONObject collection) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -950,6 +890,7 @@ public final class ContentScreens {
     /** أحاديث كتاب واحد، وفوقهم لوحة شرح الباب. */
     static View hadithBookPage(final Activity a, final JSONObject collection, final JSONObject book) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -1027,6 +968,7 @@ public final class ContentScreens {
     /** نتيجة البحث في نص الحديث. */
     static View hadithSearchPage(final Activity a, final String query) {
         final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
         Ui.rtl(host);
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);

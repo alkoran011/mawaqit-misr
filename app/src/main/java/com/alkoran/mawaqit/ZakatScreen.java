@@ -84,7 +84,7 @@ public final class ZakatScreen {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 8), Ui.dp(a, 6), Ui.dp(a, 8), Ui.dp(a, 6));
         back.setOnClickListener(v -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         });
         top.addView(back);
         TextView title = Ui.text(a, "حاسبة الزكاة", 21, Ui.GOLD, Ui.display(a));

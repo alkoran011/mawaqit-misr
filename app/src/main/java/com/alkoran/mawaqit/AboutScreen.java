@@ -55,6 +55,14 @@ public final class AboutScreen {
         body.addView(paragraph(a, T_SADAQAH), Ui.cardLp(a, 10));
         body.addView(paragraph(a, T_DUA), Ui.cardLp(a, 10));
 
+        Button sources = new Button(a);
+        sources.setText("المصادر والتراخيص");
+        sources.setAllCaps(false);
+        sources.setBackground(Ui.rounded(a, Ui.CARD, 18, Ui.BORDER, 1));
+        sources.setTextColor(Ui.GOLD);
+        sources.setOnClickListener(v -> showSources(a));
+        body.addView(sources, Ui.cardLp(a, 10));
+
         if (!PAGE_URL.isEmpty()) {
             body.addView(paragraph(a, T_PAGE), Ui.cardLp(a, 8));
             Button open = new Button(a);
@@ -100,6 +108,17 @@ public final class AboutScreen {
         return card;
     }
 
+    /** المصادر كاملة في نافذة، لأن قسم القرآن بقى المصحف بس. */
+    private static void showSources(final Activity a) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.addView(ContentScreens.sourcesBody(a));
+        new android.app.AlertDialog.Builder(a)
+                .setTitle("المصادر والتراخيص")
+                .setView(scroll)
+                .setPositiveButton("تم", null)
+                .show();
+    }
+
     private static View header(final Activity a) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.HORIZONTAL);
@@ -110,7 +129,7 @@ public final class AboutScreen {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
         back.setOnClickListener(v -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         });
         box.addView(back);
 

@@ -49,7 +49,7 @@ public final class FeedbackScreen {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
         back.setOnClickListener(v -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         });
         head.addView(back);
         TextView title = Ui.text(a, "اقترح / رأيك", 22, Ui.GOLD, Ui.display(a));

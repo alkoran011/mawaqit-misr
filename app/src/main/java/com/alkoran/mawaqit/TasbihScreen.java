@@ -99,7 +99,7 @@ public final class TasbihScreen {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 8), Ui.dp(a, 6), Ui.dp(a, 8), Ui.dp(a, 6));
         back.setOnClickListener(v -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showHome();
+            if (a instanceof MainActivity) ((MainActivity) a).goBack();
         });
         head.addView(back);
         head.addView(Ui.text(a, "المسبحة", 22, Ui.GOLD, Ui.display(a)),

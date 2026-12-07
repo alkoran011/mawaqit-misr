@@ -150,6 +150,54 @@ public class MainActivity extends Activity {
         showPage(0);
     }
 
+    /**
+     * زرار الرجوع: يشيل شاشة واحدة متفرعة من القسم المفتوح، وبعدها يرجع للرئيسية،
+     * وبعدها يقفل التطبيق. مفيش قفزة من جوه قسم على الرئيسية على طول.
+     */
+    public void goBack() {
+        if (popNested()) return;
+        if (currentPage != 0) {
+            showPage(0);
+            return;
+        }
+        finish();
+    }
+
+    /** يشيل آخر شاشة متفرعة من القسم اللي فاتح دلوقتي. بيرجع true لو شال حاجة. */
+    boolean popNested() {
+        if (currentPage < 0 || currentPage >= pages.length) return false;
+        FrameLayout host = navHost(pages[currentPage]);
+        if (host == null) return false;
+        host.removeViewAt(host.getChildCount() - 1);
+        return true;
+    }
+
+    /** أعمق حاوية بتستقبل شاشات متفرعة وجواها أكتر من شاشة. */
+    private static FrameLayout navHost(View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                FrameLayout f = navHost(g.getChildAt(i));
+                if (f != null) return f;
+            }
+        }
+        if (v instanceof FrameLayout && ContentScreens.NAV_TAG.equals(v.getTag())
+                && ((FrameLayout) v).getChildCount() > 1) return (FrameLayout) v;
+        return null;
+    }
+
+    /** للاختبارات: عدد الشاشات المتفرعة فوق القسم المفتوح. */
+    int nestedDepthForTests() {
+        FrameLayout host = navHost(pages[currentPage]);
+        return host == null ? 0 : host.getChildCount() - 1;
+    }
+
+    /** للاختبارات: يفتح قسم زي ما الخلية بتعمل. */
+    void showPageForTests(int which) {
+        showPage(which);
+    }
+
     public void showSettings() {
         showPage(6);
     }
@@ -159,6 +207,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
+        if (popNested()) return;
         if (currentPage != 0) {
             showPage(0);
             return;
@@ -355,7 +404,7 @@ public class MainActivity extends Activity {
         if (currentPage != 0) {
             TextView back = Ui.text(this, "رجوع", 13, Ui.GOLD, Ui.body(this));
             back.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
-            back.setOnClickListener(v -> showHome());
+            back.setOnClickListener(v -> goBack());
             top.addView(back, 0);
         }
 
