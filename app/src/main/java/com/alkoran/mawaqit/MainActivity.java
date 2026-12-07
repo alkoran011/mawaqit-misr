@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[10];
+    private final View[] pages = new View[11];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -134,6 +134,7 @@ public class MainActivity extends Activity {
         pages[7] = ZakatScreen.create(this);
         pages[8] = AboutScreen.create(this);
         pages[9] = DuaScreen.create(this);
+        pages[10] = FeedbackScreen.create(this);
         for (View p : pages) content.addView(p);
 
         Ui.tintInteractive(root);
@@ -179,11 +180,11 @@ public class MainActivity extends Activity {
         grid.setOrientation(LinearLayout.VERTICAL);
 
         String[] labels = {"المواقيت", "القبلة", "القرآن", "الأذكار", "الأدعية", "المسبحة",
-                "الزكاة", "الإعدادات"};
+                "الزكاة", "الإعدادات", "رأيك"};
         int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
                 R.drawable.ic_tab_adhkar, R.drawable.ic_tab_adhkar, R.drawable.ic_tab_tasbih,
-                R.drawable.ic_tab_zakat, R.drawable.ic_tab_settings};
-        int[] targets = {1, 2, 4, 3, 9, 5, 7, 6};
+                R.drawable.ic_tab_zakat, R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback};
+        int[] targets = {1, 2, 4, 3, 9, 5, 7, 6, 10};
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {

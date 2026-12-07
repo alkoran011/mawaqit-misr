@@ -10,7 +10,7 @@ android {
         targetSdk 34
         // versionCode comes from CI (monotonic per build) so every new APK installs over the previous one.
         versionCode ((System.getenv("VERSION_CODE") ?: "4") as Integer)
-        versionName "1.4"
+        versionName "1.5"
         setProperty("archivesBaseName", "mawaqity-" + versionCode)
     }
 

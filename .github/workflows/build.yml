@@ -65,10 +65,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete v1.4.0 --yes 2>/dev/null || true
-          gh release create v1.4.0 \
+          gh release delete v1.5.0 --yes 2>/dev/null || true
+          gh release create v1.5.0 \
             app/build/outputs/apk/release/*.apk \
             app/build/outputs/bundle/release/*.aab \
             alarm-report.md \
-            --title "مواقيتي 1.4" \
-            --notes "APK signed with the permanent upload key (installs over the previous build), and the signed .aab for the Play Console. Offline prayer times with a big next-prayer countdown, per-prayer bell toggles, a reminder before each prayer, notification sound picked from the phone or from your own adhan file, calculation method and per-prayer minute adjustments, a louder Fajr channel, qibla, adhkar and a home-screen widget."
+            --title "مواقيتي 1.5 — بيتا" \
+            --notes-file CHANGELOG.md
