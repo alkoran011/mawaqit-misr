@@ -50,6 +50,7 @@ public class FontSizeTest {
         assertNotNull(book);
 
         View page = ContentScreens.hadithBookPage(a, col, book);
+        a.setContentView(page);   // الصورة بتتصور من شجرة الواجهة الحقيقية
         ListView list = find(page, ListView.class);
         assertNotNull("قايمة الأحاديث مش موجودة", list);
         HeaderViewListAdapter header = (HeaderViewListAdapter) list.getAdapter();
@@ -64,7 +65,7 @@ public class FontSizeTest {
         float after = biggestText(adapter.getView(0, null, list));
         assertTrue("حجم نص الحديث ما كبرش: " + before + " ← " + after,
                 after > before * 1.15f);
-        shot(page, "hadith-size-big.png");
+        shot(a.getWindow().getDecorView(), "hadith-size-big.png");
     }
 
     @Test
