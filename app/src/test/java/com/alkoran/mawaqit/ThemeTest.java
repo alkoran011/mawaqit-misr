@@ -141,7 +141,7 @@ public class ThemeTest {
     }
 
     private View renderSettings() {
-        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.showSettings();
         ViewGroup content = a.findViewById(android.R.id.content);
         View root = content.getChildAt(0);
