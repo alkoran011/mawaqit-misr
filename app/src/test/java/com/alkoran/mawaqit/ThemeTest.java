@@ -30,8 +30,8 @@ import java.io.FileOutputStream;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ThemeTest {
 
-    private static final int W = 720;
-    private static final int H = 1440;
+    private static final int W = 1080;
+    private static final int H = 2160;
 
     @After
     public void backToTheCurrentLook() {
