@@ -718,6 +718,11 @@ public class MainActivity extends Activity {
         soundLabel.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 6));
         body.addView(soundLabel);
 
+        Button muezzins = smallButton("المؤذن: " + Muezzins.name(this) + "  ▾");
+        muezzins.setOnClickListener(v -> showMuezzins());
+        body.addView(muezzins, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         Button bundled = smallButton("أذان التطبيق (شغال أوفلاين)");
         bundled.setOnClickListener(v -> {
             PrayerScheduler.setSound(this, PrayerScheduler.bundledSound(this),
@@ -880,6 +885,19 @@ public class MainActivity extends Activity {
         return PrayerScheduler.canBypassDnd(this)
                 ? "شغّل حتى لو الموبايل صامت: مفعّل \u2713"
                 : "شغّل حتى لو الموبايل صامت";
+    }
+
+    /** اختيار المؤذن: قايمة أصوات حرة، وكل صوت بيتسمّع قبل ما يختاره. */
+    private void showMuezzins() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(MuezzinScreen.build(this));
+        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle("اختار المؤذن")
+                .setView(scroll)
+                .setNegativeButton("تم", null)
+                .create();
+        dialog.setOnDismissListener(d -> MuezzinScreen.stop());
+        dialog.show();
     }
 
     /** اختيار القارئ: بيتحفظ ويفضل بعد ما التطبيق يتقفل. */

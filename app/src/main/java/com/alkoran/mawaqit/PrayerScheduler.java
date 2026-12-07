@@ -128,7 +128,7 @@ public final class PrayerScheduler {
     public static final String BUNDLED_SOUND_NAME = "أذان التطبيق";
 
     public static Uri bundledSound(Context ctx) {
-        return Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.adhan);
+        return Muezzins.sound(ctx);
     }
 
     /** نغمة الإشعار الافتراضية بتاعة الجهاز بدل أذان التطبيق. */

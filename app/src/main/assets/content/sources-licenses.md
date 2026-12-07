@@ -73,3 +73,16 @@
 ## ملاحظة
 
 التطبيق لا يحتاج اتصالاً بالإنترنت ليعمل: كل النصوص والخطوط ملفات محلية داخل التطبيق، ولا يجلب شيئاً من الخارج.
+
+## أصوات الأذان
+
+كل أصوات الأذان في التطبيق ملفات حرة من ويكيميديا كومنز، وكل صوت مكتوب تحته اسمه وترخيصه وصاحبه، ومكتوب في شاشة المؤذنين قبل الاختيار:
+
+- Adhan.ogg — ترخيص CC0 (الملك العام) — صاحبه Aishatu98 — https://commons.wikimedia.org/wiki/File:Adhan.ogg
+- Beautiful adhan.ogg — ترخيص CC0 — https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+- Adhan wiki.oga — ترخيص CC BY-SA 3.0 — صاحبه Jarih — https://commons.wikimedia.org/wiki/File:Adhan_wiki.oga
+- Azan.ogg — ترخيص CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Azan.ogg
+- Islamic call to worship.oga — ترخيص CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Islamic_call_to_worship.oga
+
+مفيش أي تسجيل لمؤذن معروف (زي الشيخ محمد رفعت) في التطبيق، لأن تسجيلاته مش مرخصة للاستخدام الحر، ومش هنستخدمها غير بإذن كتابي من صاحب الحق.
+أذان التطبيق الافتراضي ملف مضمّن داخلي شغال من غير نت.
