@@ -80,7 +80,10 @@ public class ThemeTest {
         Bitmap light = shot(duas ? renderDuas() : renderHome());
         choose(theme, true);
         Bitmap dark = shot(duas ? renderDuas() : renderHome());
-        assertTrue(name + ": الوضعين طلعوا نفس الشكل", differ(light, dark));
+        // الخلفية القديمة مالهاش وضعين (شكل واحد)، فمش بنقارن فيها
+        if (theme != Ui.THEME_CURRENT) {
+            assertTrue(name + ": الوضعين طلعوا نفس الشكل", differ(light, dark));
+        }
 
         Bitmap both = Bitmap.createBitmap(W * 2 + 24, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(both);
