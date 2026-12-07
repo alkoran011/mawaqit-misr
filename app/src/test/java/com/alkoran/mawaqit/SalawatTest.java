@@ -48,7 +48,7 @@ public class SalawatTest {
             all.append(it.optString("text")).append(' ');
         }
         assertTrue("صيغة الصلاة على النبي مش موجودة بالنص",
-                all.toString().contains("اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ"));
+                bare(all.toString()).contains("اللهم صل على محمد"));
 
         List<JSONObject> virtues = SalawatScreen.virtues(a);
         assertTrue("مفيش فضل للصلاة على النبي", virtues.size() >= 5);
@@ -64,7 +64,7 @@ public class SalawatTest {
         a.showPageForTests(14);
         View page = a.visiblePageForTests();
         assertNotNull("شاشة الصلاة على النبي مش ظاهرة", page);
-        assertTrue("الصيغة مش معروضة", findContaining(page, "اللَّهُمَّ صَلِّ عَلَى") != null);
+        assertTrue("الصيغة مش معروضة", findBare(page, "اللهم صل على محمد") != null);
         assertTrue("قسم الفضل مش معروض", findContaining(page, "فضل الصلاة على النبي") != null);
         assertTrue("مرجع الصيغة مش معروض", findContaining(page, "حصن المسلم") != null);
         View root = a.getWindow().getDecorView();
@@ -106,6 +106,25 @@ public class SalawatTest {
         FileOutputStream out = new FileOutputStream(new File(dir, name));
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
+    }
+
+    /** النص من غير تشكيل، عشان المقارنة متتعلقش بشكل الحركات. */
+    private static String bare(String t) {
+        return t.replaceAll("[\\u0610-\\u061a\\u064b-\\u065f\\u0670\\u06d6-\\u06ed\\u0640]", "");
+    }
+
+    private static TextView findBare(View v, String part) {
+        if (v instanceof TextView && bare(((TextView) v).getText().toString()).contains(part)) {
+            return (TextView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = findBare(g.getChildAt(i), part);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static TextView findContaining(View v, String part) {
