@@ -844,6 +844,10 @@ public final class ContentScreens {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 10));
 
+        TextView searchLabel = Ui.text(a, "ابحث في نص الحديث", 12, Ui.MUTED, Ui.body(a));
+        searchLabel.setPadding(0, 0, Ui.dp(a, 2), Ui.dp(a, 6));
+        body.addView(searchLabel);
+
         LinearLayout searchRow = new LinearLayout(a);
         searchRow.setOrientation(LinearLayout.HORIZONTAL);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
