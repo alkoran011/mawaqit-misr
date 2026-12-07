@@ -135,7 +135,7 @@ public final class DuaScreen {
         };
     }
 
-    private static View duaCard(final Activity a, String text, String reference,
+    static View duaCard(final Activity a, String text, String reference,
                                 String category, final FrameLayout host) {
         LinearLayout card = Ui.card(a, false);
         if (category != null && category.length() > 0) {
@@ -143,7 +143,7 @@ public final class DuaScreen {
             c.setPadding(0, 0, 0, Ui.dp(a, 4));
             card.addView(c);
         }
-        TextView t = Ui.text(a, text, 17, Ui.TEXT, Ui.body(a));
+        TextView t = Ui.text(a, text, TextSize.sp(a, 17), Ui.TEXT, Ui.body(a));
         t.setLineSpacing(Ui.dp(a, 7), 1f);
         card.addView(t);
 
@@ -186,12 +186,18 @@ public final class DuaScreen {
             n.setPadding(0, Ui.dp(a, 2), 0, Ui.dp(a, 8));
             body.addView(n);
         }
-        JSONArray items = ContentUi.array(c, "items");
-        for (int i = 0; i < items.length(); i++) {
-            JSONObject it = items.optJSONObject(i);
-            if (it == null) continue;
-            body.addView(duaCard(a, it.optString("text"), it.optString("reference"), "", host));
-        }
+        final JSONArray items = ContentUi.array(c, "items");
+        final Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            body.removeAllViews();
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it == null) continue;
+                body.addView(duaCard(a, it.optString("text"), it.optString("reference"), "", host));
+            }
+        };
+        page.addView(TextSize.chips(a, () -> fill[0].run()));
+        fill[0].run();
 
         ScrollView s = new ScrollView(a);
         s.setFillViewport(true);

@@ -928,7 +928,7 @@ public final class ContentScreens {
                 HadithRepo.Item it = items.get(i);
                 LinearLayout card = Ui.card(a, false);
                 card.addView(Ui.text(a, "حديث " + digits(it.number), 12, Ui.GOLD, Ui.body(a)));
-                TextView t = Ui.text(a, it.text, 16, Ui.TEXT, Ui.body(a));
+                TextView t = Ui.text(a, it.text, TextSize.sp(a, 16), Ui.TEXT, Ui.body(a));
                 t.setLineSpacing(Ui.dp(a, 6), 1f);
                 t.setPadding(0, Ui.dp(a, 6), 0, 0);
                 card.addView(t);
@@ -936,6 +936,9 @@ public final class ContentScreens {
                 return card;
             }
         });
+        page.addView(TextSize.chips(a, () -> {
+            if (list.getAdapter() != null) list.getAdapter().notifyDataSetChanged();
+        }));
         page.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         host.addView(page);
