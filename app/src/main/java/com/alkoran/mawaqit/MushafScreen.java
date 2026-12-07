@@ -271,11 +271,11 @@ public final class MushafScreen {
         });
         playAyah.setOnClickListener(v -> {
             status.setText("بيفتح الصوت…");
-            Player.playAyah(a, surah, ayahNo, text -> a.runOnUiThread(() -> status.setText(text)));
+            Player.playAyah(a, surah, ayahNo, msg -> a.runOnUiThread(() -> status.setText(msg)));
         });
         playSurah.setOnClickListener(v -> {
             status.setText("بيفتح السورة…");
-            Player.playSurah(a, surah, text -> a.runOnUiThread(() -> status.setText(text)));
+            Player.playSurah(a, surah, msg -> a.runOnUiThread(() -> status.setText(msg)));
         });
         shareBtn.setOnClickListener(v -> {
             Intent share = new Intent(Intent.ACTION_SEND);
