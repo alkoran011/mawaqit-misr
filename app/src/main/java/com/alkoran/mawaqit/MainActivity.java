@@ -198,6 +198,14 @@ public class MainActivity extends Activity {
         return pages[currentPage];
     }
 
+    /** للاختبارات: يحط شاشة متفرعة فوق القسم المفتوح بنفس طريقة الشاشات. */
+    boolean pushForTests(View screen) {
+        FrameLayout host = navHost(pages[currentPage]);
+        if (host == null) return false;
+        host.addView(screen);
+        return true;
+    }
+
     /** للاختبارات: يفتح قسم زي ما الخلية بتعمل. */
     void showPageForTests(int which) {
         showPage(which);

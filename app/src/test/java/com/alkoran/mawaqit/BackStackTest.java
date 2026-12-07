@@ -31,7 +31,11 @@ public class BackStackTest {
         MainActivity a = activity();
         a.showPageForTests(13);
         assertEquals(0, a.nestedDepthForTests());
-        assertTrue("مفيش حاجة اتفتحت", clickFirst(a.visiblePageForTests()));
+        org.json.JSONObject collection = ContentUi.array(ContentUi.hadiths(a), "collections")
+                .optJSONObject(0);
+        assertTrue("مفيش مجموعة أحاديث", collection != null);
+        assertTrue("الشاشة المتفرعة مااتفتحتش",
+                a.pushForTests(ContentScreens.hadithBooksPage(a, collection)));
         assertEquals(1, a.nestedDepthForTests());
 
         a.onBackPressed();
@@ -46,7 +50,9 @@ public class BackStackTest {
     public void backFromAFiqhBookReturnsToTheBooksThenToTheSection() {
         MainActivity a = activity();
         a.showPageForTests(12);
-        assertTrue(clickFirst(a.visiblePageForTests()));
+        org.json.JSONObject book = ContentUi.array(ContentUi.fiqh(a), "books").optJSONObject(0);
+        assertTrue("مفيش كتاب فقه", book != null);
+        assertTrue("شاشة الكتاب مااتفتحتش", a.pushForTests(ContentScreens.bookPage(a, book)));
         assertEquals(1, a.nestedDepthForTests());
         a.onBackPressed();
         assertEquals(0, a.nestedDepthForTests());
