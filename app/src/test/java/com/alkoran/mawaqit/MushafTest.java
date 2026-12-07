@@ -178,6 +178,24 @@ public class MushafTest {
     }
 
     @Test
+    public void noLineRunsPastTheLeftMargin() throws Exception {
+        for (int page : new int[]{1, 2, 3, 77, 100, 604}) {
+            MushafView v = render(page, null);
+            Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            v.draw(new Canvas(bmp));
+            int ink = 0;
+            for (int y = 0; y < H; y++) {
+                for (int x = 0; x < 20; x++) {
+                    int p = bmp.getPixel(x, y);
+                    int sum = ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+                    if (sum < 300) ink++;
+                }
+            }
+            assertEquals("سطر خارج هامش الصفحة " + page, 0, ink);
+        }
+    }
+
+    @Test
     public void thePageIsWhiteInDayMode() throws Exception {
         MushafView day = render(2, null);
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
