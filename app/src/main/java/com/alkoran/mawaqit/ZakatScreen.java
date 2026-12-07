@@ -42,8 +42,8 @@ public final class ZakatScreen {
     }
 
     private static String money(double v) {
-        if (v == Math.rint(v)) return String.format(Locale.US, "%,.0f", v);
-        return String.format(Locale.US, "%,.2f", v);
+        if (v == Math.rint(v)) return Ui.arabicDigits(String.format(Locale.US, "%,.0f", v));
+        return Ui.arabicDigits(String.format(Locale.US, "%,.2f", v));
     }
 
     private static EditText field(Activity a, String hint, String value) {
@@ -226,7 +226,7 @@ public final class ZakatScreen {
             silverBtn.setTextColor(byGold[0] ? Ui.MUTED : Ui.GOLD);
         };
         final Runnable[] paintKarat = new Runnable[1];
-        paintKarat[0] = () -> karatBtn.setText("عيار " + karat[0]);
+        paintKarat[0] = () -> karatBtn.setText(Ui.arabicDigits("عيار " + karat[0]));
         final Runnable[] paintHawl = new Runnable[1];
         paintHawl[0] = () -> {
             hawlBox.setText(hawl[0] ? "☑ مرّ عليه حول" : "☐ هل مرّ عليه حول؟");
@@ -304,8 +304,8 @@ public final class ZakatScreen {
                 }
             }
             sb.append("\n— السعر بتاريخ: ").append(today);
-            resultTitle.setText("الزكاة المستحقة: " + money(due));
-            resultBody.setText(sb.toString());
+            resultTitle.setText(Ui.arabicDigits("الزكاة المستحقة: " + money(due)));
+            resultBody.setText(Ui.arabicDigits(sb.toString()));
         };
 
         calc.setOnClickListener(v -> calculate[0].run());
