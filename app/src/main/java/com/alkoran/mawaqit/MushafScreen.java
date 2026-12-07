@@ -218,9 +218,35 @@ public final class MushafScreen {
         slp.topMargin = Ui.dp(a, 8);
         box.addView(shareBtn, slp);
 
+        final TextView copyBtn = chip(a, "نسخ الآية", false);
+        copyBtn.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.topMargin = Ui.dp(a, 8);
+        box.addView(copyBtn, clp);
+
+        final TextView playAyah = chip(a, "تشغيل الآية — " + Reciters.name(a), false);
+        playAyah.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = Ui.dp(a, 8);
+        box.addView(playAyah, alp);
+
+        final TextView playSurah = chip(a, "تشغيل السورة من أولها", false);
+        playSurah.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ulp.topMargin = Ui.dp(a, 8);
+        box.addView(playSurah, ulp);
+
+        final TextView status = Ui.text(a, "", 12, Ui.MUTED, Ui.body(a));
+        status.setPadding(0, Ui.dp(a, 6), 0, 0);
+        box.addView(status);
+
         final AlertDialog dialog = new AlertDialog.Builder(a)
                 .setView(box)
                 .setNegativeButton("إغلاق", null)
+                .setNeutralButton("إيقاف الصوت", (d, w) -> Player.stop())
                 .create();
         dialog.show();
 
@@ -233,6 +259,23 @@ public final class MushafScreen {
         tafsirBtn.setOnClickListener(v -> {
             dialog.dismiss();
             showTafsir(a, ayahKey, heading);
+        });
+        copyBtn.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("آية",
+                        QuranReader.ayahText(a, ayahKey) + "\n" + heading));
+            }
+            status.setText("الآية اتنسخت");
+        });
+        playAyah.setOnClickListener(v -> {
+            status.setText("بيفتح الصوت…");
+            Player.playAyah(a, surah, ayahNo, text -> a.runOnUiThread(() -> status.setText(text)));
+        });
+        playSurah.setOnClickListener(v -> {
+            status.setText("بيفتح السورة…");
+            Player.playSurah(a, surah, text -> a.runOnUiThread(() -> status.setText(text)));
         });
         shareBtn.setOnClickListener(v -> {
             Intent share = new Intent(Intent.ACTION_SEND);

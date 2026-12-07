@@ -1,0 +1,199 @@
+package com.alkoran.mawaqit;
+
+import android.content.Context;
+import android.media.MediaPlayer;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/**
+ * تشغيل الصوت: آية واحدة أو سورة كاملة، من سيرفر quran.com المعروف.
+ * أول تشغيل للآية بينزّلها ويحفظها، وبعد كده بتشتغل من غير إنترنت.
+ */
+public final class Player {
+
+    public interface Status {
+        void onStatus(String text);
+    }
+
+    private static MediaPlayer player;
+    private static String currentLabel;
+
+    private Player() {}
+
+    public static synchronized void stop() {
+        if (player != null) {
+            try { player.stop(); } catch (Exception ignored) { }
+            try { player.release(); } catch (Exception ignored) { }
+            player = null;
+        }
+        currentLabel = null;
+    }
+
+    public static synchronized boolean isPlaying() {
+        try {
+            return player != null && player.isPlaying();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static String currentLabel() {
+        return currentLabel;
+    }
+
+    /** يشغّل آية واحدة: بيجيب رابطها من الواجهة، بينزّلها مرة واحدة، وبيشغّلها من الملف. */
+    public static void playAyah(final Context c, final int surah, final int ayah, final Status status) {
+        final String reciter = Reciters.id(c);
+        final String label = "آية " + surah + ":" + ayah;
+        new Thread(() -> {
+            File cached = cacheFile(c, reciter, surah, ayah);
+            if (cached.exists() && cached.length() > 1024) {
+                playFile(c, cached, label, status);
+                return;
+            }
+            post(status, "بينزّل الآية…");
+            String relative = lookup(c, Reciters.ayahLookupUrl(reciter, surah, ayah), "url");
+            String url = Reciters.absolute(relative);
+            if (url == null) {
+                post(status, "مش قادر يجيب الصوت دلوقتي، جرّب تاني");
+                return;
+            }
+            File saved = download(url, cached);
+            if (saved != null) {
+                playFile(c, saved, label, status);
+            } else {
+                playUrl(c, url, label, status);
+            }
+        }, "ayah-audio").start();
+    }
+
+    /** يشغّل السورة كاملة من أولها. */
+    public static void playSurah(final Context c, final int surah, final Status status) {
+        final String reciter = Reciters.id(c);
+        final String label = "سورة " + QuranReader.surahName(c, surah);
+        new Thread(() -> {
+            post(status, "بيفتح السورة…");
+            String url = lookup(c, Reciters.surahLookupUrl(reciter, surah), "audio_url");
+            if (url == null) {
+                post(status, "مش قادر يجيب السورة دلوقتي، جرّب تاني");
+                return;
+            }
+            playUrl(c, url, label, status);
+        }, "surah-audio").start();
+    }
+
+    // ------------------------------------------------------------------ داخلي
+
+    private static void post(final Status s, final String text) {
+        if (s != null) s.onStatus(text);
+    }
+
+    private static File cacheFile(Context c, String reciter, int surah, int ayah) {
+        File dir = new File(c.getFilesDir(), "audio");
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, reciter + "-" + surah + "-" + ayah + ".mp3");
+    }
+
+    /** بيقرا حقل واحد من رد الواجهة، بيرجع أول قيمة موجودة. */
+    private static String lookup(Context c, String url, String field) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(20000);
+            conn.setRequestProperty("Accept", "application/json");
+            if (conn.getResponseCode() != 200) return null;
+            String body = read(conn.getInputStream());
+            JSONObject o = new JSONObject(body);
+            if (o.has(field)) return o.optString(field);
+            JSONArray files = o.optJSONArray("audio_files");
+            if (files != null && files.length() > 0) return files.optJSONObject(0).optString(field);
+            JSONObject file = o.optJSONObject("audio_file");
+            if (file != null) return file.optString(field);
+            return null;
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static String read(InputStream in) throws Exception {
+        StringBuilder b = new StringBuilder();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) b.append(new String(buf, 0, n, "UTF-8"));
+        return b.toString();
+    }
+
+    private static File download(String url, File target) {
+        HttpURLConnection conn = null;
+        File tmp = new File(target.getAbsolutePath() + ".part");
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(20000);
+            conn.setReadTimeout(30000);
+            if (conn.getResponseCode() != 200) return null;
+            FileOutputStream out = new FileOutputStream(tmp);
+            InputStream in = conn.getInputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.close();
+            in.close();
+            if (tmp.length() < 1024) { tmp.delete(); return null; }
+            if (target.exists()) target.delete();
+            return tmp.renameTo(target) ? target : tmp;
+        } catch (Exception e) {
+            tmp.delete();
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static void playFile(final Context c, final File file, final String label, final Status status) {
+        try {
+            synchronized (Player.class) {
+                stop();
+                player = new MediaPlayer();
+                player.setDataSource(file.getAbsolutePath());
+                player.prepare();
+                player.start();
+                currentLabel = label;
+            }
+            post(status, "بيشتغل: " + label + " — أوفلاين");
+        } catch (Exception e) {
+            post(status, "مش قادر يشغّل الملف");
+        }
+    }
+
+    private static void playUrl(final Context c, final String url, final String label, final Status status) {
+        try {
+            synchronized (Player.class) {
+                stop();
+                player = new MediaPlayer();
+                player.setDataSource(url);
+                player.prepareAsync();
+                player.setOnPreparedListener(mp -> {
+                    mp.start();
+                    post(status, "بيشتغل: " + label);
+                });
+                player.setOnErrorListener((mp, what, extra) -> {
+                    post(status, "مش قادر يشغّل الصوت دلوقتي");
+                    return true;
+                });
+                currentLabel = label;
+            }
+        } catch (Exception e) {
+            post(status, "مش قادر يشغّل الصوت دلوقتي");
+        }
+    }
+}

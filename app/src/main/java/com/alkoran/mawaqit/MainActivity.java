@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
     private final Button[] preButtons = new Button[6];
     private final TextView[] offsetViews = new TextView[6];
     private Switch masterSwitch;
+    private Button reciterButton;
     private boolean pendingEnable = false;
 
     private QiblaView qiblaView;
@@ -559,6 +560,13 @@ public class MainActivity extends Activity {
         }
         body.addView(modesRow);
 
+        // القارئ
+        body.addView(Ui.section(this, "القارئ (الصوت)"));
+        reciterButton = smallButton("القارئ: " + Reciters.name(this) + "  ▾");
+        reciterButton.setOnClickListener(v -> showReciterPicker());
+        body.addView(reciterButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         // notifications
         body.addView(Ui.section(this, "التنبيهات"));
 
@@ -770,6 +778,28 @@ public class MainActivity extends Activity {
         return PrayerScheduler.canBypassDnd(this)
                 ? "شغّل حتى لو الموبايل صامت: مفعّل \u2713"
                 : "شغّل حتى لو الموبايل صامت";
+    }
+
+    /** اختيار القارئ: بيتحفظ ويفضل بعد ما التطبيق يتقفل. */
+    private void showReciterPicker() {
+        final String[] names = new String[Reciters.LIST.length];
+        int checked = 0;
+        for (int i = 0; i < Reciters.LIST.length; i++) {
+            names[i] = Reciters.LIST[i][1];
+            if (Reciters.LIST[i][0].equals(Reciters.id(this))) checked = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("اختار القارئ")
+                .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                    Reciters.setId(this, Reciters.LIST[which][0]);
+                    if (reciterButton != null) {
+                        reciterButton.setText("القارئ: " + Reciters.name(this) + "  ▾");
+                    }
+                    Toast.makeText(this, "القارئ: " + Reciters.name(this), Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 
     /** بيميّز الاختيار المحدد في صف الأزرار. */
