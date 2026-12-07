@@ -34,7 +34,8 @@ public final class AboutScreen {
             "ولو حبيت تشاركنا الأجر، تفضل بزيارة صفحتها وادع لها هناك.";
 
     static final String T_SOURCES =
-            "كل محتوى التطبيق من مصادر موثوقة، وكل حديث مكتوب معاه مصدره ودرجته. "
+            "كل محتوى التطبيق منقول من مصادره، ومصادر كل قسم مكتوبة بالتفصيل في شاشة المصادر، "
+            + "والشرح اللي مع الأحاديث اسم مؤلفه ومصدره مكتوب معاه. "
             + "ولو لقيت خطأ، بلّغنا عليه وهنصلحه.";
 
     private AboutScreen() {}
@@ -109,7 +110,7 @@ public final class AboutScreen {
         TextView back = Ui.text(a, "رجوع", 13, Ui.GOLD, Ui.body(a));
         back.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
         back.setOnClickListener(v -> {
-            if (a instanceof MainActivity) ((MainActivity) a).showSettings();
+            if (a instanceof MainActivity) ((MainActivity) a).showHome();
         });
         box.addView(back);
 

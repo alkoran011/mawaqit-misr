@@ -240,14 +240,7 @@ public final class ContentScreens {
             list.setVisibility(View.GONE);
             sources.setVisibility(View.GONE);
         });
-        tabHadith.setOnClickListener(v -> {
-            if (headerTitle[0] != null) headerTitle[0].setText("الأحاديث");
-            setTab(a, 1, tabQuran, tabHadith, tabStories, tabSources);
-            mushaf.setVisibility(View.GONE);
-            list.setVisibility(View.VISIBLE);
-            sources.setVisibility(View.GONE);
-            list.setAdapter(hadithAdapter(a));
-        });
+        tabHadith.setOnClickListener(v -> host.addView(hadithsPage(a)));
         tabStories.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("قصص القرآن");
             setTab(a, 2, tabQuran, tabHadith, tabStories, tabSources);
@@ -460,37 +453,6 @@ public final class ContentScreens {
         page.addView(scroller(a, body), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return page;
-    }
-
-    static BaseAdapter hadithAdapter(final Activity a) {
-        final JSONArray hadiths = ContentUi.array(ContentUi.hadiths(a), "hadiths");
-        return new BaseAdapter() {
-            @Override public int getCount() { return hadiths.length(); }
-            @Override public Object getItem(int i) { return i; }
-            @Override public long getItemId(int i) { return i; }
-            @Override public View getView(int i, View convert, ViewGroup parent) {
-                JSONObject h = hadiths.optJSONObject(i);
-                LinearLayout card = Ui.card(a, false);
-
-                String head = h == null ? "" : h.optString("collection") + " • حديث رقم "
-                        + h.optString("number");
-                card.addView(Ui.text(a, head, 12, Ui.GOLD, Ui.body(a)));
-                String grade = h == null ? "" : h.optString("grade");
-                if (!grade.isEmpty()) {
-                    TextView g = Ui.text(a, "الدرجة: " + grade, 11, Ui.MUTED, Ui.body(a));
-                    g.setPadding(0, Ui.dp(a, 2), 0, 0);
-                    card.addView(g);
-                }
-
-                TextView text = Ui.text(a, h == null ? "" : h.optString("text"), 14, Ui.TEXT, Ui.body(a));
-                text.setLineSpacing(Ui.dp(a, 4), 1f);
-                text.setPadding(0, Ui.dp(a, 6), 0, 0);
-                card.addView(text);
-
-                card.setLayoutParams(Ui.cardLp(a, 8));
-                return card;
-            }
-        };
     }
 
     private static void openSurah(FrameLayout host, int index) {
@@ -834,6 +796,271 @@ public final class ContentScreens {
         page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return page;
+    }
+
+    // ------------------------------------------------------------------ hadith
+
+    /** أرقام عربية في كل حاجة بتتعرض. */
+    static String digits(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            sb.append(c >= '0' && c <= '9' ? (char) ('٠' + (c - '0')) : c);
+        }
+        return sb.toString();
+    }
+
+    static JSONObject hadithCollection(final Activity a, String id) {
+        JSONArray cols = ContentUi.array(ContentUi.hadiths(a), "collections");
+        for (int i = 0; i < cols.length(); i++) {
+            JSONObject c = cols.optJSONObject(i);
+            if (c != null && id.equals(c.optString("id"))) return c;
+        }
+        return null;
+    }
+
+    static JSONObject hadithBook(final JSONObject collection, int n) {
+        if (collection == null) return null;
+        JSONArray books = ContentUi.array(collection, "books");
+        for (int i = 0; i < books.length(); i++) {
+            JSONObject b = books.optJSONObject(i);
+            if (b != null && b.optInt("n") == n) return b;
+        }
+        return null;
+    }
+
+    /** الأحاديث: الأصول السبعة، وكل أصل بكتبه، وكل كتاب بأحاديثه وشرح بابه. */
+    public static View hadithsPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(pageHeader(a, "الأحاديث"));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 10));
+
+        final android.widget.EditText box = new android.widget.EditText(a);
+        box.setHint("ابحث في نص الحديث");
+        box.setTextSize(14);
+        box.setSingleLine(true);
+        box.setTextColor(Ui.TEXT);
+        box.setHintTextColor(Ui.MUTED);
+        box.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 8), Ui.dp(a, 12), Ui.dp(a, 8));
+        body.addView(box, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView go = Ui.text(a, "ابحث", 14, Ui.BG, Ui.body(a));
+        go.setGravity(Gravity.CENTER);
+        go.setBackground(Ui.rounded(a, Ui.GOLD, 14));
+        go.setPadding(0, Ui.dp(a, 9), 0, Ui.dp(a, 9));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.topMargin = Ui.dp(a, 8);
+        body.addView(go, glp);
+        go.setOnClickListener(v -> {
+            String q = box.getText().toString().trim();
+            if (!q.isEmpty()) host.addView(hadithSearchPage(a, q));
+        });
+
+        final JSONArray cols = ContentUi.array(ContentUi.hadiths(a), "collections");
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(0, Ui.dp(a, 8), 0, 0);
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return cols.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                final JSONObject c = cols.optJSONObject(i);
+                LinearLayout card = Ui.card(a, false);
+                if (c != null) {
+                    card.addView(Ui.text(a, c.optString("name"), 17, Ui.TEXT, Ui.display(a)));
+                    card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(c, "books").length())
+                            + " كتاب • " + DuaScreen.arabic(c.optInt("count", 0)) + " حديث",
+                            12, Ui.GOLD, Ui.body(a)));
+                    card.setOnClickListener(v -> host.addView(hadithBooksPage(a, c)));
+                }
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        });
+        body.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        page.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /** كتب أصل واحد. */
+    static View hadithBooksPage(final Activity a, final JSONObject collection) {
+        final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, collection.optString("name")));
+
+        final JSONArray books = ContentUi.array(collection, "books");
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return books.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                final JSONObject b = books.optJSONObject(i);
+                LinearLayout card = Ui.card(a, false);
+                if (b != null) {
+                    card.addView(Ui.text(a, b.optString("name"), 16, Ui.TEXT, Ui.display(a)));
+                    card.addView(Ui.text(a, DuaScreen.arabic(b.optInt("count", 0)) + " حديث",
+                            12, Ui.GOLD, Ui.body(a)));
+                    card.setOnClickListener(v -> host.addView(hadithBookPage(a, collection, b)));
+                }
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        });
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /** أحاديث كتاب واحد، وفوقهم لوحة شرح الباب. */
+    static View hadithBookPage(final Activity a, final JSONObject collection, final JSONObject book) {
+        final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, book.optString("name")));
+
+        final String colId = collection.optString("id");
+        final int n = book.optInt("n");
+        final String sharh = HadithRepo.sharh(a, colId, n);
+        final String source = HadithRepo.sharhSource(a, colId, n);
+
+        LinearLayout panel = Ui.card(a, true);
+        if (sharh.isEmpty()) {
+            panel.addView(Ui.text(a, "الشرح غير متاح", 14, Ui.GOLD_DEEP, Ui.display(a)));
+            panel.addView(Ui.text(a, "مفيش شرح لهذا الباب في المصدر المتاح", 11, Ui.MUTED, Ui.body(a)));
+        } else {
+            panel.addView(Ui.text(a, "شرح الباب", 13, Ui.GOLD, Ui.display(a)));
+            panel.addView(Ui.text(a, source, 11, Ui.MUTED, Ui.body(a)));
+            TextView open = Ui.text(a, "اقرأ الشرح كامل", 13, Ui.GOLD_DEEP, Ui.body(a));
+            open.setPadding(0, Ui.dp(a, 8), 0, 0);
+            open.setOnClickListener(v -> host.addView(sharhPage(a, book.optString("name"), sharh, source)));
+            panel.addView(open);
+        }
+
+        final java.util.List<HadithRepo.Item> items = HadithRepo.ofBook(a, colId, n);
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.addHeaderView(panel, null, false);
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return items.size(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                HadithRepo.Item it = items.get(i);
+                LinearLayout card = Ui.card(a, false);
+                card.addView(Ui.text(a, "حديث " + digits(it.number), 12, Ui.GOLD, Ui.body(a)));
+                TextView t = Ui.text(a, it.text, 16, Ui.TEXT, Ui.body(a));
+                t.setLineSpacing(Ui.dp(a, 6), 1f);
+                t.setPadding(0, Ui.dp(a, 6), 0, 0);
+                card.addView(t);
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        });
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /** نص الشرح كامل، بمصدره. */
+    static View sharhPage(final Activity a, String title, String sharh, String source) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, "شرح " + title));
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 24));
+        body.addView(Ui.text(a, source, 11, Ui.MUTED, Ui.body(a)));
+        for (String para : sharh.split("\n\n")) {
+            String p = para.trim();
+            if (p.isEmpty()) continue;
+            TextView t = Ui.text(a, p, 16, Ui.TEXT, Ui.body(a));
+            t.setLineSpacing(Ui.dp(a, 7), 1f);
+            body.addView(t, Ui.cardLp(a, 8));
+        }
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    /** نتيجة البحث في نص الحديث. */
+    static View hadithSearchPage(final Activity a, final String query) {
+        final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, "نتيجة البحث"));
+
+        final java.util.List<HadithRepo.Item> hits = HadithRepo.search(a, "", query, 200);
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return hits.size() + 1; }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                if (i == 0) {
+                    LinearLayout head = new LinearLayout(a);
+                    head.setOrientation(LinearLayout.VERTICAL);
+                    head.setPadding(Ui.dp(a, 4), Ui.dp(a, 8), Ui.dp(a, 4), Ui.dp(a, 8));
+                    head.addView(Ui.text(a, "«" + query + "»", 13, Ui.GOLD, Ui.display(a)));
+                    head.addView(Ui.text(a, hits.isEmpty() ? "مفيش نتيجة"
+                            : DuaScreen.arabic(hits.size()) + " نتيجة", 12, Ui.MUTED, Ui.body(a)));
+                    return head;
+                }
+                final HadithRepo.Item it = hits.get(i - 1);
+                final JSONObject col = hadithCollection(a, it.collection);
+                final JSONObject bk = hadithBook(col, it.book);
+                LinearLayout card = Ui.card(a, false);
+                card.addView(Ui.text(a, (col == null ? "" : col.optString("name")) + " — "
+                        + (bk == null ? "" : bk.optString("name")), 12, Ui.GOLD, Ui.body(a)));
+                TextView t = Ui.text(a, it.text, 15, Ui.TEXT, Ui.body(a));
+                t.setLineSpacing(Ui.dp(a, 5), 1f);
+                t.setPadding(0, Ui.dp(a, 4), 0, 0);
+                card.addView(t);
+                card.addView(Ui.text(a, "حديث " + digits(it.number), 11, Ui.MUTED, Ui.body(a)));
+                card.setOnClickListener(v -> {
+                    if (col != null && bk != null) host.addView(hadithBookPage(a, col, bk));
+                });
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        });
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
     }
 
 }

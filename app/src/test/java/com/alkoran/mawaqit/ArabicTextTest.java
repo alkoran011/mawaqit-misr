@@ -121,30 +121,27 @@ public class ArabicTextTest {
     }
 
     @Test
-    public void hadithsCarryBookNumberAndGrade() throws Exception {
+    public void hadithsAreSevenCollectionsWithNamedBooks() throws Exception {
         Activity a = activity();
-        JSONArray hadiths = ContentUi.array(ContentUi.hadiths(a), "hadiths");
-        assertTrue("عدد الأحاديث " + hadiths.length(), hadiths.length() >= 200);
-
-        Set<String> keys = new HashSet<>();
-        for (int i = 0; i < hadiths.length(); i++) {
-            JSONObject h = hadiths.optJSONObject(i);
-            assertTrue(h != null);
-            assertTrue("حديث من غير كتاب", h.optString("collection").length() > 0);
-            assertTrue("حديث من غير رقم", h.optString("number").length() > 0);
-            assertTrue("حديث من غير درجة", h.optString("grade").length() > 0);
-            assertTrue("حديث من غير نص", h.optString("text").trim().length() > 30);
-            assertTrue("حديث مكرر " + h.optString("collection") + " " + h.optString("number"),
-                    keys.add(h.optString("collection") + "#" + h.optString("number")));
+        JSONArray cols = ContentUi.array(ContentUi.hadiths(a), "collections");
+        assertEquals("عدد الأصول", 7, cols.length());
+        int total = 0, books = 0;
+        for (int i = 0; i < cols.length(); i++) {
+            JSONObject c = cols.optJSONObject(i);
+            assertTrue(c != null);
+            assertTrue("أصل من غير اسم", c.optString("name").trim().length() > 0);
+            JSONArray bs = ContentUi.array(c, "books");
+            assertTrue("كتب " + c.optString("id"), bs.length() > 30);
+            books += bs.length();
+            for (int k = 0; k < bs.length(); k++) {
+                JSONObject b = bs.optJSONObject(k);
+                assertTrue("باب من غير اسم في " + c.optString("id"),
+                        b.optString("name").trim().length() > 0);
+                assertTrue("باب من غير أحاديث", b.optInt("count", 0) > 0);
+                total += b.optInt("count", 0);
+            }
         }
-
-        LinearLayout list = new LinearLayout(a);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundColor(Ui.BG);
-        list.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
-        android.widget.BaseAdapter adapter = ContentScreens.hadithAdapter(a);
-        for (int i = 0; i < 3; i++) list.addView(adapter.getView(i, null, null));
-        shot(layout(list), "hadith-list.png");
-        check("الأحاديث", list);
+        assertTrue("إجمالي الأحاديث " + total, total >= 30000);
+        assertTrue("إجمالي الكتب " + books, books >= 380);
     }
 }

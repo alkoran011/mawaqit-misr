@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[13];
+    private final View[] pages = new View[14];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
         pages[10] = FeedbackScreen.create(this);
         pages[11] = ContentScreens.mutoonPage(this);
         pages[12] = ContentScreens.fiqhPage(this);
+        pages[13] = ContentScreens.hadithsPage(this);
         for (View p : pages) content.addView(p);
 
         Ui.tintInteractive(root);
@@ -182,13 +183,14 @@ public class MainActivity extends Activity {
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
 
-        String[] labels = {"المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأذكار",
-                "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك"};
+        String[] labels = {"المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "الأذكار",
+                "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك", "من نحن"};
         int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
-                R.drawable.ic_tab_mutoon, R.drawable.ic_tab_fiqh, R.drawable.ic_tab_adhkar,
+                R.drawable.ic_tab_mutoon, R.drawable.ic_tab_fiqh, R.drawable.ic_tab_hadith,
+                R.drawable.ic_tab_adhkar,
                 R.drawable.ic_tab_duas, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_zakat,
-                R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback};
-        int[] targets = {1, 2, 4, 11, 12, 3, 9, 5, 7, 6, 10};
+                R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback, R.drawable.ic_tab_about};
+        int[] targets = {1, 2, 4, 11, 12, 13, 3, 9, 5, 7, 6, 10, 8};
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {
