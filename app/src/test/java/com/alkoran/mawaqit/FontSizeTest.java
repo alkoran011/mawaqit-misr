@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
+import android.widget.HeaderViewListAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -46,7 +47,8 @@ public class FontSizeTest {
         View page = ContentScreens.hadithBookPage(a, col, book);
         ListView list = find(page, ListView.class);
         assertNotNull("قايمة الأحاديث مش موجودة", list);
-        BaseAdapter adapter = (BaseAdapter) list.getAdapter();
+        HeaderViewListAdapter header = (HeaderViewListAdapter) list.getAdapter();
+        BaseAdapter adapter = (BaseAdapter) header.getWrappedAdapter();
         float before = biggestText(adapter.getView(0, null, list));
 
         TextView big = findText(page, "كبير");
