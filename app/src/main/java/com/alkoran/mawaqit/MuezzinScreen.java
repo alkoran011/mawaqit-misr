@@ -96,10 +96,12 @@ public final class MuezzinScreen {
         card.addView(top);
 
         TextView sub = Ui.text(a, details, 11, Ui.MUTED, Ui.body(a));
+        sub.setGravity(Gravity.RIGHT);   // كل سطور الكارت على نفس الحافة اليمين زي باقي الشاشة
         sub.setPadding(0, Ui.dp(a, 4), 0, author.isEmpty() ? Ui.dp(a, 8) : Ui.dp(a, 2));
         card.addView(sub);
         if (!author.isEmpty()) {
             TextView who = Ui.text(a, author, 11, Ui.MUTED, Ui.body(a));
+            who.setGravity(Gravity.RIGHT);
             who.setPadding(0, 0, 0, Ui.dp(a, 8));
             card.addView(who);
         }
