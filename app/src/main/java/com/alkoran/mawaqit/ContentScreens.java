@@ -655,4 +655,115 @@ public final class ContentScreens {
         return page;
     }
 
+
+    // --------------------------------------------------------------------- fiqh
+
+    /** الفقه: الكتب، وكل كتاب بأبوابه، وكل باب بنصه. */
+    public static View fiqhPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        Ui.rtl(host);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(pageHeader(a, "الفقه"));
+
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        final JSONArray books = ContentUi.array(ContentUi.fiqh(a), "books");
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return books.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                final JSONObject b = books.optJSONObject(i);
+                LinearLayout card = Ui.card(a, false);
+                card.addView(Ui.text(a, b == null ? "" : b.optString("title"), 17, Ui.TEXT, Ui.display(a)));
+                if (b != null) {
+                    card.addView(Ui.text(a, b.optString("author"), 12, Ui.MUTED, Ui.body(a)));
+                    card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(b, "chapters").length()) + " باب",
+                            12, Ui.GOLD, Ui.body(a)));
+                }
+                card.setOnClickListener(v -> {
+                    if (b != null) host.addView(bookPage(a, b));
+                });
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        });
+        page.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        host.addView(page);
+        return host;
+    }
+
+    /** أبواب كتاب فقهي: عنوان كل باب وعدد مسائله. */
+    static View bookPage(final Activity a, final JSONObject book) {
+        final LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, book.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 20));
+        body.addView(Ui.text(a, book.optString("author") + " • " + book.optString("source"),
+                11, Ui.MUTED, Ui.body(a)));
+
+        JSONArray chapters = ContentUi.array(book, "chapters");
+        for (int i = 0; i < chapters.length(); i++) {
+            final JSONObject ch = chapters.optJSONObject(i);
+            if (ch == null) continue;
+            LinearLayout card = Ui.card(a, false);
+            card.addView(Ui.text(a, ch.optString("title"), 16, Ui.TEXT, Ui.display(a)));
+            card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(ch, "items").length()) + " مسألة",
+                    12, Ui.GOLD, Ui.body(a)));
+            card.setOnClickListener(v -> {
+                ViewGroup host = (ViewGroup) page.getParent();
+                if (host != null) host.addView(chapterPage(a, ch));
+            });
+            body.addView(card, Ui.cardLp(a, 8));
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    /** نص الباب: مسألة مسألة، كل واحدة بعنوانها ونصها زي ما جاء في المصدر. */
+    static View chapterPage(final Activity a, final JSONObject chapter) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, chapter.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 24));
+
+        JSONArray items = ContentUi.array(chapter, "items");
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            if (it == null) continue;
+            LinearLayout card = Ui.card(a, false);
+            String head = it.optString("title");
+            if (!head.isEmpty()) {
+                card.addView(Ui.text(a, head, 13, Ui.GOLD, Ui.display(a)));
+            }
+            TextView t = Ui.text(a, it.optString("text"), 16, Ui.TEXT, Ui.body(a));
+            t.setLineSpacing(Ui.dp(a, 7), 1f);
+            t.setPadding(0, head.isEmpty() ? 0 : Ui.dp(a, 6), 0, 0);
+            card.addView(t);
+            body.addView(card, Ui.cardLp(a, 8));
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
 }

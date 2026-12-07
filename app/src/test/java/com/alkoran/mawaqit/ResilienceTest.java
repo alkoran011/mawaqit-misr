@@ -46,9 +46,9 @@ public class ResilienceTest {
 
     /** ترتيب خلايا الرئيسية ورقم الشاشة اللي المفروض تفتح. */
     private static final String[] CELLS = {
-            "المواقيت", "القبلة", "القرآن", "المتون", "الأذكار",
+            "المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأذكار",
             "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك"};
-    private static final int[] TARGETS = {1, 2, 4, 11, 3, 9, 5, 7, 6, 10};
+    private static final int[] TARGETS = {1, 2, 4, 11, 12, 3, 9, 5, 7, 6, 10};
 
     private Activity activity() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();

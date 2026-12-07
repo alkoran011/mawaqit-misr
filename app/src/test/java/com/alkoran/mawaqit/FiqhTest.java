@@ -1,0 +1,152 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * الفقه: أربع كتب، كل باب ليه مسائله بنصها من المصدر، ومفيش باب فاضي ولا رقم إنجليزي.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class FiqhTest {
+
+    private static final int W = 1080;
+    private static final int H = 2160;
+
+    private Activity activity() {
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    private View layout(View v) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        return v;
+    }
+
+    private void shot(View v, String name) throws Exception {
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, name).length() > 5000);
+    }
+
+    private void collect(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    private static boolean hasLatinDigit(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '0' && c <= '9') return true;
+        }
+        return false;
+    }
+
+    @Test
+    public void everyBookHasItsChaptersAndItsSource() {
+        Activity a = activity();
+        JSONArray books = ContentUi.array(ContentUi.fiqh(a), "books");
+        assertEquals("عدد كتب الفقه", 4, books.length());
+
+        Set<String> ids = new HashSet<>();
+        int chapters = 0, items = 0;
+        for (int i = 0; i < books.length(); i++) {
+            JSONObject b = books.optJSONObject(i);
+            assertNotNull(b);
+            assertTrue("كتاب من غير معرّف", ids.add(b.optString("id")));
+            assertTrue("كتاب من غير عنوان", b.optString("title").length() > 3);
+            assertTrue("كتاب من غير مؤلف", b.optString("author").length() > 3);
+            assertTrue("كتاب من غير مصدر", b.optString("source").length() > 3);
+            assertTrue("كتاب من غير رابط", b.optString("source_url").startsWith("https://"));
+
+            JSONArray chs = ContentUi.array(b, "chapters");
+            assertTrue(b.optString("id") + " من غير أبواب", chs.length() > 5);
+            for (int c = 0; c < chs.length(); c++) {
+                JSONObject ch = chs.optJSONObject(c);
+                assertNotNull(ch);
+                assertTrue("باب من غير عنوان", ch.optString("title").trim().length() > 0);
+                JSONArray its = ContentUi.array(ch, "items");
+                assertTrue("باب فاضي: " + ch.optString("title"), its.length() > 0);
+                for (int k = 0; k < its.length(); k++) {
+                    JSONObject it = its.optJSONObject(k);
+                    assertNotNull(it);
+                    String text = it.optString("text").trim();
+                    assertTrue("مسألة فاضية في " + ch.optString("title"), text.length() > 30);
+                    assertTrue("رقم إنجليزي في نص الفقه", !hasLatinDigit(text));
+                    items++;
+                }
+                chapters++;
+            }
+        }
+        assertTrue("عدد الأبواب " + chapters, chapters >= 100);
+        assertTrue("عدد المسائل " + items, items >= 300);
+    }
+
+    @Test
+    public void theFiqhScreensRender() throws Exception {
+        Activity a = activity();
+        shot(layout(ContentScreens.fiqhPage(a)), "fiqh-books.png");
+
+        JSONArray books = ContentUi.array(ContentUi.fiqh(a), "books");
+        JSONObject taharah = null;
+        for (int i = 0; i < books.length(); i++) {
+            JSONObject b = books.optJSONObject(i);
+            if (b != null && "taharah".equals(b.optString("id"))) taharah = b;
+        }
+        assertNotNull("كتاب الطهارة مش موجود", taharah);
+        View book = layout(ContentScreens.bookPage(a, taharah));
+        shot(book, "fiqh-chapters.png");
+
+        JSONArray chs = ContentUi.array(taharah, "chapters");
+        JSONObject wudu = null;
+        for (int i = 0; i < chs.length(); i++) {
+            JSONObject ch = chs.optJSONObject(i);
+            if (ch != null && ch.optString("title").contains("الوضوء")) wudu = ch;
+        }
+        assertNotNull("باب الوضوء مش موجود", wudu);
+        View chapter = layout(ContentScreens.chapterPage(a, wudu));
+        List<TextView> texts = new ArrayList<>();
+        collect(chapter, texts);
+        assertTrue("نص الباب مش ظاهر", texts.size() > 3);
+        shot(chapter, "fiqh-chapter.png");
+
+        // شاشة فاضية مش بتقع
+        assertNotNull(ContentScreens.bookPage(a, new JSONObject()));
+        assertNotNull(ContentScreens.chapterPage(a, new JSONObject()));
+    }
+}

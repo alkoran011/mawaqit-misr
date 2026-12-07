@@ -19,6 +19,7 @@ public final class ContentUi {
     private static JSONObject hadiths;
     private static JSONObject stories;
     private static JSONObject mutoon;
+    private static JSONObject fiqh;
     private static JSONObject index;
 
     private ContentUi() {}
@@ -76,6 +77,12 @@ public final class ContentUi {
     public static synchronized JSONObject mutoon(Context c) {
         if (mutoon == null) mutoon = parse(read(c, "content/mutoon.json"));
         return mutoon;
+    }
+
+    /** الفقه بالمذاهب: نصوص من «بداية المجتهد» لمذاهب الفقهاء، من مصدرها. */
+    public static synchronized JSONObject fiqh(Context c) {
+        if (fiqh == null) fiqh = parse(read(c, "content/fiqh.json"));
+        return fiqh;
     }
 
     public static synchronized JSONObject surahIndex(Context c) {
