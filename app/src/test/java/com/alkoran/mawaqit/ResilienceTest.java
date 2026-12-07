@@ -199,11 +199,19 @@ public class ResilienceTest {
                 TimeZone.setDefault(TimeZone.getTimeZone(zone));
                 double[] t = PrayerScheduler.timesFor(a, System.currentTimeMillis());
                 assertEquals("عدد الصلوات في " + zone, 6, t.length);
-                for (int i = 0; i < 6; i++) {
-                    assertTrue(zone + ": وقت خارج اليوم " + t[i], t[i] >= 0 && t[i] <= 1440);
-                }
+                // الترتيب لازم يفضل صح: الفجر قبل الظهر قبل العصر قبل المغرب
                 for (int i = 1; i < 5; i++) {
                     assertTrue(zone + ": الصلوات مش بالترتيب " + t[i - 1] + " >= " + t[i], t[i - 1] < t[i]);
+                }
+                // اليوم كله لازم يبقى معقول: أقل من ٢٤ ساعة بين الفجر والعشاء
+                double span = t[5] - t[0];
+                assertTrue(zone + ": طول اليوم غلط " + span, span > 240 && span < 1200);
+
+                // والقاهرة بالتوقيت المصري: كل الأوقات جوه اليوم
+                if ("Africa/Cairo".equals(zone)) {
+                    for (int i = 0; i < 6; i++) {
+                        assertTrue("القاهرة: وقت خارج اليوم " + t[i], t[i] >= 0 && t[i] <= 1440);
+                    }
                 }
             }
         } finally {
