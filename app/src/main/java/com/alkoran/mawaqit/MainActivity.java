@@ -172,6 +172,22 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** أعمق حاوية بتستقبل شاشات متفرعة، سواء فيها شاشة واحدة أو أكتر. */
+    private static FrameLayout taggedHost(View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                FrameLayout f = taggedHost(g.getChildAt(i));
+                if (f != null) return f;
+            }
+        }
+        if (v instanceof FrameLayout && ContentScreens.NAV_TAG.equals(v.getTag())) {
+            return (FrameLayout) v;
+        }
+        return null;
+    }
+
     /** أعمق حاوية بتستقبل شاشات متفرعة وجواها أكتر من شاشة. */
     private static FrameLayout navHost(View v) {
         if (v == null || v.getVisibility() != View.VISIBLE) return null;
@@ -200,7 +216,7 @@ public class MainActivity extends Activity {
 
     /** للاختبارات: يحط شاشة متفرعة فوق القسم المفتوح بنفس طريقة الشاشات. */
     boolean pushForTests(View screen) {
-        FrameLayout host = navHost(pages[currentPage]);
+        FrameLayout host = taggedHost(pages[currentPage]);
         if (host == null) return false;
         host.addView(screen);
         return true;
