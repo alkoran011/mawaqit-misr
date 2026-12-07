@@ -49,7 +49,8 @@ public final class MushafScreen {
 
         LinearLayout root = new LinearLayout(a);
         root.setOrientation(LinearLayout.VERTICAL);
-        Ui.paintBackground(root);
+        // صفحة المصحف من غير أي نقش: الخلفية لون واحد بس عشان القراءة
+        root.setBackgroundColor(Ui.BG);
         Ui.rtl(root);
 
         // ---- top bar
