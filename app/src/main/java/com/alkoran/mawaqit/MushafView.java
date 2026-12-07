@@ -216,11 +216,11 @@ public class MushafView extends View {
             int n = line.words.size();
             float sum = 0;
             for (Mushaf.Word word : line.words) sum += textWidth(word.text);
+            // السطر بيتشد لآخر الهامش الشمال زي صفحة المصحف المطبوعة: الآيات متصلة في نفس
+            // السطر ومفيش فراغ في آخره. السطر القصير جدًا (كلمتين أو تلاتة) مايتشدّش
+            // لمسافة كبيرة، بيفضل على مسافته الطبيعية.
             float gap = n > 1 ? (avail - sum) / (n - 1) : 0;
-            // never stretch words apart to fill the width: the extra space belongs between the
-            // lines, not inside the sentence. A line that cannot fill at a natural gap stays
-            // right aligned.
-            if (gap < minGap || gap > textSize * 0.42f) gap = minGap;
+            if (n < 4 || gap < minGap || gap > textSize * 1.5f) gap = minGap;
 
             float x = w - padH;
             for (Mushaf.Word word : line.words) {
