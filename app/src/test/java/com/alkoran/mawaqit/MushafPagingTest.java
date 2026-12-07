@@ -67,9 +67,12 @@ public class MushafPagingTest {
         assertNotNull("المصحف مش ظاهر", v);
         assertEquals(2, v.pageNumber());
 
+        fit(v);
+        shot(a.getWindow().getDecorView(), "paging-before.png");
         swipe(v, H * 0.75f, H * 0.25f);          // سحب لفوق
         assertEquals("السحب لفوق ما راحش للصفحة اللي بعدها", 3, v.pageNumber());
-        shot(v, "paging-3.png");
+        fit(v);
+        shot(a.getWindow().getDecorView(), "paging-3.png");
 
         swipe(v, H * 0.25f, H * 0.75f);          // سحب لتحت
         assertEquals("السحب لتحت ما رجعش للصفحة اللي قبلها", 2, v.pageNumber());
@@ -84,7 +87,8 @@ public class MushafPagingTest {
 
         assertTrue(prev.performClick());
         assertEquals("زرار السابق ما نفعش", 2, v.pageNumber());
-        shot(v, "paging-2.png");
+        fit(v);
+        shot(a.getWindow().getDecorView(), "paging-2.png");
     }
 
     @Test
@@ -118,6 +122,13 @@ public class MushafPagingTest {
         TextView next = findText(b.visiblePageForTests(), "التالي");
         next.performClick();
         assertEquals("آخر صفحة ما ينفعش تروح بعدها", 604, last.pageNumber());
+    }
+
+    /** المصحف بيتقاس على مقاس الشاشة قبل التصوير، عشان الصورة تبان زي الجهاز. */
+    private void fit(View v) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
     }
 
     private void shot(View v, String name) throws Exception {
