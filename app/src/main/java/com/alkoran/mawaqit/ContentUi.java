@@ -21,6 +21,7 @@ public final class ContentUi {
     private static JSONObject mutoon;
     private static JSONObject fiqh;
     private static JSONObject index;
+    private static JSONObject salawat;
 
     private ContentUi() {}
 
@@ -55,6 +56,11 @@ public final class ContentUi {
     public static synchronized JSONObject adhkar(Context c) {
         if (adhkar == null) adhkar = parse(read(c, "content/adhkar.json"));
         return adhkar;
+    }
+
+    public static synchronized JSONObject salawat(Context c) {
+        if (salawat == null) salawat = parse(read(c, "content/salawat.json"));
+        return salawat;
     }
 
     public static synchronized JSONObject duas(Context c) {

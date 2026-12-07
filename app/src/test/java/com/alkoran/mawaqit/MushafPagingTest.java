@@ -148,13 +148,13 @@ public class MushafPagingTest {
     }
 
     /** تصوير شاشة المصحف كاملة (الشريط العلوي + الصفحة + الأزرار) بمقاس الجهاز. */
+    /** صورة الشاشة كاملة زي ما بتظهر على الجهاز: بنقيس ونرسم شجرة الواجهة كلها. */
     private void shotScreen(MainActivity a, String name) throws Exception {
-        View host = a.visiblePageForTests();
-        View screen = ((ViewGroup) host).getChildAt(0);
-        screen.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
-        screen.layout(0, 0, W, H);
-        shot(screen, name);
+        root.layout(0, 0, W, H);
+        shot(root, name);
     }
 
     private void shot(View v, String name) throws Exception {

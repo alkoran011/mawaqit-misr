@@ -18,8 +18,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * الصلاة على النبي: عدّاد مستقل محفوظ، وأذكار الصلاة على النبي بنصوصها ومراجعها
- * من «حصن المسلم» المضمّن. مفيش أي نص مكتوب من عندنا.
+ * الصلاة على النبي: عدّاد مستقل محفوظ، وصيغ الصلاة على النبي بنصوصها ومراجعها،
+ * وفضل الصلاة على النبي، كلها من البابين المخصصين في «حصن المسلم» المضمّن.
+ * مفيش أي نص مكتوب من عندنا.
  */
 public final class SalawatScreen {
 
@@ -28,19 +29,26 @@ public final class SalawatScreen {
 
     private SalawatScreen() {}
 
-    /** أذكار الصلاة على النبي من المصدر المضمّن. */
+    /** صيغ الصلاة على النبي من المصدر المضمّن. */
     static List<JSONObject> items(Activity a) {
+        return sectionItems(a, "dhikr");
+    }
+
+    /** فضل الصلاة على النبي من نفس المصدر. */
+    static List<JSONObject> virtues(Activity a) {
+        return sectionItems(a, "فضل");
+    }
+
+    private static List<JSONObject> sectionItems(Activity a, String kind) {
         List<JSONObject> out = new ArrayList<>();
-        JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
+        JSONArray sections = ContentUi.array(ContentUi.salawat(a), "sections");
         for (int i = 0; i < sections.length(); i++) {
-            JSONArray list = ContentUi.array(sections.optJSONObject(i), "items");
+            JSONObject sec = sections.optJSONObject(i);
+            if (sec == null || !kind.equals(sec.optString("kind"))) continue;
+            JSONArray list = ContentUi.array(sec, "items");
             for (int k = 0; k < list.length(); k++) {
                 JSONObject it = list.optJSONObject(k);
-                if (it == null) continue;
-                String t = it.optString("text");
-                if (t.contains("اللهم صل") || t.contains("صَلِّ عَلَى") || t.contains("صلوا عليه")) {
-                    out.add(it);
-                }
+                if (it != null && it.optString("text").trim().length() > 0) out.add(it);
             }
         }
         return out;
@@ -112,20 +120,15 @@ public final class SalawatScreen {
             body.addView(Ui.text(a, "مفيش أذكار متاحة", 14, Ui.MUTED, Ui.body(a)));
         }
         for (JSONObject it : items) {
-            LinearLayout card = new LinearLayout(a);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackground(Ui.rounded(a, Ui.CARD, 16, Ui.BORDER, 1));
-            card.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
-            TextView text = Ui.text(a, it.optString("text"), 15, Ui.TEXT, Ui.body(a));
-            text.setLineSpacing(Ui.dp(a, 5), 1f);
-            card.addView(text);
-            TextView ref = Ui.text(a, "حصن المسلم — " + it.optString("reference"), 10, Ui.MUTED, Ui.body(a));
-            ref.setPadding(0, Ui.dp(a, 6), 0, 0);
-            card.addView(ref);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.bottomMargin = Ui.dp(a, 8);
-            body.addView(card, clp);
+            body.addView(card(a, it));
+        }
+
+        List<JSONObject> virtues = virtues(a);
+        if (!virtues.isEmpty()) {
+            body.addView(header(a, "فضل الصلاة على النبي"), spaced(a, 18));
+            for (JSONObject it : virtues) {
+                body.addView(card(a, it));
+            }
         }
 
         paint.run();
@@ -133,6 +136,35 @@ public final class SalawatScreen {
         page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return page;
+    }
+
+    /** كارت الذكر: النص فوق، وتحته مرجعه من الكتاب. */
+    private static View card(Activity a, JSONObject it) {
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.rounded(a, Ui.CARD, 16, Ui.BORDER, 1));
+        card.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+        TextView text = Ui.text(a, it.optString("text"), 15, Ui.TEXT, Ui.body(a));
+        text.setLineSpacing(Ui.dp(a, 5), 1f);
+        card.addView(text);
+        TextView ref = Ui.text(a, "حصن المسلم — " + it.optString("reference"), 10, Ui.MUTED, Ui.body(a));
+        ref.setPadding(0, Ui.dp(a, 6), 0, 0);
+        card.addView(ref);
+        return card;
+    }
+
+    private static View header(Activity a, String title) {
+        TextView t = Ui.text(a, title, 15, Ui.GOLD, Ui.display(a));
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    private static LinearLayout.LayoutParams spaced(Activity a, int topDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(a, topDp);
+        lp.bottomMargin = Ui.dp(a, 8);
+        return lp;
     }
 
     /** اهتزاز خفيف مع كل صلاة، وبيسكت لو الجهاز مش بيدعم الاهتزاز. */

@@ -3,7 +3,10 @@ package com.alkoran.mawaqit;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,12 +19,16 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 
 /** خمسة مؤذنين بترخيص واضح، كل واحد بيتسمّع قبل الاختيار، والاختيار بيغيّر صوت المنبه. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class MuezzinsTest {
 
     private Context ctx() {
@@ -91,6 +98,37 @@ public class MuezzinsTest {
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) n += countText(g.getChildAt(i), text);
+        }
+        return n;
+    }
+
+    @Test
+    public void theListShowsEveryVoiceWithItsLicence() throws Exception {
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View list = MuezzinScreen.build(a);
+        int w = 1080, h = 2160;
+        list.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        list.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "muezzins.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue("قائمة المؤذنين فاضية", countRows(list) >= 5);
+    }
+
+    private static int countRows(View v) {
+        int n = 0;
+        if (v instanceof TextView) {
+            String t = ((TextView) v).getText().toString();
+            if (t.contains("استمع")) n++;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) n += countRows(g.getChildAt(i));
         }
         return n;
     }
