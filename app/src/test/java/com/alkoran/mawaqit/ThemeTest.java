@@ -241,6 +241,59 @@ public class ThemeTest {
         Ui.prefs(c).edit().clear().apply();
     }
 
+    // ------------------------------------------------- ألوان النظام والتفاعل
+
+    private int accentOf(MainActivity a) {
+        android.util.TypedValue tv = new android.util.TypedValue();
+        assertTrue("مفيش colorAccent في الثيم", a.getTheme().resolveAttribute(android.R.attr.colorAccent, tv, true));
+        return tv.data;
+    }
+
+    private void collectSwitchColours(View v, java.util.List<Integer> out) {
+        if (v instanceof android.widget.Switch) {
+            android.widget.Switch sw = (android.widget.Switch) v;
+            if (sw.getThumbTintList() != null) out.add(sw.getThumbTintList().getDefaultColor());
+            if (sw.getTrackTintList() != null) out.add(sw.getTrackTintList().getDefaultColor());
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectSwitchColours(g.getChildAt(i), out);
+        }
+    }
+
+    private MainActivity buildWith(boolean dark) {
+        choose(Ui.THEME_A, dark);
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    /** كل عنصر تفاعل بيلوّن بأكسنت A، ومفيش أي لون من ألوان النظام الافتراضية. */
+    @Test
+    public void interactionColoursAreAllFromA() {
+        final int[] forbidden = {0xFF00BFA5, 0xFF009688, 0xFF6200EE, 0xFF3F51B5, 0xFF2196F3,
+                0xFF00BCD4, 0xFF03A9F4, 0xFF1DE9B6};
+        for (boolean dark : new boolean[]{false, true}) {
+            MainActivity a = buildWith(dark);
+            String mode = dark ? "دارك" : "لايت";
+
+            assertEquals("أكسنت " + mode, Ui.GOLD, accentOf(a));
+
+            View root = a.findViewById(android.R.id.content);
+            java.util.List<Integer> colours = new java.util.ArrayList<>();
+            collectSwitchColours(root, colours);
+            assertTrue("مفيش سويتشات في الإعدادات", colours.size() >= 2);
+            int goldTrack = (Ui.GOLD & 0x00FFFFFF) | 0x8C000000;
+            int mutedTrack = (Ui.MUTED & 0x00FFFFFF) | 0x4D000000;
+            for (int c : colours) {
+                assertTrue(mode + ": سويتش بلون بره البالِت " + Integer.toHexString(c),
+                        c == Ui.GOLD || c == goldTrack || c == mutedTrack);
+                for (int bad : forbidden) {
+                    assertTrue(mode + ": رجع لون نظام " + Integer.toHexString(bad), c != bad);
+                }
+            }
+            assertEquals("لون الـripple " + mode, (Ui.GOLD & 0x00FFFFFF) | 0x33000000, Ui.rippleColor());
+        }
+    }
+
     @Test
     public void theCurrentLookStaysAvailable() throws Exception { pair(Ui.THEME_CURRENT, "current-home", false); }
 

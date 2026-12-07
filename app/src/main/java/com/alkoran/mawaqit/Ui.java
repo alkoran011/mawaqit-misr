@@ -4,8 +4,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
+import android.widget.Switch;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -125,6 +134,53 @@ public final class Ui {
         TEXT = Color.parseColor(text);
         MUTED = Color.parseColor(muted);
         GOLD = Color.parseColor(gold);
+    }
+
+    /** لون الـripple: الذهبي بشفافية، نفس اللون اللي في styles.xml. */
+    public static int rippleColor() {
+        return (GOLD & 0x00FFFFFF) | 0x33000000;
+    }
+
+    /** غلاف الـripple على أي خلفية، عشان الضغط يبان بلون الأكسنت مش لون النظام. */
+    public static Drawable ripple(Drawable content) {
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor()), content, null);
+    }
+
+    /**
+     * أي عنصر تفاعل جوه التطبيق بياخد أكسنت الاتجاه: السويتشات، الـcheckbox والراديو،
+     * شريط التقدم، وحقل الكتابة. بيتنادى على الشجرة كلها بعد بناء الشاشة.
+     */
+    public static void tintInteractive(View root) {
+        if (root == null) return;
+        if (root instanceof Switch) {
+            Switch sw = (Switch) root;
+            sw.setThumbTintList(ColorStateList.valueOf(GOLD));
+            sw.setTrackTintList(new ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{(GOLD & 0x00FFFFFF) | 0x8C000000, (MUTED & 0x00FFFFFF) | 0x4D000000}));
+        } else if (root instanceof CompoundButton) {
+            ((CompoundButton) root).setButtonTintList(ColorStateList.valueOf(GOLD));
+        }
+        if (root instanceof SeekBar) {
+            SeekBar sb = (SeekBar) root;
+            sb.setProgressTintList(ColorStateList.valueOf(GOLD));
+            sb.setThumbTintList(ColorStateList.valueOf(GOLD));
+        } else if (root instanceof ProgressBar) {
+            ((ProgressBar) root).setProgressTintList(ColorStateList.valueOf(GOLD));
+        }
+        if (root instanceof EditText) {
+            // الحقل ليه خلفيته الخاصة، فبنلوّن المؤشر بس ومش بنلمس الخلفية
+            EditText e = (EditText) root;
+            e.setTextColorHighlightColor((GOLD & 0x00FFFFFF) | 0x66000000);
+        }
+        if (root instanceof Button) {
+            Drawable bg = root.getBackground();
+            if (bg != null && !(bg instanceof RippleDrawable)) root.setBackground(ripple(bg));
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) tintInteractive(g.getChildAt(i));
+        }
     }
 
     /** خلفية الشاشة: لون أو تدرّج، وفوقه النقش لو الاتجاه فيه نقش. */

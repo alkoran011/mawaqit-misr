@@ -96,6 +96,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Ui.applySaved(this);
+        setTheme(Ui.dark ? R.style.AppTheme : R.style.AppTheme_Light);
         applySystemBars();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         lat = Double.longBitsToDouble(prefs.getLong("lat", Double.doubleToLongBits(30.0444)));
@@ -134,6 +135,7 @@ public class MainActivity extends Activity {
         pages[9] = DuaScreen.create(this);
         for (View p : pages) content.addView(p);
 
+        Ui.tintInteractive(root);
         showPage(0);
         return root;
     }
@@ -795,6 +797,7 @@ public class MainActivity extends Activity {
     /** يعيد بناء الشاشات بعد تغيير الشكل، ويفضل واقف في الإعدادات. */
     private void rebuild() {
         Ui.applySaved(this);
+        setTheme(Ui.dark ? R.style.AppTheme : R.style.AppTheme_Light);
         applySystemBars();
         setContentView(buildUi());
         refreshTimes();
