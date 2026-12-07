@@ -89,6 +89,7 @@ public final class ContentScreens {
 
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
         page.addView(pageHeader(a, "الأذكار"));
 
         final JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
@@ -106,7 +107,7 @@ public final class ContentScreens {
 
                 LinearLayout card = Ui.card(a, false);
                 card.addView(Ui.text(a, title, 17, Ui.TEXT, Ui.display(a)));
-                TextView c = Ui.text(a, count + " ذكر", 12, Ui.GOLD, Ui.body(a));
+                TextView c = Ui.text(a, DuaScreen.arabic(count) + " ذكر", 12, Ui.GOLD, Ui.body(a));
                 c.setPadding(0, Ui.dp(a, 4), 0, 0);
                 card.addView(c);
                 card.setOnClickListener(v -> openSection(host, i));
