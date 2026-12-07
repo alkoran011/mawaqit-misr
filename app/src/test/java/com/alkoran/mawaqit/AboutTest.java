@@ -111,7 +111,7 @@ public class AboutTest {
         android.content.Intent sent = org.robolectric.Shadows.shadowOf(a).getNextStartedActivity();
         assertNotNull("الزرار مفتحش حاجة", sent);
         assertEquals(android.content.Intent.ACTION_VIEW, sent.getAction());
-        assertEquals("https://www.facebook.com/tigerm546?mibextid=ZbWKwL",
+        assertEquals("https://www.facebook.com/share/1F1VZhpEzM/",
                 String.valueOf(sent.getData()));
 
         // الاتجاه: «رجوع» على اليمين والعنوان على شماله
