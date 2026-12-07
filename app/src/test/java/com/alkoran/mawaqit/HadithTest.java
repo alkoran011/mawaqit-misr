@@ -136,13 +136,13 @@ public class HadithTest {
         noLatinDigits(books);
         shot(books, "hadith-books.png");
 
-        JSONObject book1 = ContentScreens.hadithBook(a, bukhari, 1);
+        JSONObject book1 = ContentScreens.hadithBook(bukhari, 1);
         assertNotNull(book1);
         View withSharh = layout(ContentScreens.hadithBookPage(a, bukhari, book1));
         noLatinDigits(withSharh);
         shot(withSharh, "hadith-book-sharh.png");
 
-        JSONObject book40 = ContentScreens.hadithBook(a, bukhari, 40);
+        JSONObject book40 = ContentScreens.hadithBook(bukhari, 40);
         if (book40 != null) {
             View noSharh = layout(ContentScreens.hadithBookPage(a, bukhari, book40));
             shot(noSharh, "hadith-book-nosharh.png");
