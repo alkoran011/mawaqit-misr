@@ -150,7 +150,7 @@ public class QiblaView extends View implements SensorEventListener {
 
         // سهم رفيع من المركز لحد ناحية القبلة، وفي آخره مجسم الكعبة
         double qa = Math.toRadians(qibla - azimuth);
-        float reach = radius - 62f;
+        float reach = radius - 104f;
         float kx = (float) (cx + Math.sin(qa) * reach);
         float ky = (float) (cy - Math.cos(qa) * reach);
 
@@ -163,9 +163,9 @@ public class QiblaView extends View implements SensorEventListener {
 
         drawKaaba(canvas, kx, ky, Math.min(w, h) * 0.085f);
 
-        textPaint.setTextSize(30f);
+        textPaint.setTextSize(28f);
         canvas.drawText(aligned ? "أنت في اتجاه القبلة" : "حرّك الهاتف حتى تصطف السهم",
-                cx, cy + radius / 2.2f, textPaint);
+                cx, cy + radius * 0.74f, textPaint);
         textPaint.setTextSize(34f);
     }
 
@@ -216,8 +216,8 @@ public class QiblaView extends View implements SensorEventListener {
         face.close();
         canvas.drawPath(face, kaabaGold);
 
-        float doorW = s * 0.46f;
-        float doorH = h * 0.42f;
+        float doorW = s * 0.40f;
+        float doorH = h * 0.52f;
         float doorX = x + s - doorW - s * 0.16f;
         float doorY = y - h + h * 0.48f;
         face.reset();

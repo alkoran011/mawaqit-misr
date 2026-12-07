@@ -63,7 +63,8 @@ public class QiblaTest {
         shot(day, "qibla-day.png");
 
         RuntimeEnvironment.setQualifiers("+night");
-        QiblaView night = new QiblaView(a);
+        Activity nightActivity = Robolectric.buildActivity(MainActivity.class).setup().get();
+        QiblaView night = new QiblaView(nightActivity);
         night.setQibla(136.0);
         night.setBackgroundColor(Ui.BG);
         layout(night);
