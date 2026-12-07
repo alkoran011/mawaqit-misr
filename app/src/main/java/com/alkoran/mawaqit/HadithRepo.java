@@ -61,6 +61,14 @@ public final class HadithRepo {
         }
     }
 
+    /** حديث واحد برقمه داخل كتاب. */
+    public static Item byNumber(Context c, String collection, int book, String number) {
+        for (Item it : ofBook(c, collection, book)) {
+            if (it.number.equals(number)) return it;
+        }
+        return null;
+    }
+
     /** كل أحاديث كتاب واحد بترتيبها. */
     public static List<Item> ofBook(Context c, String collection, int book) {
         List<Item> out = new ArrayList<>();

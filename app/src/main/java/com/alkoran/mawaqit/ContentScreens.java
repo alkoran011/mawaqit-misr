@@ -783,6 +783,17 @@ public final class ContentScreens {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 10));
 
+        TextView favs = Ui.text(a, "المفضلة — الأحاديث المحفوظة", 12, Ui.GOLD_DEEP, Ui.body(a));
+        favs.setGravity(Gravity.CENTER);
+        favs.setPadding(Ui.dp(a, 10), Ui.dp(a, 7), Ui.dp(a, 10), Ui.dp(a, 7));
+        favs.setBackground(Ui.rounded(a, Ui.CARD, 18, Ui.BORDER, 1));
+        favs.setOnClickListener(v -> host.addView(favoritesPage(a)));
+        LinearLayout.LayoutParams favlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        favlp.topMargin = Ui.dp(a, 4);
+        favlp.bottomMargin = Ui.dp(a, 8);
+        body.addView(favs, favlp);
+
         TextView searchLabel = Ui.text(a, "ابحث في نص الحديث", 12, Ui.MUTED, Ui.body(a));
         searchLabel.setPadding(0, 0, Ui.dp(a, 2), Ui.dp(a, 6));
         body.addView(searchLabel);
@@ -887,6 +898,83 @@ public final class ContentScreens {
         return host;
     }
 
+    /** الأحاديث المحفوظة في المفضلة، كل واحد بنصه ومرجعه. */
+    static View favoritesPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
+        Ui.rtl(host);
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, "المفضلة"));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 16));
+
+        List<String> refs = Favs.all(a);
+        if (refs.isEmpty()) {
+            TextView empty = Ui.text(a, "مفيش أحاديث محفوظة لسه — اضغط «حفظ» على أي حديث.",
+                    13, Ui.MUTED, Ui.body(a));
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(0, Ui.dp(a, 16), 0, 0);
+            body.addView(empty);
+        }
+        for (String ref : refs) {
+            String[] p = ref.split("\\|");
+            if (p.length < 3) continue;
+            int book;
+            try {
+                book = Integer.parseInt(p[1]);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            HadithRepo.Item it = HadithRepo.byNumber(a, p[0], book, p[2]);
+            if (it == null) continue;
+            body.addView(favCard(a, it, ref, body, host));
+        }
+
+        ScrollView s = new ScrollView(a);
+        s.setFillViewport(true);
+        s.addView(body);
+        page.addView(s, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    private static View favCard(final Activity a, final HadithRepo.Item it, final String ref,
+                                final LinearLayout body, final FrameLayout host) {
+        LinearLayout card = Ui.card(a, false);
+        card.addView(Ui.text(a, it.text, TextSize.sp(a, 16), Ui.TEXT, Ui.body(a)));
+        LinearLayout row = Ui.row(a);
+        TextView share = Ui.text(a, "مشاركة", 11, Ui.GOLD, Ui.body(a));
+        share.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+        share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        share.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT, it.text + "\n\n— حديث " + digits(it.number)
+                    + "\n— من تطبيق مواقيتي");
+            a.startActivity(Intent.createChooser(intent, "مشاركة الحديث"));
+        });
+        row.addView(share);
+        TextView del = Ui.text(a, "إزالة من المفضلة", 11, Ui.MUTED, Ui.body(a));
+        del.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+        del.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        del.setOnClickListener(v -> {
+            Favs.remove(a, ref);
+            body.removeView(card);
+        });
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.leftMargin = Ui.dp(a, 6);
+        row.addView(del, dlp);
+        card.addView(row);
+        card.setLayoutParams(Ui.cardLp(a, 8));
+        return card;
+    }
+
     /** أحاديث كتاب واحد، وفوقهم لوحة شرح الباب. */
     static View hadithBookPage(final Activity a, final JSONObject collection, final JSONObject book) {
         final FrameLayout host = new FrameLayout(a);
@@ -933,8 +1021,22 @@ public final class ContentScreens {
                 t.setPadding(0, Ui.dp(a, 6), 0, 0);
                 card.addView(t);
 
-                // مشاركة الحديث كنص، بكتابه ورقمه واسم التطبيق
+                // مشاركة الحديث كنص، وحفظه في المفضلة
                 LinearLayout actions = Ui.row(a);
+                final String ref = Favs.ref(it.collection, it.book, it.number);
+                final TextView save = Ui.text(a, Favs.has(a, ref) ? "محفوظ ✓" : "حفظ", 11,
+                        Favs.has(a, ref) ? Ui.MUTED : Ui.GOLD_DEEP, Ui.body(a));
+                save.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+                save.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+                save.setOnClickListener(v -> {
+                    boolean now = Favs.toggle(a, ref);
+                    save.setText(now ? "محفوظ ✓" : "حفظ");
+                    save.setTextColor(now ? Ui.MUTED : Ui.GOLD_DEEP);
+                });
+                LinearLayout.LayoutParams savlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                savlp.leftMargin = Ui.dp(a, 6);
+                actions.addView(save, savlp);
                 TextView share = Ui.text(a, "مشاركة", 11, Ui.GOLD, Ui.body(a));
                 share.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
                 share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
