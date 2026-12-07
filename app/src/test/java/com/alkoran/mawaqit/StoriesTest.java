@@ -1,0 +1,133 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * قصص القرآن: آيات المصحف نفسها مجموعة بترتيب القصة، كل آية بنصها ومرجعها،
+ * من غير أي سرد مكتوب من عندنا.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class StoriesTest {
+
+    private static final int W = 1080;
+    private static final int H = 2160;
+
+    private Activity activity() {
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    private View layout(View v) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        return v;
+    }
+
+    private void shot(View v, String name) throws Exception {
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, name).length() > 5000);
+    }
+
+    private void collect(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    @Test
+    public void everyStoryIsBuiltFromQuranVersesOnly() {
+        Activity a = activity();
+        JSONArray stories = ContentUi.array(ContentUi.stories(a), "stories");
+        assertTrue("عدد القصص " + stories.length(), stories.length() >= 20);
+
+        Set<String> ids = new HashSet<>();
+        int verses = 0;
+        for (int i = 0; i < stories.length(); i++) {
+            JSONObject st = stories.optJSONObject(i);
+            assertNotNull(st);
+            assertTrue("قصة من غير معرّف", ids.add(st.optString("id")));
+            assertTrue("قصة من غير عنوان", st.optString("title").length() > 0);
+
+            JSONArray vs = ContentUi.array(st, "verses");
+            assertTrue(st.optString("id") + " من غير آيات", vs.length() > 0);
+            for (int j = 0; j < vs.length(); j++) {
+                JSONObject v = vs.optJSONObject(j);
+                assertNotNull(v);
+                assertTrue("آية من غير نص", v.optString("text").trim().length() > 0);
+                assertTrue("آية من غير رقم سورة", v.optInt("surah", 0) >= 1 && v.optInt("surah", 0) <= 114);
+                assertTrue("آية من غير رقم", v.optInt("ayah", 0) >= 1);
+                String ref = v.optString("ref");
+                assertTrue("مرجع غلط: " + ref, ref.startsWith("سورة ") && ref.contains("الآية"));
+                // الأرقام في المرجع عربية
+                for (int k = 0; k < ref.length(); k++) {
+                    assertTrue("رقم إنجليزي في مرجع الآية: " + ref, !(ref.charAt(k) >= '0' && ref.charAt(k) <= '9'));
+                }
+                verses++;
+            }
+        }
+        assertTrue("إجمالي الآيات " + verses, verses >= 350);
+    }
+
+    @Test
+    public void storiesListAndOneStoryRender() throws Exception {
+        Activity a = activity();
+        LinearLayout list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackgroundColor(Ui.BG);
+        list.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+        android.widget.BaseAdapter adapter = ContentScreens.storiesAdapter(a, new android.widget.FrameLayout(a));
+        for (int i = 0; i < 5; i++) list.addView(adapter.getView(i, null, null));
+        shot(layout(list), "stories-list.png");
+
+        JSONArray stories = ContentUi.array(ContentUi.stories(a), "stories");
+        JSONObject kahf = null;
+        for (int i = 0; i < stories.length(); i++) {
+            JSONObject st = stories.optJSONObject(i);
+            if (st != null && "kahf".equals(st.optString("id"))) kahf = st;
+        }
+        assertNotNull("قصة أصحاب الكهف مش موجودة", kahf);
+        View page = layout(ContentScreens.storyPage(a, kahf));
+        List<TextView> texts = new ArrayList<>();
+        collect(page, texts);
+        boolean found = false;
+        for (TextView t : texts) if ("أصحاب الكهف".contentEquals(t.getText())) found = true;
+        assertTrue("عنوان القصة مش ظاهر", found);
+        shot(page, "story-kahf.png");
+    }
+}

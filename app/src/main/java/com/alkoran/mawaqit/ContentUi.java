@@ -17,6 +17,7 @@ public final class ContentUi {
     private static JSONObject adhkar;
     private static JSONObject duas;
     private static JSONObject hadiths;
+    private static JSONObject stories;
     private static JSONObject index;
 
     private ContentUi() {}
@@ -62,6 +63,12 @@ public final class ContentUi {
     public static synchronized JSONObject hadiths(Context c) {
         if (hadiths == null) hadiths = parse(read(c, "content/hadiths.json"));
         return hadiths;
+    }
+
+    /** قصص القرآن: آيات من المصحف نفسه مجموعة بترتيب القصة، من غير أي سرد. */
+    public static synchronized JSONObject stories(Context c) {
+        if (stories == null) stories = parse(read(c, "content/stories.json"));
+        return stories;
     }
 
     public static synchronized JSONObject surahIndex(Context c) {

@@ -199,11 +199,17 @@ public final class ContentScreens {
 
         final TextView tabQuran = chipTab(a, "المصحف", true);
         final TextView tabHadith = chipTab(a, "الأحاديث", false);
+        final TextView tabStories = chipTab(a, "القصص", false);
         final TextView tabSources = chipTab(a, "المصادر", false);
         tabs.addView(tabQuran);
         tabs.addView(tabHadith);
+        tabs.addView(tabStories);
         tabs.addView(tabSources);
-        page.addView(tabs);
+        // التابات بتتزحلق أفقيًا لو الشاشة ضيقة، عشان مفيش تاب يتقطع
+        android.widget.HorizontalScrollView tabScroll = new android.widget.HorizontalScrollView(a);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.addView(tabs);
+        page.addView(tabScroll);
 
         final FrameLayout mushaf = new FrameLayout(a);
         mushaf.addView(MushafScreen.create(a, () -> {
@@ -229,22 +235,30 @@ public final class ContentScreens {
 
         tabQuran.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("القرآن");
-            setTab(a, tabQuran, tabHadith, tabSources, 0);
+            setTab(a, 0, tabQuran, tabHadith, tabStories, tabSources);
             mushaf.setVisibility(View.VISIBLE);
             list.setVisibility(View.GONE);
             sources.setVisibility(View.GONE);
         });
         tabHadith.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("الأحاديث");
-            setTab(a, tabQuran, tabHadith, tabSources, 1);
+            setTab(a, 1, tabQuran, tabHadith, tabStories, tabSources);
             mushaf.setVisibility(View.GONE);
             list.setVisibility(View.VISIBLE);
             sources.setVisibility(View.GONE);
             list.setAdapter(hadithAdapter(a));
         });
+        tabStories.setOnClickListener(v -> {
+            if (headerTitle[0] != null) headerTitle[0].setText("قصص القرآن");
+            setTab(a, 2, tabQuran, tabHadith, tabStories, tabSources);
+            mushaf.setVisibility(View.GONE);
+            list.setVisibility(View.VISIBLE);
+            sources.setVisibility(View.GONE);
+            list.setAdapter(storiesAdapter(a, host));
+        });
         tabSources.setOnClickListener(v -> {
             if (headerTitle[0] != null) headerTitle[0].setText("المصادر");
-            setTab(a, tabQuran, tabHadith, tabSources, 2);
+            setTab(a, 3, tabQuran, tabHadith, tabStories, tabSources);
             mushaf.setVisibility(View.GONE);
             list.setVisibility(View.GONE);
             sources.setVisibility(View.VISIBLE);
@@ -348,8 +362,7 @@ public final class ContentScreens {
         return t;
     }
 
-    private static void setTab(Activity a, TextView q, TextView h, TextView s, int active) {
-        TextView[] all = {q, h, s};
+    private static void setTab(Activity a, int active, TextView... all) {
         for (int i = 0; i < all.length; i++) {
             boolean on = i == active;
             all[i].setTextColor(on ? Ui.BG : Ui.TEXT);
@@ -395,6 +408,58 @@ public final class ContentScreens {
                 return row;
             }
         };
+    }
+
+    /** قائمة قصص القرآن: عنوان القصة وعدد آياتها. */
+    static BaseAdapter storiesAdapter(final Activity a, final FrameLayout host) {
+        final JSONArray stories = ContentUi.array(ContentUi.stories(a), "stories");
+        return new BaseAdapter() {
+            @Override public int getCount() { return stories.length(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convert, ViewGroup parent) {
+                final JSONObject st = stories.optJSONObject(i);
+                LinearLayout card = Ui.card(a, false);
+                card.addView(Ui.text(a, st == null ? "" : st.optString("title"), 17, Ui.TEXT, Ui.display(a)));
+                JSONArray vs = st == null ? new JSONArray() : ContentUi.array(st, "verses");
+                card.addView(Ui.text(a, DuaScreen.arabic(vs.length()) + " آية", 12, Ui.GOLD, Ui.body(a)));
+                card.setOnClickListener(v -> {
+                    if (st != null) host.addView(storyPage(a, st));
+                });
+                card.setLayoutParams(Ui.cardLp(a, 8));
+                return card;
+            }
+        };
+    }
+
+    /** صفحة القصة: آياتها بنصها ومرجعها، من غير أي كلام مكتوب من عندنا. */
+    static View storyPage(final Activity a, final JSONObject story) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, story.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 20));
+
+        JSONArray verses = ContentUi.array(story, "verses");
+        for (int i = 0; i < verses.length(); i++) {
+            JSONObject v = verses.optJSONObject(i);
+            if (v == null) continue;
+            LinearLayout card = Ui.card(a, false);
+            TextView t = Ui.text(a, v.optString("text"), 17, Ui.TEXT, Ui.body(a));
+            t.setLineSpacing(Ui.dp(a, 6), 1f);
+            card.addView(t);
+            TextView ref = Ui.text(a, v.optString("ref"), 11, Ui.MUTED, Ui.body(a));
+            ref.setPadding(0, Ui.dp(a, 6), 0, 0);
+            card.addView(ref);
+            body.addView(card, Ui.cardLp(a, 8));
+        }
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
     }
 
     static BaseAdapter hadithAdapter(final Activity a) {
