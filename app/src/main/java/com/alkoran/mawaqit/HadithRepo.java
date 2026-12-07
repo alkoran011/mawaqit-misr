@@ -80,10 +80,25 @@ public final class HadithRepo {
         return out;
     }
 
+    /** نص من غير تشكيل ولا همزات، عشان البحث يلاقي الكلمة مهما كان شكل رسمها. */
+    static String bare(String s) {
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x064B && c <= 0x0652) continue;   // التشكيل
+            if (c == 0x0670 || c == 0x0640) continue;   // ألف خنجرية وتطويل
+            if (c == 'أ' || c == 'إ' || c == 'آ') c = 'ا';
+            else if (c == 'ى') c = 'ي';
+            else if (c == 'ة') c = 'ه';
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
     /** بحث في نص الحديث. collection فاضي معناها السبعة كلهم. */
     public static List<Item> search(Context c, String collection, String query, int limit) {
         List<Item> out = new ArrayList<>();
-        String needle = query == null ? "" : query.trim();
+        String needle = bare(query == null ? "" : query.trim());
         if (needle.isEmpty()) return out;
         String[] cols = (collection == null || collection.isEmpty()) ? ALL : new String[]{collection};
         for (String col : cols) {
@@ -92,7 +107,7 @@ public final class HadithRepo {
             try {
                 String line;
                 while ((line = r.readLine()) != null) {
-                    if (!line.contains(needle)) continue;
+                    if (!bare(line).contains(needle)) continue;
                     Item it = parse(line, col);
                     if (it == null) continue;
                     out.add(it);

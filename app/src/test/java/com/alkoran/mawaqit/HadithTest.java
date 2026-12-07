@@ -90,6 +90,7 @@ public class HadithTest {
         assertEquals(1, first.get(0).book);
 
         List<HadithRepo.Item> hits = HadithRepo.search(a, "muslim", "الصلاة", 20);
+        System.out.println("DIAG hits=" + hits.size());
         assertTrue("بحث في مسلم", hits.size() > 0);
         assertEquals("muslim", hits.get(0).collection);
     }
@@ -116,6 +117,11 @@ public class HadithTest {
     @Test
     public void sharhIsThereWhenItExistsAndSaysSoWhenItDoesNot() throws Exception {
         Activity a = activity();
+        System.out.println("DIAG bukhari-1 sharh=" + HadithRepo.sharh(a, "bukhari", 1).length()
+                + " src=[" + HadithRepo.sharhSource(a, "bukhari", 1) + "]"
+                + " muslim47=" + HadithRepo.sharh(a, "muslim", 47).length()
+                + " src47=[" + HadithRepo.sharhSource(a, "muslim", 47) + "]"
+                + " b40=" + HadithRepo.sharh(a, "bukhari", 40).length());
         assertTrue("شرح بدء الوحي", HadithRepo.sharh(a, "bukhari", 1).length() > 500);
         assertTrue(HadithRepo.sharhSource(a, "bukhari", 1).contains("فتح الباري"));
         assertTrue("شرح كتاب العلم", HadithRepo.sharh(a, "muslim", 47).length() > 500);
