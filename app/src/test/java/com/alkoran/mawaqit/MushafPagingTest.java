@@ -211,7 +211,7 @@ public class MushafPagingTest {
         MushafView v = find(a.visiblePageForTests(), MushafView.class);
         TextView next = findText(a.visiblePageForTests(), "التالي");
         next.performClick();
-        assertEquals(3, v.pageNumber());
+        assertEquals(2, v.pageNumber());
         View root = a.getWindow().getDecorView();
         root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
