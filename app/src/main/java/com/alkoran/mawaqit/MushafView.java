@@ -103,7 +103,6 @@ public class MushafView extends View {
         if (Math.abs(next - zoom) < 0.01f) return;
         zoom = next;
         if (zoom == 1f) { panX = 0; panY = 0; }
-        layoutPage(getWidth(), getHeight());
         clampPan();
         invalidate();
     }
@@ -140,8 +139,8 @@ public class MushafView extends View {
     private void layoutPage(int viewW, int viewH) {
         placed.clear();
         if (page == null || viewW <= 0 || viewH <= 0) return;
-        int w = Math.round(viewW / zoom);
-        int h = Math.round(viewH / zoom);
+        int w = Math.round(viewW);
+        int h = Math.round(viewH);
         padH = Ui.dp(getContext(), 15);
         headerH = Ui.dp(getContext(), 26);
         bottomPad = Ui.dp(getContext(), 6);
@@ -247,20 +246,20 @@ public class MushafView extends View {
                 x -= p.width + gap;
             }
         }
-        laidW = Math.round(viewW / zoom);
-        laidH = Math.round(viewH / zoom);
+        laidW = Math.round(viewW);
+        laidH = Math.round(viewH);
         invalidate();
     }
 
     @Override protected void onDraw(Canvas canvas) {
         if (page == null) return;
-        int w = Math.round(getWidth() / zoom);
-        int h = Math.round(getHeight() / zoom);
+        int w = getWidth();
+        int h = getHeight();
         // لو المقاس الحقيقي اتغير بعد آخر تخطيط، الصفحة بتتخطّط تاني قبل الرسم
         if (w != laidW || h != laidH) {
             layoutPage(getWidth(), getHeight());
-            w = Math.round(getWidth() / zoom);
-            h = Math.round(getHeight() / zoom);
+            w = getWidth();
+            h = getHeight();
         }
         canvas.save();
         canvas.translate(0, dragY);

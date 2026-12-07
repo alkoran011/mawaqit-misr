@@ -107,6 +107,25 @@ public class MushafPagingTest {
     }
 
     @Test
+    public void theFontSizeButtonsChangeTheRealTextSize() throws Exception {
+        MainActivity a = open(2);
+        MushafView v = find(a.visiblePageForTests(), MushafView.class);
+        assertEquals(1f, v.zoom(), 0.01f);
+
+        TextView big = findText(a.visiblePageForTests(), "كبير جدًا");
+        assertNotNull("زرار حجم الخط مش موجود", big);
+        big.performClick();
+        assertEquals("حجم الخط ما اتغيرش", 1.55f, v.zoom(), 0.02f);
+        assertEquals("الحجم ما اتحفظش", 1.55f,
+                PrayerScheduler.prefs(a).getFloat("mushaf_zoom", 0f), 0.02f);
+        shotScreen(a, "mushaf-size-big.png");
+
+        TextView small = findText(a.visiblePageForTests(), "صغير");
+        small.performClick();
+        assertEquals(1f, v.zoom(), 0.02f);
+    }
+
+    @Test
     public void theFirstAndLastPagesStayCalm() {
         MainActivity a = open(1);
         MushafView v = find(a.visiblePageForTests(), MushafView.class);

@@ -72,8 +72,47 @@ public final class MushafScreen {
         top.addView(pageChip);
         root.addView(top);
 
+        // ---- حجم الخط: أربع درجات صريحة، والاختيار بيتحفظ
+        final float[] sizes = {1f, 1.16f, 1.34f, 1.55f};
+        final String[] sizeLabels = {"صغير", "متوسط", "كبير", "كبير جدًا"};
+        LinearLayout sizeRow = new LinearLayout(a);
+        sizeRow.setOrientation(LinearLayout.HORIZONTAL);
+        sizeRow.setGravity(Gravity.CENTER);
+        sizeRow.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 10), Ui.dp(a, 4));
+        final TextView[] sizeChips = new TextView[sizes.length];
+
         // ---- page
         final MushafView view = new MushafView(a);
+        view.setZoom(PrayerScheduler.prefs(a).getFloat("mushaf_zoom", 1f));
+
+        final Runnable[] markSize = new Runnable[1];
+        markSize[0] = () -> {
+            for (int i = 0; i < sizeChips.length; i++) {
+                boolean on = Math.abs(view.zoom() - sizes[i]) < 0.02f;
+                sizeChips[i].setTextColor(on ? Ui.BG : Ui.TEXT);
+                sizeChips[i].setBackground(Ui.rounded(a, on ? Ui.GOLD : Ui.CARD, 30,
+                        on ? Ui.GOLD_DEEP : Ui.BORDER, 1));
+            }
+        };
+        for (int i = 0; i < sizes.length; i++) {
+            final float target = sizes[i];
+            TextView b = chip(a, sizeLabels[i], false);
+            b.setTextSize(11);
+            b.setPadding(Ui.dp(a, 6), Ui.dp(a, 5), Ui.dp(a, 6), Ui.dp(a, 5));
+            b.setOnClickListener(v -> {
+                view.setZoom(target);
+                PrayerScheduler.prefs(a).edit().putFloat("mushaf_zoom", target).apply();
+                markSize[0].run();
+            });
+            sizeChips[i] = b;
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            slp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
+            sizeRow.addView(b, slp);
+        }
+        root.addView(sizeRow);
+        markSize[0].run();
+
         root.addView(view, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -145,14 +184,14 @@ public final class MushafScreen {
         prev.setOnClickListener(v -> go[0].accept(current[0] - 1));
         index.setOnClickListener(v -> showIndex(a, current, paint[0]));
         zoomBtn.setOnClickListener(v -> {
-            float[] steps = {1f, 1.4f, 1.8f, 2.4f};
             float z = view.zoom();
-            float nextZ = steps[0];
-            for (int i = 0; i < steps.length; i++) {
-                if (steps[i] > z + 0.01f) { nextZ = steps[i]; break; }
+            float nextZ = sizes[0];
+            for (int i = 0; i < sizes.length; i++) {
+                if (sizes[i] > z + 0.01f) { nextZ = sizes[i]; break; }
             }
             view.setZoom(nextZ);
-            zoomBtn.setText(nextZ == 1f ? "تكبير" : "تكبير ×" + (int) Math.round(nextZ * 10) / 10.0);
+            PrayerScheduler.prefs(a).edit().putFloat("mushaf_zoom", nextZ).apply();
+            markSize[0].run();
         });
         markChip.setOnClickListener(v -> {
             int p = QuranReader.markPage(a);
