@@ -48,6 +48,8 @@ public class MushafView extends View {
     private final RectF box = new RectF();
     private float padH, headerH, lineH, textSize, titleSize, bismSize, bottomPad;
     private float downX, downY;
+    private float dragY;
+    private boolean dragging;
     private float zoom = 1f, panX = 0f, panY = 0f;
     private final Paint paper = new Paint();
     private int pageColor = Color.WHITE, inkColor = Color.BLACK;
@@ -109,8 +111,15 @@ public class MushafView extends View {
 
     public void setPage(Mushaf.Page p) {
         this.page = p;
+        // الحجم مش بيتغير بين الصفحتين، فـ onSizeChanged مش هيتنادى تاني، والتخطيط لازم يتعمل هنا
+        layoutPage(getWidth(), getHeight());
         requestLayout();
         invalidate();
+    }
+
+    /** رقم الصفحة المعروضة دلوقتي (للاختبارات ولشريط الحالة). */
+    public int pageNumber() {
+        return page == null ? 0 : page.number;
     }
 
     public void setBookmark(String ayah) {
@@ -245,6 +254,7 @@ public class MushafView extends View {
         int w = Math.round(getWidth() / zoom);
         int h = Math.round(getHeight() / zoom);
         canvas.save();
+        canvas.translate(0, dragY);
         canvas.translate(panX, panY);
         canvas.scale(zoom, zoom);
         applyColors();
@@ -364,27 +374,74 @@ public class MushafView extends View {
                     return super.onTouchEvent(e);
             }
         }
+        float slop = Ui.dp(getContext(), 24);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
                 downY = e.getY();
+                dragY = 0f;
+                dragging = false;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                float mdy = e.getY() - downY;
+                float mdx = e.getX() - downX;
+                if (!dragging && Math.abs(mdy) > slop && Math.abs(mdy) > Math.abs(mdx)) {
+                    dragging = true;
+                }
+                if (dragging) {
+                    // الصفحة بتمشي مع الإصبع، ومقاومة خفيفة في الطرفين عشان تبقى ناعمة
+                    dragY = mdy * 0.9f;
+                    invalidate();
+                }
                 return true;
             case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
                 float dx = e.getX() - downX;
                 float dy = e.getY() - downY;
-                float slop = Ui.dp(getContext(), 44);
-                if (Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
-                    if (listener != null) listener.onSwipe(dx > 0);
+                if (dragging) {
+                    dragging = false;
+                    boolean next = dy < 0;   // سحب لفوق = الصفحة اللي بعدها
+                    if (Math.abs(dy) > Ui.dp(getContext(), 40) && listener != null) {
+                        listener.onSwipe(next);
+                    }
+                    settleDrag();
                     return true;
                 }
-                if (Math.abs(dx) < slop && Math.abs(dy) < slop) {
+                if (Math.abs(dx) > Ui.dp(getContext(), 44) && Math.abs(dx) > Math.abs(dy)) {
+                    if (listener != null) listener.onSwipe(dx > 0);
+                    settleDrag();
+                    return true;
+                }
+                if (Math.abs(dx) < Ui.dp(getContext(), 44) && Math.abs(dy) < Ui.dp(getContext(), 44)) {
                     Placed hit = hitTest(e.getX(), e.getY());
                     if (hit != null && listener != null) listener.onAyah(hit.ayah);
                 }
+                settleDrag();
                 return true;
             default:
                 return super.onTouchEvent(e);
         }
+    }
+
+    /** الصفحة بترجع لمكانها بهدوء بعد ما الإصبع يتشال (خطوات قليلة، من غير أي تعليق). */
+    private void settleDrag() {
+        if (dragY == 0f) {
+            invalidate();
+            return;
+        }
+        final int[] steps = {8};
+        post(new Runnable() {
+            @Override public void run() {
+                dragY *= 0.55f;
+                steps[0]--;
+                if (steps[0] <= 0 || Math.abs(dragY) < 1f) {
+                    dragY = 0f;
+                } else {
+                    postOnAnimation(this);
+                }
+                invalidate();
+            }
+        });
     }
 
     private void clampPan() {

@@ -105,43 +105,44 @@ public final class MushafScreen {
         root.addView(bar);
 
         final Runnable[] paint = new Runnable[1];
+        // رقم الصفحة والجزء واسم السورة بيتحدّثوا من نفس بيانات الصفحة اللي بتترسم
         paint[0] = () -> {
-            view.setPage(Mushaf.page(a, current[0]));
-            pageChip.setText(Mushaf.arabic(current[0]) + " / " + Mushaf.arabic(Mushaf.PAGES));
+            Mushaf.Page shown = Mushaf.page(a, current[0]);
+            view.setPage(shown);
+            String surah = shown.surahNames == null ? "" : shown.surahNames.trim();
+            pageChip.setText(Mushaf.arabic(current[0]) + "/" + Mushaf.arabic(Mushaf.PAGES)
+                    + " • الجزء " + Mushaf.arabic(shown.juz)
+                    + (surah.isEmpty() ? "" : " • " + surah));
             String mark = QuranReader.markLabel(a);
             markRow.setVisibility(mark.isEmpty() ? View.GONE : View.VISIBLE);
             markChip.setText("العلامة: " + mark);
             view.setBookmark(QuranReader.mark(a));
+            // في أول صفحة مفيش «السابق»، وفي آخر صفحة مفيش «التالي»
+            prev.setAlpha(current[0] <= 1 ? 0.4f : 1f);
+            next.setAlpha(current[0] >= Mushaf.PAGES ? 0.4f : 1f);
         };
 
-        final Runnable[] go = new Runnable[1];
-        go[0] = () -> { };
+        // مسار واحد للتقليب: السحب والزرارين بينادوا نفس الحاجة
+        final java.util.function.IntConsumer[] go = new java.util.function.IntConsumer[1];
+        go[0] = target -> {
+            int t = Math.max(1, Math.min(Mushaf.PAGES, target));
+            if (t == current[0]) return;
+            current[0] = t;
+            QuranReader.setLastPage(a, t);
+            paint[0].run();
+        };
 
         view.setListener(new MushafView.Listener() {
             @Override public void onAyah(String ayah) {
                 openAyah(a, ayah, current[0], paint[0]);
             }
             @Override public void onSwipe(boolean nextPage) {
-                int target = nextPage ? current[0] + 1 : current[0] - 1;
-                if (target < 1 || target > Mushaf.PAGES) return;
-                current[0] = target;
-                QuranReader.setLastPage(a, target);
-                paint[0].run();
+                go[0].accept(nextPage ? current[0] + 1 : current[0] - 1);
             }
         });
 
-        next.setOnClickListener(v -> {
-            if (current[0] >= Mushaf.PAGES) return;
-            current[0]++;
-            QuranReader.setLastPage(a, current[0]);
-            paint[0].run();
-        });
-        prev.setOnClickListener(v -> {
-            if (current[0] <= 1) return;
-            current[0]--;
-            QuranReader.setLastPage(a, current[0]);
-            paint[0].run();
-        });
+        next.setOnClickListener(v -> go[0].accept(current[0] + 1));
+        prev.setOnClickListener(v -> go[0].accept(current[0] - 1));
         index.setOnClickListener(v -> showIndex(a, current, paint[0]));
         zoomBtn.setOnClickListener(v -> {
             float[] steps = {1f, 1.4f, 1.8f, 2.4f};
