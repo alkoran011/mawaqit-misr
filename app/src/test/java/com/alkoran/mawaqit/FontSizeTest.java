@@ -25,6 +25,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 /**
  * حجم خط النصوص الطويلة: الضغط على «كبير» بيكبّر نص الحديث والدعاء فعلًا،
@@ -32,6 +33,7 @@ import org.robolectric.annotation.Config;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class FontSizeTest {
 
     private Activity activity() {
@@ -50,7 +52,6 @@ public class FontSizeTest {
         assertNotNull(book);
 
         View page = ContentScreens.hadithBookPage(a, col, book);
-        a.setContentView(page);   // الصورة بتتصور من شجرة الواجهة الحقيقية
         ListView list = find(page, ListView.class);
         assertNotNull("قايمة الأحاديث مش موجودة", list);
         HeaderViewListAdapter header = (HeaderViewListAdapter) list.getAdapter();
@@ -65,7 +66,7 @@ public class FontSizeTest {
         float after = biggestText(adapter.getView(0, null, list));
         assertTrue("حجم نص الحديث ما كبرش: " + before + " ← " + after,
                 after > before * 1.15f);
-        shot(a.getWindow().getDecorView(), "hadith-size-big.png");
+        shot(page, "hadith-size-big.png");
     }
 
     @Test
