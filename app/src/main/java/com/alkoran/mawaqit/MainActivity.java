@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         pages[2] = buildQiblaPage();
         pages[3] = buildAdhkarPage();
         pages[4] = buildQuranPage();
-        pages[5] = buildTasbihPage();
+        pages[5] = TasbihScreen.create(this);
         pages[6] = buildSettingsPage();
         pages[7] = ZakatScreen.create(this);
         pages[8] = AboutScreen.create(this);
