@@ -31,7 +31,7 @@ public class BackStackTest {
         MainActivity a = activity();
         a.showPageForTests(13);
         assertEquals(0, a.nestedDepthForTests());
-        assertTrue("مفيش حاجة اتفتحت", clickFirst(a.getWindow().getDecorView()));
+        assertTrue("مفيش حاجة اتفتحت", clickFirst(a.visiblePageForTests()));
         assertEquals(1, a.nestedDepthForTests());
 
         a.onBackPressed();
@@ -46,7 +46,7 @@ public class BackStackTest {
     public void backFromAFiqhBookReturnsToTheBooksThenToTheSection() {
         MainActivity a = activity();
         a.showPageForTests(12);
-        assertTrue(clickFirst(a.getWindow().getDecorView()));
+        assertTrue(clickFirst(a.visiblePageForTests()));
         assertEquals(1, a.nestedDepthForTests());
         a.onBackPressed();
         assertEquals(0, a.nestedDepthForTests());
@@ -57,7 +57,7 @@ public class BackStackTest {
     public void theQuranSectionIsTheMushafOnly() {
         MainActivity a = activity();
         a.showPageForTests(4);
-        View page = a.getWindow().getDecorView();
+        View page = a.visiblePageForTests();
         assertFalse("قسم القرآن لسه فيه تاب أحاديث", hasText(page, "الأحاديث"));
         assertFalse("قسم القرآن لسه فيه تاب قصص", hasText(page, "القصص"));
         assertFalse("قسم القرآن لسه فيه تاب مصادر", hasText(page, "المصادر"));
@@ -68,7 +68,7 @@ public class BackStackTest {
     }
 
     private static boolean hasText(View v, String text) {
-        if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {
+        if (v instanceof TextView && v.isShown()) {
             String t = String.valueOf(((TextView) v).getText());
             if (t.contains(text)) return true;
         }
@@ -81,14 +81,21 @@ public class BackStackTest {
         return false;
     }
 
+    /** بيدوس أول حاجة قابلة للدوس جوه القسم، ومش بيدوس «رجوع». */
     private static boolean clickFirst(View v) {
+        if (!v.isShown()) return false;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
                 if (clickFirst(g.getChildAt(i))) return true;
             }
         }
-        if (v.isClickable() && v.getVisibility() == View.VISIBLE) return v.performClick();
+        if (v.isClickable()) {
+            if (v instanceof TextView && String.valueOf(((TextView) v).getText()).contains("رجوع")) {
+                return false;
+            }
+            return v.performClick();
+        }
         return false;
     }
 }

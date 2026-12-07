@@ -193,6 +193,11 @@ public class MainActivity extends Activity {
         return host == null ? 0 : host.getChildCount() - 1;
     }
 
+    /** للاختبارات: القسم المفتوح دلوقتي. */
+    View visiblePageForTests() {
+        return pages[currentPage];
+    }
+
     /** للاختبارات: يفتح قسم زي ما الخلية بتعمل. */
     void showPageForTests(int which) {
         showPage(which);
