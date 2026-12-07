@@ -1,6 +1,7 @@
 package com.alkoran.mawaqit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -118,6 +119,23 @@ public class MuezzinsTest {
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
         assertTrue("قائمة المؤذنين فاضية", countRows(list) >= 5);
+        String all = allText(list);
+        assertTrue("سطر الترخيص مش موجود زي ما هو", all.contains("Beautiful adhan.ogg — CC0"));
+        assertFalse("الترخيص اتقلب لأرقام عربية", all.contains("CC\u0660"));
+    }
+
+    private static String allText(View v) {
+        StringBuilder sb = new StringBuilder();
+        collectText(v, sb);
+        return sb.toString();
+    }
+
+    private static void collectText(View v, StringBuilder sb) {
+        if (v instanceof TextView) sb.append(((TextView) v).getText()).append('\n');
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectText(g.getChildAt(i), sb);
+        }
     }
 
     private static int countRows(View v) {

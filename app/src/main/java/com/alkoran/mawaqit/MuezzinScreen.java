@@ -58,20 +58,22 @@ public final class MuezzinScreen {
         Ui.rtl(body);
 
         body.addView(row(a, Muezzins.APP_ADHAN, R.raw.adhan, "أذان التطبيق",
-                "مضمّن في التطبيق — شغال من غير نت", "تسجيل داخلي"));
+                "مضمّن في التطبيق — شغال من غير نت", "", "تسجيل داخلي"));
 
         for (int i = 0; i < Muezzins.LIST.length; i++) {
             Muezzins.M m = Muezzins.LIST[i];
             String author = m.author == null ? "" : m.author.trim();
             boolean named = author.length() > 0 && !"0".equals(author);
+            // اسم الملف والترخيص في سطر لوحدهم: لو اتخلطوا بالنص العربي بيتقلب ترتيبهم
+            // وبيتحوّل الرقم اللاتيني في الترخيص لرقم عربي في الآخر
             body.addView(row(a, i, m.raw, m.name,
-                    m.title + " — " + m.licence + (named ? " — " + author : ""), m.source));
+                    m.title + " — " + m.licence, named ? author : "", m.source));
         }
         return body;
     }
 
     private static View row(final Activity a, final int index, final int raw,
-                            String name, String details, String source) {
+                            String name, String details, String author, String source) {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.rounded(a, Ui.CARD, 16, Ui.BORDER, 1));
@@ -94,8 +96,13 @@ public final class MuezzinScreen {
         card.addView(top);
 
         TextView sub = Ui.text(a, details, 11, Ui.MUTED, Ui.body(a));
-        sub.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 8));
+        sub.setPadding(0, Ui.dp(a, 4), 0, author.isEmpty() ? Ui.dp(a, 8) : Ui.dp(a, 2));
         card.addView(sub);
+        if (!author.isEmpty()) {
+            TextView who = Ui.text(a, author, 11, Ui.MUTED, Ui.body(a));
+            who.setPadding(0, 0, 0, Ui.dp(a, 8));
+            card.addView(who);
+        }
 
         LinearLayout buttons = new LinearLayout(a);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
