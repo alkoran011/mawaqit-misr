@@ -38,6 +38,7 @@ public class ThemeTest {
 
     @After
     public void backToTheCurrentLook() {
+        Ui.prefs(ApplicationProvider.getApplicationContext()).edit().clear().apply();
         Ui.applyTheme(ApplicationProvider.getApplicationContext(), Ui.THEME_CURRENT, true);
     }
 
@@ -66,11 +67,20 @@ public class ThemeTest {
         return bmp;
     }
 
+    /** بيحفظ الاختيار في الإعدادات زي المستخدم بالظبط، عشان الشاشة تقراه لوحدها. */
+    private void choose(int theme, boolean isDark) {
+        Ui.prefs(ApplicationProvider.getApplicationContext()).edit()
+                .putInt(Ui.KEY_THEME, theme)
+                .putInt(Ui.KEY_MODE, isDark ? Ui.MODE_DARK : Ui.MODE_LIGHT)
+                .apply();
+    }
+
     private void pair(int theme, String name, boolean duas) throws Exception {
-        Ui.applyTheme(ApplicationProvider.getApplicationContext(), theme, false);
+        choose(theme, false);
         Bitmap light = shot(duas ? renderDuas() : renderHome());
-        Ui.applyTheme(ApplicationProvider.getApplicationContext(), theme, true);
+        choose(theme, true);
         Bitmap dark = shot(duas ? renderDuas() : renderHome());
+        assertTrue(name + ": الوضعين طلعوا نفس الشكل", differ(light, dark));
 
         Bitmap both = Bitmap.createBitmap(W * 2 + 24, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(both);
@@ -151,6 +161,18 @@ public class ThemeTest {
         return root;
     }
 
+    /** بيتأكد إن اللايت والدارك مش نفس الصورة (حصلت قبل كده لما الشاشة قرأت الاختيار المحفوظ). */
+    private static boolean differ(Bitmap a, Bitmap b) {
+        int different = 0, total = 0;
+        for (int y = 0; y < H; y += 17) {
+            for (int x = 0; x < W; x += 17) {
+                total++;
+                if (a.getPixel(x, y) != b.getPixel(x, y)) different++;
+            }
+        }
+        return different * 100 / total >= 10;
+    }
+
     private void save(Bitmap light, Bitmap dark, String name) throws Exception {
         Bitmap both = Bitmap.createBitmap(W * 2 + 24, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(both);
@@ -211,6 +233,7 @@ public class ThemeTest {
         Bitmap light = shot(renderSettings());
         Ui.prefs(c).edit().putInt(Ui.KEY_MODE, Ui.MODE_DARK).apply();
         Bitmap dark = shot(renderSettings());
+        assertTrue("settings: الوضعين طلعوا نفس الشكل", differ(light, dark));
         save(light, dark, "A-settings");
         Ui.prefs(c).edit().clear().apply();
     }
