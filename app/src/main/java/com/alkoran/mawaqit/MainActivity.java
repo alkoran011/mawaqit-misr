@@ -771,7 +771,7 @@ public class MainActivity extends Activity {
             }
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
-                Toast.makeText(this, "اختار مواقيتي وفعّل السماح", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "اختار هدى وفعّل السماح", Toast.LENGTH_LONG).show();
             } catch (Exception e) {
                 Toast.makeText(this, "مش قادر أفتح الإعدادات من هنا — افتحها من إعدادات النظام > لا تزعج",
                         Toast.LENGTH_LONG).show();
