@@ -147,25 +147,27 @@ public class MushafView extends View {
         float avail = w - 2 * padH;
 
         // Largest size at which the widest line fits the width and the tallest glyphs fit the line.
+        // A line that still runs past the left margin is a cut line, so there is no floor here:
+        // the size keeps shrinking until every line of the page sits inside the frame.
         textSize = lineH * 0.76f;
-        float floor = lineH * 0.30f;
-        while (textSize > floor) {
+        float smallest = Math.max(6f, Ui.dp(getContext(), 4));
+        while (true) {
             ink.setTextSize(textSize);
             ink.setTypeface(quranFont);
             Paint.FontMetrics fm = ink.getFontMetrics();
             boolean fits = (fm.descent - fm.ascent) <= lineH * 0.88f;
             if (fits) {
-                float minGap = textSize * 0.20f;
+                float gapNeeded = textSize * 0.20f;
                 for (Mushaf.Line line : page.lines) {
                     if (line.words.isEmpty()) continue;
                     float sum = 0;
                     for (Mushaf.Word word : line.words) sum += textWidth(word.text);
                     // a little slack: Arabic marks sit outside the advance width, and a word
                     // must never poke past the page margin
-                    if (sum + minGap * (line.words.size() - 1) > avail - textSize * 0.9f) { fits = false; break; }
+                    if (sum + gapNeeded * (line.words.size() - 1) > avail - textSize * 0.2f) { fits = false; break; }
                 }
             }
-            if (fits) break;
+            if (fits || textSize <= smallest) break;
             textSize -= 1f;
         }
         ink.setTextSize(textSize);

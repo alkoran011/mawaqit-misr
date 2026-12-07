@@ -165,16 +165,25 @@ public final class TasbihScreen {
                     + " — اضغط الرقم للتسبيح، واضغط مطولاً للتصفير");
         };
 
-        // اختيار النوع
-        LinearLayout kindRow = new LinearLayout(a);
-        kindRow.setOrientation(LinearLayout.HORIZONTAL);
-        kindRow.setGravity(Gravity.CENTER);
+        // اختيار النوع: صفوف من تلاتة، كل الأنواع بتبان من غير قص ولا سحب
         final List<TextView> chips = new ArrayList<>();
+        LinearLayout rows = new LinearLayout(a);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = null;
         for (int i = 0; i < kinds.size(); i++) {
             final int at = i;
+            if (i % 3 == 0) {
+                row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                if (i > 0) row.setPadding(0, Ui.dp(a, 6), 0, 0);
+                rows.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
             TextView chip = Ui.text(a, kinds.get(i).label, 12, Ui.TEXT, Ui.body(a));
             chip.setGravity(Gravity.CENTER);
-            chip.setPadding(Ui.dp(a, 12), Ui.dp(a, 7), Ui.dp(a, 12), Ui.dp(a, 7));
+            chip.setMaxLines(2);
+            chip.setPadding(Ui.dp(a, 4), Ui.dp(a, 8), Ui.dp(a, 4), Ui.dp(a, 8));
             chip.setOnClickListener(v -> {
                 current[0] = at;
                 PrayerScheduler.prefs(a).edit()
@@ -184,14 +193,18 @@ public final class TasbihScreen {
             });
             chips.add(chip);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(Ui.dp(a, 6));
-            kindRow.addView(chip, lp);
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
+            row.addView(chip, lp);
         }
-        android.widget.HorizontalScrollView strip = new android.widget.HorizontalScrollView(a);
-        strip.setHorizontalScrollBarEnabled(false);
-        strip.addView(kindRow);
-        body.addView(strip);
+        if (row != null && kinds.size() % 3 != 0) {
+            for (int k = kinds.size() % 3; k < 3; k++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, 1, 1f);
+                lp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
+                row.addView(new View(a), lp);
+            }
+        }
+        body.addView(rows);
         for (int j = 0; j < chips.size(); j++) styleChip(chips.get(j), j == current[0]);
 
         // الهدف
