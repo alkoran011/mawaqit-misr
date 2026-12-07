@@ -98,7 +98,8 @@ public class AlarmTest {
             long t = nextAt(c, i);
             if (t < best) best = t;
         }
-        assertEquals("أول تنبيه مش على وقت الصلاة الجاية", best, earliest, 60000);
+        // فجر بكرة بيتحسب بتاريخ بكرة، فبيفرق دقيقة أو ديتين عن فجر النهاردة + يوم
+        assertEquals("أول تنبيه مش على وقت الصلاة الجاية", best, earliest, 300000);
     }
 
     @Test
@@ -110,12 +111,13 @@ public class AlarmTest {
         PrayerScheduler.setOffset(c, PrayerCalc.ASR, 7);
         PrayerScheduler.schedule(c);
 
-        long after = nextAt(c, PrayerCalc.ASR);
-        assertEquals("تعديل الدقايق مش بيتحسب في المواقيت", 7 * 60000L, after - before, 60000);
+        long afterToday = prayerToday(c, PrayerCalc.ASR);
+        assertEquals("تعديل الدقايق مش بيتحسب في المواقيت", 7 * 60000L, afterToday - before, 60000);
 
+        long after = nextAt(c, PrayerCalc.ASR);
         boolean found = false;
         for (ShadowAlarmManager.ScheduledAlarm a : alarms(c)) {
-            if (Math.abs(a.triggerAtTime - after) < 60000) found = true;
+            if (Math.abs(a.triggerAtTime - after) < 300000) found = true;
         }
         assertTrue("مفيش تنبيه على وقت العصر بعد التعديل", found);
     }
