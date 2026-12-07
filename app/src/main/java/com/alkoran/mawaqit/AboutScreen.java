@@ -20,7 +20,7 @@ public final class AboutScreen {
     public static final String PAGE_URL = "https://www.facebook.com/share/1F1VZhpEzM/";
 
     static final String T_FREE =
-            "هدى تطبيق مجاني بالكامل. من غير إعلانات، ومن غير اشتراكات، ومن غير حساب تسجّل بيه. "
+            "مواقيتي تطبيق مجاني بالكامل. من غير إعلانات، ومن غير اشتراكات، ومن غير حساب تسجّل بيه. "
             + "عملناه عشان يكون عون لك على صلاتك وذكرك وتلاوتك في يومك.";
 
     static final String T_SADAQAH =
