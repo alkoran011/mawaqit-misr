@@ -920,7 +920,7 @@ public final class ContentScreens {
         list.setDivider(null);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
         list.addHeaderView(panel, null, false);
-        list.setAdapter(new BaseAdapter() {
+        BaseAdapter adapter = new BaseAdapter() {
             @Override public int getCount() { return items.size(); }
             @Override public Object getItem(int i) { return i; }
             @Override public long getItemId(int i) { return i; }
@@ -935,10 +935,9 @@ public final class ContentScreens {
                 card.setLayoutParams(Ui.cardLp(a, 8));
                 return card;
             }
-        });
-        page.addView(TextSize.chips(a, () -> {
-            if (list.getAdapter() != null) list.getAdapter().notifyDataSetChanged();
-        }));
+        };
+        list.setAdapter(adapter);
+        page.addView(TextSize.chips(a, adapter::notifyDataSetChanged));
         page.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         host.addView(page);
