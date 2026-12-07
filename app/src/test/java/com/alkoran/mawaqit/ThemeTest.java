@@ -63,11 +63,11 @@ public class ThemeTest {
         return bmp;
     }
 
-    private void pair(int theme, String name) throws Exception {
+    private void pair(int theme, String name, boolean duas) throws Exception {
         Ui.applyTheme(ApplicationProvider.getApplicationContext(), theme, false);
-        Bitmap light = shot(name.equals("duas") ? renderDuas() : renderHome());
+        Bitmap light = shot(duas ? renderDuas() : renderHome());
         Ui.applyTheme(ApplicationProvider.getApplicationContext(), theme, true);
-        Bitmap dark = shot(name.equals("duas") ? renderDuas() : renderHome());
+        Bitmap dark = shot(duas ? renderDuas() : renderHome());
 
         Bitmap both = Bitmap.createBitmap(W * 2 + 24, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(both);
@@ -83,16 +83,25 @@ public class ThemeTest {
     }
 
     @Test
-    public void directionA_lightAndDark() throws Exception { pair(Ui.THEME_A, "A-home"); pair(Ui.THEME_A, "A-duas"); }
+    public void directionA_lightAndDark() throws Exception {
+        pair(Ui.THEME_A, "A-home", false);
+        pair(Ui.THEME_A, "A-duas", true);
+    }
 
     @Test
-    public void directionB_lightAndDark() throws Exception { pair(Ui.THEME_B, "B-home"); pair(Ui.THEME_B, "B-duas"); }
+    public void directionB_lightAndDark() throws Exception {
+        pair(Ui.THEME_B, "B-home", false);
+        pair(Ui.THEME_B, "B-duas", true);
+    }
 
     @Test
-    public void directionC_lightAndDark() throws Exception { pair(Ui.THEME_C, "C-home"); pair(Ui.THEME_C, "C-duas"); }
+    public void directionC_lightAndDark() throws Exception {
+        pair(Ui.THEME_C, "C-home", false);
+        pair(Ui.THEME_C, "C-duas", true);
+    }
 
     @Test
-    public void theCurrentLookStaysAvailable() throws Exception { pair(Ui.THEME_CURRENT, "current-home"); }
+    public void theCurrentLookStaysAvailable() throws Exception { pair(Ui.THEME_CURRENT, "current-home", false); }
 
     // ------------------------------------------------------------------ التباين
 
