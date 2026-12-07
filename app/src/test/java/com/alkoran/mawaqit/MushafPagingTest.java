@@ -131,8 +131,11 @@ public class MushafPagingTest {
     /** تصوير شاشة المصحف كاملة (الشريط العلوي + الصفحة + الأزرار) بمقاس الجهاز. */
     private void shotScreen(MainActivity a, String name) throws Exception {
         View host = a.visiblePageForTests();
-        fit(host);
-        shot(host, name);
+        View screen = ((ViewGroup) host).getChildAt(0);
+        screen.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        screen.layout(0, 0, W, H);
+        shot(screen, name);
     }
 
     private void shot(View v, String name) throws Exception {
