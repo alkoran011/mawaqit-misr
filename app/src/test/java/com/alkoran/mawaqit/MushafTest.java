@@ -166,7 +166,7 @@ public class MushafTest {
     }
 
     @Test
-    @Config(sdk = 34, qualifiers = "xxhdpi-night")
+    @Config(sdk = 34, qualifiers = "night-xxhdpi")
     public void thePageIsDarkAtNightAndLightByDay() throws Exception {
         MushafView night = render(2, null);
         shot(night, "mushaf-page-2-night.png");
@@ -197,10 +197,12 @@ public class MushafTest {
         Canvas canvas = new Canvas(bmp);
         v.draw(canvas);
         int textInk = 0;
-        int paper = bmp.getPixel(1, h - 1);
+        // the gold frame runs along the page edge and is not a letter: only dark ink counts
         for (int y = h - 5; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                if (bmp.getPixel(x, y) != paper) textInk++;
+                int p = bmp.getPixel(x, y);
+                int sum = ((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF);
+                if (sum < 300) textInk++;
             }
         }
         assertEquals("a line is cut at the bottom edge", 0, textInk);

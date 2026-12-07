@@ -71,7 +71,7 @@ public final class TasbihScreen {
             }
         }
         for (String[] spec : SPEC) {
-            String want = spec[2];
+            String want = bare(spec[2]);
             JSONObject best = null;
             for (JSONObject it : items) {
                 String text = it.optString("text");
