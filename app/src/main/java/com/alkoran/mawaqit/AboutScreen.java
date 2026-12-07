@@ -17,7 +17,7 @@ import android.widget.TextView;
 public final class AboutScreen {
 
     /** لينك صفحتها. سيبها فاضية لحد ما يوصل من صاحب التطبيق. */
-    public static final String PAGE_URL = "https://www.facebook.com/tigerm546?mibextid=ZbWKwL";
+    public static final String PAGE_URL = "https://www.facebook.com/share/1F1VZhpEzM/";
 
     static final String T_FREE =
             "مواقيتي تطبيق مجاني بالكامل. من غير إعلانات، ومن غير اشتراكات، ومن غير حساب تسجّل بيه. "
