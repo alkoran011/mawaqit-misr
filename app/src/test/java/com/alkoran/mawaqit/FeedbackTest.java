@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.ClipboardManager;
+import android.content.Intent;
+import android.net.ConnectivityManager;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +17,7 @@ import android.widget.TextView;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
+import org.robolectric.Shadows;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
@@ -50,6 +53,9 @@ public class FeedbackTest {
     @Test
     public void theFeedbackScreenWorksWithNoNetwork() {
         Activity a = activity();
+        // من غير نت: الجهاز مفصول
+        ConnectivityManager net = (ConnectivityManager) a.getSystemService(Context.CONNECTIVITY_SERVICE);
+        Shadows.shadowOf(net).setActiveNetworkInfo(null);
         View page = FeedbackScreen.create(a);
 
         assertNotNull("نوع الرسالة: اقتراح", find(page, "اقتراح"));
@@ -95,4 +101,29 @@ public class FeedbackTest {
         assertNotNull("السطر اللي بيشرح الفورم مش موجود",
                 find(root, "اكتب اقتراحك أو المشكلة وهتوصلنا على طول"));
     }
+
+    @Test
+    public void withNetworkTheFormOpensInTheExternalBrowser() {
+        Activity a = activity();
+        View page = FeedbackScreen.create(a);
+
+        EditText text = null;
+        List<TextView> all = new ArrayList<>();
+        collect(page, all);
+        for (TextView t : all) if (t instanceof EditText) text = (EditText) t;
+        assertNotNull("خانة الرسالة مش موجودة", text);
+        text.setText("اقتراح: ياريت خط المصحف يبقى أكبر شوية");
+
+        TextView open = find(page, "افتح الفورم وابعت");
+        assertNotNull(open);
+        open.performClick();
+
+        Intent started = Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull("الفورم ما اتفتحش", started);
+        assertEquals("الفورم لازم يتفتح في المتصفح بره التطبيق", Intent.ACTION_VIEW, started.getAction());
+        assertNotNull(started.getData());
+        assertEquals("اللينك اللي اتفتح مش هو لينك الفورم",
+                FeedbackScreen.FEEDBACK_FORM_URL, started.getData().toString());
+    }
+
 }
