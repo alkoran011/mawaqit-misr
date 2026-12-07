@@ -158,14 +158,15 @@ public final class ContentScreens {
             // الأدعية مش حاجة بتتعدّ: العدّاد يظهر للذكر اللي ليه عدد بس
             if (!item.has("count")) { body.addView(card, Ui.cardLp(a, 8)); continue; }
             final int target = Math.max(1, item.optInt("count", 1));
-            final TextView counter = Ui.text(a, "0 / " + target, 13, Ui.GOLD, Ui.numbers(a));
+            final TextView counter = Ui.text(a, DuaScreen.arabic(0) + " / " + DuaScreen.arabic(target),
+                    13, Ui.GOLD, Ui.numbers(a));
             counter.setGravity(Gravity.CENTER);
             counter.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
             counter.setBackground(Ui.rounded(a, Ui.CARD_ALT, 20, Ui.BORDER, 1));
             final int[] taps = {0};
             counter.setOnClickListener(v -> {
                 taps[0] = taps[0] >= target ? 0 : taps[0] + 1;
-                counter.setText(taps[0] + " / " + target);
+                counter.setText(DuaScreen.arabic(taps[0]) + " / " + DuaScreen.arabic(target));
             });
             row.addView(counter);
             card.addView(row);
