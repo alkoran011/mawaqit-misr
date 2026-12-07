@@ -1,6 +1,8 @@
 package com.alkoran.mawaqit;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -35,6 +37,49 @@ public final class Ui {
     public static boolean dark = true;
     public static float patternAlpha = 0f;
     public static int patternColor = 0;
+
+    // الاختيار المحفوظ: الاتجاه الافتراضي A، والوضع تلقائي على حسب الموبايل.
+    public static final String KEY_THEME = "ui_theme";
+    public static final String KEY_MODE = "ui_mode";
+    public static final int MODE_AUTO = 0;
+    public static final int MODE_LIGHT = 1;
+    public static final int MODE_DARK = 2;
+
+    public static SharedPreferences prefs(Context c) {
+        return PrayerScheduler.prefs(c);
+    }
+
+    public static int savedTheme(Context c) {
+        int t = prefs(c).getInt(KEY_THEME, THEME_A);
+        return (t >= THEME_CURRENT && t <= THEME_C) ? t : THEME_A;
+    }
+
+    public static int savedMode(Context c) {
+        int m = prefs(c).getInt(KEY_MODE, MODE_AUTO);
+        return (m >= MODE_AUTO && m <= MODE_DARK) ? m : MODE_AUTO;
+    }
+
+    public static boolean systemIsDark(Context c) {
+        return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** بيقرا الاختيار المحفوظ ويطبّقه. لازم يتنادى قبل بناء أي شاشة. */
+    public static void applySaved(Context c) {
+        int mode = savedMode(c);
+        boolean isDark = mode == MODE_LIGHT ? false : mode == MODE_DARK || systemIsDark(c);
+        applyTheme(c, savedTheme(c), isDark);
+    }
+
+    public static void setTheme(Context c, int which) {
+        prefs(c).edit().putInt(KEY_THEME, which).apply();
+        applySaved(c);
+    }
+
+    public static void setMode(Context c, int mode) {
+        prefs(c).edit().putInt(KEY_MODE, mode).apply();
+        applySaved(c);
+    }
 
     public static void applyTheme(Context c, int which, boolean isDark) {
         theme = which;

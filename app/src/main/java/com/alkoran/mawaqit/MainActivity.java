@@ -95,6 +95,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Ui.applySaved(this);
+        applySystemBars();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         lat = Double.longBitsToDouble(prefs.getLong("lat", Double.doubleToLongBits(30.0444)));
         lon = Double.longBitsToDouble(prefs.getLong("lon", Double.doubleToLongBits(31.2357)));
@@ -520,6 +522,41 @@ public class MainActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 20));
 
+        // الشكل: الاتجاه والوضع
+        body.addView(Ui.section(this, "الشكل"));
+
+        final int[] themeIds = {Ui.THEME_A, Ui.THEME_B, Ui.THEME_C, Ui.THEME_CURRENT};
+        final String[] themeNames = {"A (الافتراضي)", "B أخضر", "C ورقي", "الخلفية القديمة"};
+        LinearLayout themesRow = new LinearLayout(this);
+        themesRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < themeIds.length; i++) {
+            final int id = themeIds[i];
+            Button b = smallButton(themeNames[i]);
+            markChoice(b, Ui.savedTheme(this) == id);
+            b.setOnClickListener(v -> {
+                Ui.setTheme(this, id);
+                rebuild();
+            });
+            themesRow.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        body.addView(themesRow);
+
+        final int[] modeIds = {Ui.MODE_AUTO, Ui.MODE_LIGHT, Ui.MODE_DARK};
+        final String[] modeNames = {"حسب الموبايل", "لايت", "دارك"};
+        LinearLayout modesRow = new LinearLayout(this);
+        modesRow.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < modeIds.length; i++) {
+            final int id = modeIds[i];
+            Button b = smallButton(modeNames[i]);
+            markChoice(b, Ui.savedMode(this) == id);
+            b.setOnClickListener(v -> {
+                Ui.setMode(this, id);
+                rebuild();
+            });
+            modesRow.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        body.addView(modesRow);
+
         // notifications
         body.addView(Ui.section(this, "التنبيهات"));
 
@@ -723,6 +760,37 @@ public class MainActivity extends Activity {
         return PrayerScheduler.canBypassDnd(this)
                 ? "شغّل حتى لو الموبايل صامت: مفعّل \u2713"
                 : "شغّل حتى لو الموبايل صامت";
+    }
+
+    /** بيميّز الاختيار المحدد في صف الأزرار. */
+    private void markChoice(Button b, boolean on) {
+        b.setTextColor(on ? Ui.BG : Ui.GOLD);
+        b.setBackground(Ui.rounded(this, on ? Ui.GOLD : Ui.CARD, 12, on ? Ui.GOLD : Ui.BORDER, 1));
+    }
+
+    /** شريط الحالة وشريط التنقل بلون الخلفية، وأيقوناتهم تبان على فاتح أو غامق. */
+    private void applySystemBars() {
+        getWindow().setStatusBarColor(Ui.BG);
+        getWindow().setNavigationBarColor(Ui.BG);
+        View decor = getWindow().getDecorView();
+        int flags = decor.getSystemUiVisibility();
+        if (Ui.dark) {
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        } else {
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        decor.setSystemUiVisibility(flags);
+    }
+
+    /** يعيد بناء الشاشات بعد تغيير الشكل، ويفضل واقف في الإعدادات. */
+    private void rebuild() {
+        Ui.applySaved(this);
+        applySystemBars();
+        setContentView(buildUi());
+        refreshTimes();
+        showPage(6);
     }
 
     private Button smallButton(String text) {

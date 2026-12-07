@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
@@ -136,6 +138,81 @@ public class ThemeTest {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collectCells(g.getChildAt(i), out);
         }
+    }
+
+    private View renderSettings() {
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.showSettings();
+        ViewGroup content = a.findViewById(android.R.id.content);
+        View root = content.getChildAt(0);
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+        return root;
+    }
+
+    private void save(Bitmap light, Bitmap dark, String name) throws Exception {
+        Bitmap both = Bitmap.createBitmap(W * 2 + 24, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(both);
+        c.drawColor(0xFF101010);
+        c.drawBitmap(light, 0, 0, null);
+        c.drawBitmap(dark, W + 24, 0, null);
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "theme-" + name + ".png"));
+        both.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+    }
+
+    /** الاختيار الافتراضي A، والوضع ماشي على إعداد الموبايل، واليدوي بيفضل. */
+    @Test
+    public void defaultIsAAndFollowsThePhone() {
+        Context c = ApplicationProvider.getApplicationContext();
+        Ui.prefs(c).edit().clear().apply();
+
+        assertEquals("الاتجاه الافتراضي", Ui.THEME_A, Ui.savedTheme(c));
+        assertEquals("الوضع الافتراضي تلقائي", Ui.MODE_AUTO, Ui.savedMode(c));
+
+        Configuration cfg = new Configuration(c.getResources().getConfiguration());
+        cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
+        Ui.applySaved(c.createConfigurationContext(cfg));
+        assertTrue("موبايل دارك لازم يبقى دارك", Ui.dark);
+        assertEquals("الافتراضي A", Ui.THEME_A, Ui.theme);
+
+        cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
+        Ui.applySaved(c.createConfigurationContext(cfg));
+        assertTrue("موبايل لايت لازم يبقى لايت", !Ui.dark);
+
+        Ui.setMode(c, Ui.MODE_DARK);
+        Ui.applySaved(c.createConfigurationContext(cfg));
+        assertTrue("الاختيار اليدوي الدارك بيفضل فوق إعداد الموبايل", Ui.dark);
+
+        Ui.setMode(c, Ui.MODE_LIGHT);
+        cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
+        Ui.applySaved(c.createConfigurationContext(cfg));
+        assertTrue("الاختيار اليدوي اللايت بيفضل فوق إعداد الموبايل", !Ui.dark);
+
+        Ui.setTheme(c, Ui.THEME_CURRENT);
+        assertEquals("الخلفية القديمة تفضل متاحة", Ui.THEME_CURRENT, Ui.savedTheme(c));
+        Ui.applySaved(c);
+        assertEquals(Ui.THEME_CURRENT, Ui.theme);
+
+        Ui.prefs(c).edit().clear().apply();
+        Ui.applySaved(c);
+        assertEquals("بعد المسح يرجع لـ A", Ui.THEME_A, Ui.theme);
+    }
+
+    /** شاشة الإعدادات بالاتجاه A في الوضعين. */
+    @Test
+    public void settingsPageWithA() throws Exception {
+        Context c = ApplicationProvider.getApplicationContext();
+        Ui.prefs(c).edit().putInt(Ui.KEY_THEME, Ui.THEME_A)
+                .putInt(Ui.KEY_MODE, Ui.MODE_LIGHT).apply();
+        Bitmap light = shot(renderSettings());
+        Ui.prefs(c).edit().putInt(Ui.KEY_MODE, Ui.MODE_DARK).apply();
+        Bitmap dark = shot(renderSettings());
+        save(light, dark, "A-settings");
+        Ui.prefs(c).edit().clear().apply();
     }
 
     @Test
