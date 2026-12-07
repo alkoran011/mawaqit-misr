@@ -30,6 +30,7 @@ public final class PrayerScheduler {
     public static final String KEY_SOUND_NAME = "sound_name";
     public static final String CHANNEL = "prayer_times";
     public static final String CHANNEL_FAJR = "prayer_fajr";
+    public static final String CHANNEL_NEXT = "next_prayer";
     public static final String EXTRA_PRAYER = "prayer";
     public static final String EXTRA_LABEL = "label";
     public static final String EXTRA_PRE = "pre";
@@ -177,6 +178,15 @@ public final class PrayerScheduler {
         fajr.setSound(sound, attrs);
         fajr.setBypassDnd(bypass);
         nm.createNotificationChannel(fajr);
+
+        // إشعار الصلاة القادمة: صامت وما بيزعجش، عشان يفضل في الشريط من غير صوت ولا اهتزاز
+        NotificationChannel next = new NotificationChannel(CHANNEL_NEXT, "الصلاة القادمة",
+                NotificationManager.IMPORTANCE_LOW);
+        next.setDescription("إشعار ثابت فيه الصلاة القادمة والوقت الباقي عليها");
+        next.setSound(null, null);
+        next.enableVibration(false);
+        next.setShowBadge(false);
+        nm.createNotificationChannel(next);
     }
 
     /** True when the user allowed this app to break through Do Not Disturb. */
@@ -192,6 +202,7 @@ public final class PrayerScheduler {
         if (nm == null) return;
         nm.deleteNotificationChannel(CHANNEL);
         nm.deleteNotificationChannel(CHANNEL_FAJR);
+        nm.deleteNotificationChannel(CHANNEL_NEXT);
         initChannels(ctx);
     }
 
@@ -205,6 +216,8 @@ public final class PrayerScheduler {
         if (am == null) return;
         cancelAll(ctx);
         if (!masterOn(ctx)) return;
+
+        showNext(ctx);
 
         boolean exact = true;
         if (Build.VERSION.SDK_INT >= 31) exact = am.canScheduleExactAlarms();
@@ -311,6 +324,77 @@ public final class PrayerScheduler {
             b.setFullScreenIntent(content, true);
         }
         nm.notify((pre ? 300 : 200) + index, b.build());
+    }
+
+    // -------------------------------------------------- الصلاة القادمة (إشعار ثابت)
+
+    public static final String KEY_NEXT_ON = "next_notif_on";
+    public static final int ID_NEXT = 100;
+
+    public static boolean nextNotificationOn(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_NEXT_ON, true);
+    }
+
+    public static void setNextNotificationOn(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean(KEY_NEXT_ON, on).apply();
+        if (on) showNext(ctx); else cancelNext(ctx);
+    }
+
+    public static void cancelNext(Context ctx) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(ID_NEXT);
+    }
+
+    /** الصلاة القادمة وكم باقي عليها، في إشعار ثابت بيحدث مع كل جدولة. */
+    public static void showNext(Context ctx) {
+        if (!nextNotificationOn(ctx)) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        initChannels(ctx);
+
+        long now = System.currentTimeMillis();
+        double[] t = timesFor(ctx, now);
+        Calendar start = Calendar.getInstance();
+        start.set(Calendar.HOUR_OF_DAY, 0);
+        start.set(Calendar.MINUTE, 0);
+        start.set(Calendar.SECOND, 0);
+        start.set(Calendar.MILLISECOND, 0);
+        long startMs = start.getTimeInMillis();
+
+        int next = -1;
+        long at = 0;
+        for (int i = 0; i < 6; i++) {
+            if (i == PrayerCalc.SUNRISE) continue;
+            long when = startMs + Math.round(t[i] * 60000.0);
+            if (when > now) { next = i; at = when; break; }
+        }
+        if (next < 0) {
+            // بعد العشاء: الفجر بتاع بكرة
+            double[] tomorrow = timesFor(ctx, now + 86400000L);
+            next = PrayerCalc.FAJR;
+            at = startMs + 86400000L + Math.round(tomorrow[PrayerCalc.FAJR] * 60000.0);
+        }
+
+        long left = Math.max(0, at - now);
+        String remaining = PrayerCalc.hhmm(left / 60000.0);
+
+        Intent open = new Intent(ctx, MainActivity.class);
+        PendingIntent content = PendingIntent.getActivity(ctx, 401, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                ? new Notification.Builder(ctx, CHANNEL_NEXT)
+                : new Notification.Builder(ctx);
+        b.setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("الصلاة القادمة: " + PRAYERS[next] + " " + PrayerCalc.hhmm(t[next]))
+                .setContentText("باقي " + remaining + " • " + city(ctx))
+                .setContentIntent(content)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_STATUS)
+                .setPriority(Notification.PRIORITY_LOW);
+        nm.notify(ID_NEXT, b.build());
     }
 
     /** Posts a sample notification for the next prayer, so the user can hear the chosen sound. */

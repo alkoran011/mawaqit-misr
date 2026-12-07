@@ -536,6 +536,18 @@ public class MainActivity extends Activity {
             body.addView(s);
         }
 
+        Switch nextSwitch = new Switch(this);
+        nextSwitch.setText("إشعار ثابت بالصلاة القادمة");
+        nextSwitch.setTextColor(Ui.TEXT);
+        nextSwitch.setTextSize(15);
+        nextSwitch.setChecked(PrayerScheduler.nextNotificationOn(this));
+        nextSwitch.setOnCheckedChangeListener((btn, checked) -> {
+            PrayerScheduler.setNextNotificationOn(this, checked);
+            Toast.makeText(this, checked ? "الإشعار الثابت اتفعّل" : "الإشعار الثابت اتقفل",
+                    Toast.LENGTH_SHORT).show();
+        });
+        body.addView(nextSwitch);
+
         body.addView(Ui.section(this, "تنبيه قبل الصلاة"));
         for (final int index : PRAYER_INDEXES) {
             LinearLayout row = Ui.row(this);
