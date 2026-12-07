@@ -106,13 +106,16 @@ public final class PrayerScheduler {
     }
 
     public static String soundName(Context ctx) {
-        return prefs(ctx).getString(KEY_SOUND_NAME, "نغمة الإشعار الافتراضية");
+        String n = prefs(ctx).getString(KEY_SOUND_NAME, null);
+        if (n != null && !n.isEmpty()) return n;
+        return BUNDLED_SOUND_NAME;
     }
 
-    /** Stored sound, or null for "silent" or "not chosen yet". */
+    /** الصوت المختار: أذان التطبيق لو المستخدم لسه ما اختارش، أو null لصوت الجهاز أو السكوت. */
     private static Uri soundUri(Context ctx) {
         String s = prefs(ctx).getString(KEY_SOUND, null);
-        if (s == null || s.isEmpty()) return null;
+        if (s == null) return bundledSound(ctx);
+        if (s.isEmpty() || DEVICE_SOUND.equals(s)) return null;
         return Uri.parse(s);
     }
 
@@ -128,9 +131,19 @@ public final class PrayerScheduler {
         return Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.adhan);
     }
 
+    /** نغمة الإشعار الافتراضية بتاعة الجهاز بدل أذان التطبيق. */
+    public static final String DEVICE_SOUND = "device";
+
+    public static void setDeviceSound(Context ctx) {
+        prefs(ctx).edit().putString(KEY_SOUND, DEVICE_SOUND)
+                .putString(KEY_SOUND_NAME, "نغمة الجهاز").apply();
+        recreateChannels(ctx);
+    }
+
     public static boolean usingBundledSound(Context ctx) {
-        Uri u = soundUri(ctx);
-        return u != null && u.toString().equals(bundledSound(ctx).toString());
+        String s = prefs(ctx).getString(KEY_SOUND, null);
+        if (s == null) return true;
+        return s.equals(bundledSound(ctx).toString());
     }
 
     /** Saves the chosen sound and rebuilds the notification channels so it takes effect. */

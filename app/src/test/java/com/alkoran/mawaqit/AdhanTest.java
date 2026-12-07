@@ -2,6 +2,7 @@ package com.alkoran.mawaqit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -66,16 +67,12 @@ public class AdhanTest {
     }
 
     @Test
-    public void choosingTheAppAdhanSticksAndChangesTheChannelSound() {
+    public void theAppAdhanIsTheDefaultAndCanBeChanged() {
         Context c = RuntimeEnvironment.getApplication();
-        assertTrue("الافتراضي المفروض ميبقاش أذان التطبيق قبل ما المستخدم يختاره",
-                !PrayerScheduler.usingBundledSound(c));
-
-        PrayerScheduler.setSound(c, PrayerScheduler.bundledSound(c), PrayerScheduler.BUNDLED_SOUND_NAME);
-
-        assertTrue("اختيار أذان التطبيق مش محفوظ", PrayerScheduler.usingBundledSound(c));
+        assertTrue("الافتراضي لازم يكون أذان التطبيق", PrayerScheduler.usingBundledSound(c));
         assertEquals(PrayerScheduler.BUNDLED_SOUND_NAME, PrayerScheduler.soundName(c));
 
+        PrayerScheduler.initChannels(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         assertNotNull(nm);
         NotificationChannel ch = nm.getNotificationChannel(PrayerScheduler.CHANNEL);
@@ -83,6 +80,10 @@ public class AdhanTest {
         assertNotNull("قناة التنبيه من غير صوت", ch.getSound());
         assertEquals("صوت القناة مش أذان التطبيق",
                 PrayerScheduler.bundledSound(c).toString(), ch.getSound().toString());
+
+        PrayerScheduler.setDeviceSound(c);
+        assertTrue("اختيار نغمة الجهاز مش محفوظ", !PrayerScheduler.usingBundledSound(c));
+        assertEquals("نغمة الجهاز", PrayerScheduler.soundName(c));
     }
 
     @Test

@@ -110,6 +110,7 @@ public class MainActivity extends Activity {
         refreshTimes();
         MawaqitWidget.refreshAll(this);
         ensureLocation();
+        FirstRun.showSoundChoiceIfFirstRun(this);
     }
 
     // ------------------------------------------------------------------ shell
