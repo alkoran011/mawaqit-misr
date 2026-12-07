@@ -658,7 +658,7 @@ public final class ContentScreens {
 
     // --------------------------------------------------------------------- fiqh
 
-    /** الفقه: الكتب، وكل كتاب بأبوابه، وكل باب بنصه. */
+    /** الفقه: الكتب، وكل كتاب بفهرس أبوابه، وكل باب بمسائله وأقوال الأئمة اللي فيه. */
     public static View fiqhPage(final Activity a) {
         final FrameLayout host = new FrameLayout(a);
         Ui.rtl(host);
@@ -681,9 +681,8 @@ public final class ContentScreens {
                 LinearLayout card = Ui.card(a, false);
                 card.addView(Ui.text(a, b == null ? "" : b.optString("title"), 17, Ui.TEXT, Ui.display(a)));
                 if (b != null) {
-                    card.addView(Ui.text(a, b.optString("author"), 12, Ui.MUTED, Ui.body(a)));
-                    card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(b, "chapters").length()) + " باب",
-                            12, Ui.GOLD, Ui.body(a)));
+                    card.addView(Ui.text(a, DuaScreen.arabic(b.optInt("chapter_count", 0)) + " باب • "
+                            + DuaScreen.arabic(b.optInt("item_count", 0)) + " مسألة", 12, Ui.GOLD, Ui.body(a)));
                 }
                 card.setOnClickListener(v -> {
                     if (b != null) host.addView(bookPage(a, b));
@@ -699,7 +698,7 @@ public final class ContentScreens {
         return host;
     }
 
-    /** أبواب كتاب فقهي: عنوان كل باب وعدد مسائله. */
+    /** فهرس أبواب الكتاب: كل باب برقمه وعدد مسائله، والضغط عليه بيفتح نصه. */
     static View bookPage(final Activity a, final JSONObject book) {
         final LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -712,20 +711,33 @@ public final class ContentScreens {
         body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 20));
         body.addView(Ui.text(a, book.optString("author") + " • " + book.optString("source"),
                 11, Ui.MUTED, Ui.body(a)));
+        body.addView(Ui.text(a, "فهرس الأبواب — " + DuaScreen.arabic(ContentUi.array(book, "chapters").length()) + " بابًا",
+                12, Ui.GOLD, Ui.body(a)));
 
         JSONArray chapters = ContentUi.array(book, "chapters");
         for (int i = 0; i < chapters.length(); i++) {
             final JSONObject ch = chapters.optJSONObject(i);
             if (ch == null) continue;
-            LinearLayout card = Ui.card(a, false);
-            card.addView(Ui.text(a, ch.optString("title"), 16, Ui.TEXT, Ui.display(a)));
-            card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(ch, "items").length()) + " مسألة",
-                    12, Ui.GOLD, Ui.body(a)));
-            card.setOnClickListener(v -> {
+            LinearLayout row = Ui.row(a);
+            TextView num = Ui.text(a, DuaScreen.arabic(ch.optInt("n", i + 1)), 12, Ui.GOLD, Ui.numbers(a));
+            num.setPadding(0, 0, Ui.dp(a, 10), 0);
+            row.addView(num);
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(Ui.text(a, ch.optString("title"), 15, Ui.TEXT, Ui.display(a)));
+            col.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(ch, "items").length()) + " مسألة",
+                    11, Ui.MUTED, Ui.body(a)));
+            row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+            row.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
+            row.setOnClickListener(v -> {
                 ViewGroup host = (ViewGroup) page.getParent();
                 if (host != null) host.addView(chapterPage(a, ch));
             });
-            body.addView(card, Ui.cardLp(a, 8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = Ui.dp(a, 6);
+            body.addView(row, lp);
         }
 
         page.addView(scroller(a, body), new LinearLayout.LayoutParams(
@@ -733,7 +745,10 @@ public final class ContentScreens {
         return page;
     }
 
-    /** نص الباب: مسألة مسألة، كل واحدة بعنوانها ونصها زي ما جاء في المصدر. */
+    /**
+     * نص الباب: فهرس سريع للمسائل فوق، وبعدين كل مسألة بكارت فيه عنوانها، والأئمة اللي
+     * النص ذكرهم فيها (مالك وأبو حنيفة والشافعي وأحمد) زي ما هو، ونصها من المصدر.
+     */
     static View chapterPage(final Activity a, final JSONObject chapter) {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
@@ -745,23 +760,78 @@ public final class ContentScreens {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 24));
 
-        JSONArray items = ContentUi.array(chapter, "items");
+        final ScrollView scroll = new ScrollView(a);
+        scroll.setFillViewport(true);
+
+        final JSONArray items = ContentUi.array(chapter, "items");
+        final java.util.List<View> cards = new java.util.ArrayList<>();
+
+        // فهرس المسائل: ضغطة بتوّدي على المسألة في نفس الصفحة
+        if (items.length() > 2) {
+            LinearLayout index = new LinearLayout(a);
+            index.setOrientation(LinearLayout.HORIZONTAL);
+            index.setPadding(0, Ui.dp(a, 2), 0, Ui.dp(a, 10));
+            for (int i = 0; i < items.length(); i++) {
+                final int at = i;
+                TextView chip = Ui.text(a, DuaScreen.arabic(i + 1), 12, Ui.TEXT, Ui.numbers(a));
+                chip.setGravity(Gravity.CENTER);
+                chip.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
+                chip.setBackground(Ui.rounded(a, Ui.CARD, 16, Ui.BORDER, 1));
+                chip.setOnClickListener(v -> {
+                    if (at < cards.size()) {
+                        final View target = cards.get(at);
+                        scroll.post(() -> scroll.smoothScrollTo(0, Math.max(0, target.getTop() - Ui.dp(a, 8))));
+                    }
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMarginEnd(Ui.dp(a, 6));
+                index.addView(chip, lp);
+            }
+            android.widget.HorizontalScrollView strip = new android.widget.HorizontalScrollView(a);
+            strip.setHorizontalScrollBarEnabled(false);
+            strip.addView(index);
+            body.addView(strip);
+        }
+
         for (int i = 0; i < items.length(); i++) {
             JSONObject it = items.optJSONObject(i);
             if (it == null) continue;
             LinearLayout card = Ui.card(a, false);
-            String head = it.optString("title");
-            if (!head.isEmpty()) {
-                card.addView(Ui.text(a, head, 13, Ui.GOLD, Ui.display(a)));
-            }
+
+            LinearLayout head = Ui.row(a);
+            TextView num = Ui.text(a, DuaScreen.arabic(i + 1), 12, Ui.MUTED, Ui.numbers(a));
+            num.setPadding(0, 0, Ui.dp(a, 8), 0);
+            head.addView(num);
+            String title = it.optString("title");
+            head.addView(Ui.text(a, title.isEmpty() ? "مسألة" : title, 13, Ui.GOLD, Ui.display(a)),
+                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            card.addView(head);
+
             TextView t = Ui.text(a, it.optString("text"), 16, Ui.TEXT, Ui.body(a));
             t.setLineSpacing(Ui.dp(a, 7), 1f);
-            t.setPadding(0, head.isEmpty() ? 0 : Ui.dp(a, 6), 0, 0);
+            t.setPadding(0, Ui.dp(a, 6), 0, 0);
             card.addView(t);
+
+            // أقوال الأئمة: اللي النص نفسه ذكرهم، من غير أي إضافة من عندنا
+            JSONArray imams = ContentUi.array(it, "imams");
+            if (imams.length() > 0) {
+                StringBuilder sb = new StringBuilder("النص ذكر: ");
+                for (int k = 0; k < imams.length(); k++) {
+                    if (k > 0) sb.append(" • ");
+                    sb.append(imams.optString(k));
+                }
+                TextView badge = Ui.text(a, sb.toString(), 11, Ui.GOLD_DEEP, Ui.body(a));
+                badge.setPadding(0, Ui.dp(a, 8), 0, 0);
+                card.addView(badge);
+            }
+
+            cards.add(card);
             body.addView(card, Ui.cardLp(a, 8));
         }
 
-        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+        scroll.addView(body);
+        page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return page;
     }

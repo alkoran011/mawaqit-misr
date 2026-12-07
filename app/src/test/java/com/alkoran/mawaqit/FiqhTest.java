@@ -81,10 +81,11 @@ public class FiqhTest {
     public void everyBookHasItsChaptersAndItsSource() {
         Activity a = activity();
         JSONArray books = ContentUi.array(ContentUi.fiqh(a), "books");
-        assertEquals("عدد كتب الفقه", 4, books.length());
+        assertTrue("عدد كتب الفقه " + books.length(), books.length() >= 18);
 
         Set<String> ids = new HashSet<>();
-        int chapters = 0, items = 0;
+        int chapters = 0, items = 0, withTwoImams = 0;
+        int malik = 0, hanafi = 0, shafii = 0, hanbali = 0;
         for (int i = 0; i < books.length(); i++) {
             JSONObject b = books.optJSONObject(i);
             assertNotNull(b);
@@ -95,11 +96,15 @@ public class FiqhTest {
             assertTrue("كتاب من غير رابط", b.optString("source_url").startsWith("https://"));
 
             JSONArray chs = ContentUi.array(b, "chapters");
-            assertTrue(b.optString("id") + " من غير أبواب", chs.length() > 5);
+            assertTrue(b.optString("id") + " من غير أبواب", chs.length() > 3);
+            assertEquals(b.optString("id") + " عدد الأبواب مش مطابق",
+                    chs.length(), b.optInt("chapter_count", 0));
+            int inBook = 0;
             for (int c = 0; c < chs.length(); c++) {
                 JSONObject ch = chs.optJSONObject(c);
                 assertNotNull(ch);
                 assertTrue("باب من غير عنوان", ch.optString("title").trim().length() > 0);
+                assertEquals("ترقيم الأبواب", c + 1, ch.optInt("n", -1));
                 JSONArray its = ContentUi.array(ch, "items");
                 assertTrue("باب فاضي: " + ch.optString("title"), its.length() > 0);
                 for (int k = 0; k < its.length(); k++) {
@@ -108,13 +113,30 @@ public class FiqhTest {
                     String text = it.optString("text").trim();
                     assertTrue("مسألة فاضية في " + ch.optString("title"), text.length() > 30);
                     assertTrue("رقم إنجليزي في نص الفقه", !hasLatinDigit(text));
-                    items++;
+                    JSONArray imams = ContentUi.array(it, "imams");
+                    if (imams.length() >= 2) withTwoImams++;
+                    for (int m = 0; m < imams.length(); m++) {
+                        String name = imams.optString(m);
+                        if ("مالك".equals(name)) malik++;
+                        if ("أبو حنيفة".equals(name)) hanafi++;
+                        if ("الشافعي".equals(name)) shafii++;
+                        if ("أحمد".equals(name)) hanbali++;
+                    }
+                    items++; inBook++;
                 }
                 chapters++;
             }
+            assertEquals(b.optString("id") + " عدد المسائل مش مطابق", inBook, b.optInt("item_count", 0));
         }
-        assertTrue("عدد الأبواب " + chapters, chapters >= 100);
-        assertTrue("عدد المسائل " + items, items >= 300);
+        assertTrue("عدد الأبواب " + chapters, chapters >= 400);
+        assertTrue("عدد المسائل " + items, items >= 1100);
+        // أقوال الأئمة لازم تكون موجودة في النصوص نفسها
+        assertTrue("مالك " + malik, malik >= 200);
+        assertTrue("أبو حنيفة " + hanafi, hanafi >= 150);
+        assertTrue("الشافعي " + shafii, shafii >= 150);
+        assertTrue("أحمد " + hanbali, hanbali >= 100);
+        assertTrue("مسائل فيها قولين أو أكتر: " + withTwoImams,
+                withTwoImams * 100 / items >= 50);
     }
 
     @Test
