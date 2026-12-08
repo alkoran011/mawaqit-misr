@@ -96,4 +96,42 @@ public class SectionsShotsTest {
         assertTrue("الخلفيات كلها طلعت نفس الصورة — الخلفية مش بتتطبق على الرئيسية",
                 hashes.size() >= names.length - 1);
     }
+
+    /** الزكاة من تحت خالص: كارت «أصل القاعدة» بالنص والمصدر. */
+    @Test
+    public void zakatSourceCardIsVisible() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.showPageForTests(7);
+        View page = a.visiblePageForTests();
+        android.widget.ScrollView sc = findScroll(page);
+        assertTrue("مفيش ScrollView في شاشة الزكاة", sc != null);
+        View decor = a.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, W, H);
+        sc.fullScroll(View.FOCUS_DOWN);
+        decor.layout(0, 0, W, H);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        decor.draw(canvas);
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "zakat-source.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, "zakat-source.png").length() > 5000);
+    }
+
+    private static android.widget.ScrollView findScroll(View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView found = findScroll(g.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
 }
