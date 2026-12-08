@@ -152,11 +152,35 @@ public class BackAndSunriseTest {
     }
 
     @Test
-    public void theSunriseSwitchIsInTheSettingsScreen() {
+    public void theSunriseSwitchIsInTheSettingsScreen() throws Exception {
         MainActivity a = activity();
         a.showSettings();
         View root = a.findViewById(android.R.id.content);
-        assertNotNull("سويتش الشروق مش في الإعدادات", findText(root, "الشروق"));
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2160, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2160);
+
+        View sunrise = findText(root, "الشروق");
+        assertNotNull("سويتش الشروق مش في الإعدادات", sunrise);
+
+        // صورة لقسم التنبيهات كله: الشروق لازم يبان فيه زي باقي الأوقات
+        View from = findText(root, "تنبيه عند وقت كل صلاة");
+        assertNotNull(from);
+        View body = (View) from.getParent();
+        int top = from.getTop() - 60;
+        int bottom = sunrise.getTop() + sunrise.getHeight() + 30;
+        int height = Math.max(1, bottom - top);
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(1080, height,
+                android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+        canvas.translate(0, -top);
+        body.draw(canvas);
+        java.io.File dir = new java.io.File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(dir, "settings-sunrise-switch.png"));
+        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
     }
 
     private long prayerToday(Context c, int index) {

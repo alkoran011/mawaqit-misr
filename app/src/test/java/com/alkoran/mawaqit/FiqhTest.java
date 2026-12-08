@@ -139,6 +139,50 @@ public class FiqhTest {
                 withTwoImams * 100 / items >= 50);
     }
 
+    /** فقه المرأة وفتاوى المرأة: موجودين، بنصوصهم ومصادرهم، ومفيش حرف من عندنا. */
+    @Test
+    public void womensFiqhAndFatwasAreThere() throws Exception {
+        Activity a = activity();
+        JSONArray books = ContentUi.array(ContentUi.fiqh(a), "books");
+        JSONObject women = null, fatwas = null;
+        for (int i = 0; i < books.length(); i++) {
+            JSONObject b = books.optJSONObject(i);
+            if (b == null) continue;
+            if ("women-fiqh".equals(b.optString("id"))) women = b;
+            if ("women-fatwas".equals(b.optString("id"))) fatwas = b;
+        }
+        assertNotNull("فقه المرأة مش موجود", women);
+        assertNotNull("فتاوى المرأة مش موجودة", fatwas);
+
+        for (JSONObject b : new JSONObject[]{women, fatwas}) {
+            assertTrue("كتاب من غير مصدر", b.optString("source").length() > 5);
+            assertTrue("كتاب من غير رابط مصدر", b.optString("source_url").startsWith("https://"));
+            JSONArray chs = ContentUi.array(b, "chapters");
+            assertTrue(b.optString("id") + " أبواب قليلة", chs.length() >= 4);
+            int items = 0;
+            for (int c = 0; c < chs.length(); c++) {
+                JSONObject ch = chs.optJSONObject(c);
+                JSONArray its = ContentUi.array(ch, "items");
+                assertTrue("باب فاضي: " + ch.optString("title"), its.length() > 0);
+                for (int k = 0; k < its.length(); k++) {
+                    String text = its.optJSONObject(k).optString("text").trim();
+                    assertTrue("مسألة فاضية", text.length() > 30);
+                    assertTrue("رقم إنجليزي في النص", !hasLatinDigit(text));
+                    assertTrue("مسألة من غير نسبة للمصدر في أولها", 
+                            k > 0 || text.contains("ar.wikisource.org") || text.contains("ويكي مصدر"));
+                    items++;
+                }
+            }
+            assertEquals(b.optString("id") + " عدد المسائل مش مطابق", items, b.optInt("item_count", 0));
+            assertTrue(b.optString("id") + " مسائل قليلة", items >= 20);
+        }
+
+        shot(layout(ContentScreens.fiqhPage(a)), "fiqh-books-women.png");
+        shot(layout(ContentScreens.bookPage(a, women)), "fiqh-women-chapters.png");
+        JSONArray chs = ContentUi.array(women, "chapters");
+        shot(layout(ContentScreens.chapterPage(a, chs.optJSONObject(0))), "fiqh-women-chapter.png");
+    }
+
     @Test
     public void theFiqhScreensRender() throws Exception {
         Activity a = activity();
