@@ -126,10 +126,8 @@ public final class PostsScreen {
         posts.removeAllViews();
         List<PostsRepo.Post> list = PostsRepo.all(a);
         if (list.isEmpty()) {
-            TextView empty = Ui.text(a, "مفيش منشورات لسه — أول منشور يبقى بتاعك.", 13, Ui.MUTED, Ui.body(a));
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 10));
-            posts.addView(empty);
+            posts.addView(Ui.emptyState(a, "مفيش منشورات لسه",
+                    "أول منشور يبقى بتاعك، وبيتحفظ على جهازك."));
             return;
         }
         for (PostsRepo.Post p : list) {
