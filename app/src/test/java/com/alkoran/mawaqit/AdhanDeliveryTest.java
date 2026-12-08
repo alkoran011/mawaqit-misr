@@ -213,23 +213,24 @@ public class AdhanDeliveryTest {
                 View.MeasureSpec.makeMeasureSpec(2160, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, 1080, 2160);
 
-        // القسم تحت قسم التنبيهات، فاللقطة بتتحرك ليه عشان يبان بعينه مش يتقص
+        // القسم تحت قسم التنبيهات، فبنصوّر المنطقة بتاعته لوحدها من نفس الشاشة المرسومة
         View header = findView(root, "فحص الأذان");
         assertNotNull("عنوان قسم فحص الأذان مش موجود", header);
-        ScrollView scroll = findScroll(root);
-        if (scroll != null) {
-            int y = 0;
-            View v = header;
-            while (v != null && v != scroll) {
-                y += v.getTop();
-                v = v.getParent() instanceof View ? (View) v.getParent() : null;
-            }
-            scroll.scrollTo(0, Math.max(0, y - 60));
-            root.layout(0, 0, 1080, 2160);
+        View listen = findView(root, "اسمع الأذان دلوقتي");
+        assertNotNull("زرار اسمع الأذان مش موجود", listen);
+        View body = (View) header.getParent();
+        int top = header.getTop();
+        int bottom = listen.getTop() + listen.getHeight();
+        for (int i = 0; i < ((ViewGroup) body).getChildCount(); i++) {
+            View child = ((ViewGroup) body).getChildAt(i);
+            if (child.getTop() >= top && child.getBottom() > bottom) bottom = child.getBottom();
         }
+        int height = Math.max(1, bottom - top);
 
-        Bitmap bmp = Bitmap.createBitmap(1080, 2160, Bitmap.Config.ARGB_8888);
-        root.draw(new Canvas(bmp));
+        Bitmap bmp = Bitmap.createBitmap(1080, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.translate(0, -top);
+        body.draw(canvas);
         File dir = new File("build/screenshots");
         assertTrue(dir.exists() || dir.mkdirs());
         FileOutputStream out = new FileOutputStream(new File(dir, "settings-adhan-check.png"));
