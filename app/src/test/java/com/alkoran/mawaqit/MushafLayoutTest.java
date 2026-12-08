@@ -85,17 +85,20 @@ public class MushafLayoutTest {
                 assertTrue("سطر في صفحة " + page + " مش ممتد للآخر: " + f, f > 0.93f);
                 assertTrue("سطر طالع بره الهامش في صفحة " + page + ": " + f, f < 1.02f);
             }
-            assertTrue("صفحة " + page + " فيها سطور قليلة: " + checked, checked >= 10);
+            assertTrue("صفحة " + page + " فيها سطور قليلة: " + checked, checked >= 6);
         }
     }
 
     @Test
-    public void thePageCarriesFifteenLines() {
+    public void thePageIsFilledFromTopToBottom() {
         Activity a = activity();
-        for (int page : new int[]{2, 42, 100}) {
+        for (int page : new int[]{1, 2, 3, 42, 100, 604}) {
             MushafView v = render(a, page);
-            assertEquals("عدد سطور صفحة " + page, 15, v.lineCountForTests());
-            assertTrue("الصفحة مش مالية الشاشة", v.bottomOfLastLineForTests() > H * 0.85f);
+            int lines = Mushaf.page(a, page).lines.size();
+            assertEquals("عدد سطور صفحة " + page, lines, v.lineCountForTests());
+            assertTrue("سطور صفحة " + page + " مش مالية الشاشة: "
+                            + v.bottomOfLastLineForTests(),
+                    v.bottomOfLastLineForTests() > H * 0.85f);
         }
     }
 

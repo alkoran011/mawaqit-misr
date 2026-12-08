@@ -121,8 +121,9 @@ public class MushafView extends View {
         // بنحافظ على اللي في وسط الشاشة في نفس مكانه بعد التكبير
         float cx = (scrollX + getWidth() / 2f) / zoom;
         float cy = (scrollY + getHeight() / 2f) / zoom;
+        boolean wasFitted = zoom <= 1.001f;
         zoom = next;
-        if (zoom <= 1.001f) { scrollX = 0; scrollY = 0; }
+        if (zoom <= 1.001f || wasFitted) { scrollX = 0; scrollY = 0; }
         else {
             scrollX = cx * zoom - getWidth() / 2f;
             scrollY = cy * zoom - getHeight() / 2f;
@@ -290,8 +291,9 @@ public class MushafView extends View {
         titleSize = Math.min(textSize * 0.92f, headH * 0.78f);
         bismSize = textSize * 0.92f;
 
-        // ١٥ سطر بالظبط، ماليين الصفحة من تحت الترويسة للتذييل
-        lineH = linesArea / LINES;
+        // سطور الصفحة مالية المساحة كلها من تحت الترويسة للتذييل. الصفحة اللي فيها سطور
+        // أقل (زي أول البقرة) بتتفرش على نفس المساحة زي المطبوع بالظبط
+        lineH = linesArea / Math.max(1, page.lines.size());
         float blockTop = headH;
 
         Paint.FontMetrics fm = ink.getFontMetrics();
