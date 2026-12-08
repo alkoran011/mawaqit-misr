@@ -92,12 +92,48 @@ public final class AboutScreen {
 
         body.addView(paragraph(a, T_SOURCES), Ui.cardLp(a, 10));
 
+        // رقم النسخة والبناء ظاهرين، عشان أي حد يتأكد إن اللي عنده آخر نسخة
+        LinearLayout ver = Ui.card(a, false);
+        TextView vLine = Ui.text(a, versionLine(a), 15, Ui.GOLD, Ui.body(a));
+        ver.addView(vLine);
+        TextView vNote = Ui.text(a,
+                "لو الرقم اللي عندك مش زي اللي في لينك التحديث، يبقى النسخة القديمة لسه متركبة.",
+                12, Ui.MUTED, Ui.body(a));
+        vNote.setLineSpacing(Ui.dp(a, 4), 1f);
+        ver.addView(vNote);
+        body.addView(ver, Ui.cardLp(a, 8));
+
         ScrollView s = new ScrollView(a);
         s.setFillViewport(true);
         s.addView(body);
         page.addView(s, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return page;
+    }
+
+    /** أرقام عربية في أي نص. */
+    static String arabicDigits(String s) {
+        StringBuilder sb = new StringBuilder(s == null ? 0 : s.length());
+        if (s == null) return "";
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            sb.append(c >= '0' && c <= '9' ? (char) ('٠' + (c - '0')) : c);
+        }
+        return sb.toString();
+    }
+
+    /** «الإصدار ١.٨ — بناء ١٢١٠»: النسخة اللي متركبة فعلًا على الجهاز. */
+    static String versionLine(Activity a) {
+        String name = "1.8";
+        long code = 0;
+        try {
+            android.content.pm.PackageInfo pi = a.getPackageManager()
+                    .getPackageInfo(a.getPackageName(), 0);
+            if (pi.versionName != null) name = pi.versionName;
+            code = android.os.Build.VERSION.SDK_INT >= 28
+                    ? pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception ignored) { }
+        return "الإصدار " + arabicDigits(name) + " — بناء " + Mushaf.arabic((int) code);
     }
 
     private static View paragraph(Activity a, String text) {

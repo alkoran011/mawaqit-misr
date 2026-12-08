@@ -162,4 +162,26 @@ public class AboutTest {
 
         shot(page, "dua-deceased.png");
     }
+
+    private static boolean latinDigits(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '0' && c <= '9') return true;
+        }
+        return false;
+    }
+
+    /** رقم النسخة والبناء لازم يبانوا في «من نحن» عشان أي حد يعرف اللي متركب عنده. */
+    @Test
+    public void theAboutScreenShowsWhichBuildIsInstalled() {
+        Activity a = activity();
+        View v = AboutScreen.create(a);
+        String found = null;
+        for (TextView t : allTextViews(v)) {
+            String s = t.getText() == null ? "" : t.getText().toString();
+            if (s.contains("بناء")) found = s;
+        }
+        assertNotNull("رقم البناء مش ظاهر في «من نحن»", found);
+        assertTrue("رقم البناء لازم يكون بأرقام عربية: " + found, !latinDigits(found));
+    }
 }
