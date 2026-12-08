@@ -52,8 +52,15 @@ def main():
     check("إعادة الجدولة عند تغيير الوقت", "TIME_SET" in manifest, "TIME_SET مسجل")
     check("إعادة الجدولة عند تغيير المنطقة الزمنية", "TIMEZONE_CHANGED" in manifest,
           "TIMEZONE_CHANGED مسجل")
-    check("لا يوجد إذن إنترنت (مفيش إعلانات ولا تحميل)", "android.permission.INTERNET" not in manifest,
-          "INTERNET غير معلن")
+    # الإنترنت مسموح لحاجتين بس: تنزيل صوت التلاوة (وبيتحفظ بعد كده)، وقسم التفاعل.
+    # اللي ممنوع هو الإعلانات والتتبع: مفيش إذن AD_ID، ومفيش مكتبة إعلانات ولا تحليل.
+    check("إذن الإنترنت معلن (صوت التلاوة وقسم التفاعل)", "android.permission.INTERNET" in manifest,
+          "INTERNET معلن")
+    check("مفيش إذن معرّف الإعلانات", "AD_ID" not in manifest, "AD_ID غير معلن")
+    check("مفيش مكتبة إعلانات ولا تحليل",
+          not any(k in gradle for k in ("play-services-ads", "admob", "firebase-analytics",
+                                        "appsflyer", "facebook-android-sdk", "unity-ads")),
+          "الاعتماديات مفيهاش إعلانات ولا تحليل")
 
     # --- alarm scheduling ---------------------------------------------------------
     check("نوع المنبه الدقيق", "setAlarmClock(" in sched,
