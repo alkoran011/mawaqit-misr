@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.icu.util.IslamicCalendar;
@@ -68,7 +69,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[19];
+    private final View[] pages = new View[20];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -78,6 +79,15 @@ public class MainActivity extends Activity {
     private final LinearLayout[] rows = new LinearLayout[6];
     private final TextView[] timeViews = new TextView[6];
     private final ImageView[] bells = new ImageView[6];
+
+    // الرئيسية الجديدة: كارت الصلاة، الخمس صلوات في سطر، التاريخ، شريط الأقسام، آية اليوم
+    private CountdownRing homeRing;
+    private TextView homeNextName, homeNextTime, homeDate, homeAyah, homeAyahSource;
+    private final TextView[] homePrayerNames = new TextView[5];
+    private final TextView[] homePrayerTimes = new TextView[5];
+    private android.graphics.Typeface quranTf;
+    /** الصلوات الخمس في سطر الرئيسية (الشروق مش صلاة). */
+    private static final int[] HOME_PRAYERS = {0, 2, 3, 4, 5};
 
     private TextView soundLabel, methodButton;
     private final Button[] preButtons = new Button[6];
@@ -153,6 +163,7 @@ public class MainActivity extends Activity {
         pages[16] = ContentScreens.searchPage(this);
         pages[17] = ContentScreens.storiesSectionsPage(this);
         pages[18] = MosquesScreen.create(this);
+        pages[19] = buildSectionsPage();
         for (View p : pages) content.addView(p);
 
         Ui.tintInteractive(root);
@@ -281,8 +292,232 @@ public class MainActivity extends Activity {
         return backCallbackInstalled;
     }
 
-    /** Home: every section on one screen, one word each, one icon family. */
+    /**
+     * الرئيسية: كارت الصلاة بالدايرة، الخمس صلوات في سطر، التاريخ، شريط الأقسام، آية اليوم.
+     * المحتوى بيتوزّع على طول الشاشة: الفراغ كله بيروح لكارت الآية اللي في الآخر.
+     */
     private View buildHomePage() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(Ui.dp(this, 18), Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 2));
+        Ui.rtl(top);
+
+        TextView title = Ui.text(this, getString(R.string.app_name), 24, Ui.GOLD, Ui.display(this));
+        top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView chip = Ui.text(this, cityName + " ▾", 12, Ui.TEXT, Ui.body(this));
+        chip.setGravity(Gravity.CENTER);
+        chip.setBackground(Ui.rounded(this, Ui.CARD, 30, Ui.BORDER, 1));
+        chip.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
+        chip.setOnClickListener(v -> showCityPicker());
+        top.addView(chip);
+        chips.add(chip);
+        page.addView(top);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 12));
+
+        // ١) كارت الصلاة الجاية: الاسم والوقت بره، والدايرة فيها العد التنازلي بس
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackground(Ui.rounded(this, Ui.CARD, 24, Ui.GOLD_DEEP, 1));
+        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
+        Ui.rtl(card);
+
+        homeRing = new CountdownRing(this);
+        homeRing.setCompact(true);
+        card.addView(homeRing, new LinearLayout.LayoutParams(Ui.dp(this, 104), Ui.dp(this, 104)));
+
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ilp.setMarginStart(Ui.dp(this, 14));
+        card.addView(info, ilp);
+
+        TextView cap = Ui.text(this, "الصلاة الجاية", 12, Ui.MUTED, Ui.body(this));
+        cap.setGravity(Gravity.END);
+        info.addView(cap);
+        homeNextName = Ui.text(this, "—", 34, Ui.GOLD, Ui.display(this));
+        homeNextName.setGravity(Gravity.END);
+        info.addView(homeNextName);
+        homeNextTime = Ui.text(this, "--:--", 20, Ui.TEXT, Ui.numbers(this));
+        homeNextTime.setGravity(Gravity.END);
+        info.addView(homeNextTime);
+
+        body.addView(card, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // ٢) الخمس صلوات في سطر واحد، الجاية بلون الدهب
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Ui.rtl(row);
+        for (int k = 0; k < HOME_PRAYERS.length; k++) {
+            final int idx = HOME_PRAYERS[k];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setBackground(Ui.rounded(this, Ui.CARD, 16, Ui.BORDER, 1));
+            cell.setPadding(Ui.dp(this, 4), Ui.dp(this, 9), Ui.dp(this, 4), Ui.dp(this, 9));
+
+            TextView nm = Ui.text(this, PRAYERS[idx], 12, Ui.MUTED, Ui.body(this));
+            nm.setGravity(Gravity.CENTER);
+            cell.addView(nm);
+            TextView tv = Ui.text(this, "--:--", 13, Ui.TEXT, Ui.numbers(this));
+            tv.setGravity(Gravity.CENTER);
+            cell.addView(tv);
+
+            homePrayerNames[k] = nm;
+            homePrayerTimes[k] = tv;
+            cell.setOnClickListener(v -> showPage(1));
+
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            clp.setMarginStart(k == 0 ? 0 : Ui.dp(this, 6));
+            row.addView(cell, clp);
+        }
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = Ui.dp(this, 10);
+        body.addView(row, rlp);
+
+        // ٣) سطر التاريخ (هجري محسوب + ميلادي)
+        homeDate = Ui.text(this, "", 12, Ui.MUTED, Ui.body(this));
+        homeDate.setGravity(Gravity.CENTER);
+        homeDate.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 12));
+        body.addView(homeDate);
+
+        // ٤) شريط واحد متصل، صغير، في نص الشاشة، فيه الأيقونات الناقصة
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setGravity(Gravity.CENTER);
+        strip.setBackground(Ui.rounded(this, Color.parseColor("#070B14"), 18, Ui.BORDER, 1));
+        strip.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
+        Ui.rtl(strip);
+
+        String[] stripNames = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة"};
+        int[] stripIcons = {MiniIcon.BOOK, MiniIcon.CHECK, MiniIcon.HEART, MiniIcon.STAR, MiniIcon.BEADS};
+        int[] stripTargets = {19, 19, 9, 19, 5};
+        for (int k = 0; k < stripNames.length; k++) {
+            if (k > 0) {
+                View sep = new View(this);
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                        Math.max(1, Ui.dp(this, 0.5f)), Ui.dp(this, 20));
+                sep.setBackgroundColor(Ui.BORDER);
+                strip.addView(sep, sp);
+            }
+            final int target = stripTargets[k];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            cell.addView(new MiniIcon(this, stripIcons[k]),
+                    new LinearLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19)));
+            TextView label = Ui.text(this, stripNames[k], 10, Ui.MUTED, Ui.body(this));
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(1);
+            label.setPadding(0, Ui.dp(this, 4), 0, 0);
+            cell.addView(label);
+            cell.setOnClickListener(v -> showPage(target));
+            strip.addView(cell, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.gravity = Gravity.CENTER_HORIZONTAL;
+        body.addView(strip, slp);
+
+        // ٥) آية اليوم: بتاخد الفراغ الباقي كله، والنص بيتقرأ من الحزمة بكود
+        LinearLayout ayahCard = new LinearLayout(this);
+        ayahCard.setOrientation(LinearLayout.VERTICAL);
+        ayahCard.setGravity(Gravity.CENTER);
+        ayahCard.setBackground(Ui.rounded(this, Ui.CARD, 20, Ui.BORDER, 1));
+        ayahCard.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+
+        homeAyah = Ui.text(this, "", 20, Ui.TEXT, quranTypeface());
+        homeAyah.setGravity(Gravity.CENTER);
+        homeAyah.setLineSpacing(Ui.dp(this, 9), 1f);
+        ayahCard.addView(homeAyah);
+
+        homeAyahSource = Ui.text(this, "", 11, Ui.GOLD_DEEP, Ui.body(this));
+        homeAyahSource.setGravity(Gravity.CENTER);
+        homeAyahSource.setPadding(0, Ui.dp(this, 12), 0, 0);
+        ayahCard.addView(homeAyahSource);
+
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        alp.topMargin = Ui.dp(this, 12);
+        body.addView(ayahCard, alp);
+
+        scroll.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    private android.graphics.Typeface quranTypeface() {
+        if (quranTf == null) {
+            try {
+                quranTf = android.graphics.Typeface.createFromAsset(getAssets(), "fonts/AmiriQuran.ttf");
+            } catch (Throwable t) {
+                quranTf = Ui.display(this);
+            }
+        }
+        return quranTf;
+    }
+
+    /** آية اليوم: النص من quran.json بكود، والليّاوت مافيهوش ولا حرف منها. */
+    private void setAyahOfDay() {
+        if (homeAyah == null) return;
+        String raw = QuranReader.ayahOfTheDay(this);
+        if (raw == null || raw.isEmpty()) {
+            homeAyah.setText("");
+            homeAyahSource.setText("");
+            return;
+        }
+        String[] parts = raw.split("\\|", 3);
+        if (parts.length < 3) return;
+        homeAyah.setText("\uFD3F" + parts[2] + "\uFD3E");
+        String[] key = parts[0].split(":");
+        String ayahNo = key.length == 2 ? Mushaf.arabic(Integer.parseInt(key[1])) : "";
+        homeAyahSource.setText("سورة " + parts[1] + " — الآية " + ayahNo);
+    }
+
+    /** التاريخ الهجري محسوب بتقويم أم القرى (java.time.HijrahDate)، مش نص ثابت. */
+    private String hijriToday() {
+        java.time.chrono.HijrahDate h = java.time.chrono.HijrahDate.now();
+        int day = h.get(java.time.temporal.ChronoField.DAY_OF_MONTH);
+        int month = h.get(java.time.temporal.ChronoField.MONTH_OF_YEAR);
+        int year = h.get(java.time.temporal.ChronoField.YEAR);
+        return Ui.arabicDigits(day + " " + HIJRI_MONTHS[Math.max(0, Math.min(11, month - 1))] + " " + year + " هـ");
+    }
+
+    /** الجاية بلون الدهب في سطر الصلوات. */
+    private void highlightHome(int index) {
+        for (int k = 0; k < HOME_PRAYERS.length; k++) {
+            if (homePrayerNames[k] == null) continue;
+            boolean on = HOME_PRAYERS[k] == index;
+            homePrayerNames[k].setTextColor(on ? Ui.GOLD : Ui.MUTED);
+            homePrayerTimes[k].setTextColor(on ? Ui.GOLD : Ui.TEXT);
+        }
+    }
+
+    /**
+     * شاشة كل الأقسام: بتتبني هنا لحد ما تاخد مكانها الصح في الترتيب الجديد،
+     * ومحدش بيوصلها من الشريط السفلي.
+     */
+    private View buildSectionsPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(header(getString(R.string.app_name)));
@@ -1368,11 +1603,18 @@ public class MainActivity extends Activity {
         for (TextView c : chips) c.setText(cityName + " ▾");
         for (TextView d : dates) d.setText(dateText);
         for (TextView h : hijris) h.setText(hijriText);
+        if (homeDate != null) homeDate.setText(hijriToday() + " — " + dateText);
 
         double[] t = timesForToday();
         for (int i = 0; i < 6; i++) {
             if (timeViews[i] != null) timeViews[i].setText(Ui.arabicDigits(PrayerCalc.hhmm(t[i])));
         }
+        for (int k = 0; k < HOME_PRAYERS.length; k++) {
+            if (homePrayerTimes[k] != null) {
+                homePrayerTimes[k].setText(Ui.arabicDigits(PrayerCalc.hhmm(t[HOME_PRAYERS[k]])));
+            }
+        }
+        setAyahOfDay();
         if (timesNote != null) {
             timesNote.setText("الحساب: " + PrayerScheduler.methodName(this) + " — بيتم على الجهاز");
         }
@@ -1419,12 +1661,25 @@ public class MainActivity extends Activity {
             nextAt = start + 86400000L + Math.round((tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR]) * 60000.0);
             ring.setData("الفجر (غداً)", PrayerCalc.hhmm(tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR]),
                     countdown(nextAt - now), fraction(prevAt, nextAt, now));
+            if (homeRing != null) {
+                homeNextName.setText("الفجر");
+                homeNextTime.setText(Ui.arabicDigits(
+                        PrayerCalc.hhmm(tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR])));
+                homeRing.setData("", "", countdown(nextAt - now), fraction(prevAt, nextAt, now));
+                highlightHome(-1);
+            }
             highlight(-1);
             return;
         }
 
         ring.setData(PRAYERS[next], PrayerCalc.hhmm(t[next]), countdown(nextAt - now),
                 fraction(prevAt, nextAt, now));
+        if (homeRing != null) {
+            homeNextName.setText(PRAYERS[next]);
+            homeNextTime.setText(Ui.arabicDigits(PrayerCalc.hhmm(t[next])));
+            homeRing.setData("", "", countdown(nextAt - now), fraction(prevAt, nextAt, now));
+            highlightHome(next);
+        }
         highlight(next);
     }
 

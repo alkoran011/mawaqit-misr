@@ -85,4 +85,26 @@ public final class QuranReader {
             return "";
         }
     }
+
+    /**
+     * آية اليوم: بتتغيّر كل يوم وبتلف على المصحف كله، ونصها بيتقرأ من الحزمة المتحققة نفسها
+     * (quran.json — Tanzil) بكود، مش مكتوب في الليّاوت. بترجع "سورة:آية|اسم السورة|النص".
+     */
+    public static String ayahOfTheDay(Context c) {
+        org.json.JSONArray list = ContentUi.array(ContentUi.quran(c), "surahs");
+        int total = 0;
+        for (int i = 0; i < list.length(); i++) total += ContentUi.array(list.optJSONObject(i), "ayahs").length();
+        if (total <= 0) return "";
+        int idx = (int) Math.floorMod(java.time.LocalDate.now().toEpochDay(), (long) total);
+        for (int i = 0; i < list.length(); i++) {
+            org.json.JSONObject s = list.optJSONObject(i);
+            int n = ContentUi.array(s, "ayahs").length();
+            if (idx < n) {
+                org.json.JSONObject a = ContentUi.array(s, "ayahs").optJSONObject(idx);
+                return (i + 1) + ":" + (idx + 1) + "|" + s.optString("name") + "|" + a.optString("text");
+            }
+            idx -= n;
+        }
+        return "";
+    }
 }

@@ -22,6 +22,7 @@ public class CountdownRing extends View {
     private String time = "--:--";
     private String countdown = "";
     private float fraction = 0f;
+    private boolean compact = false;
 
     public CountdownRing(Context context) {
         super(context);
@@ -54,6 +55,12 @@ public class CountdownRing extends View {
         cdPaint.setTypeface(Ui.numbers(context));
     }
 
+    /** الوضع الصغير: دايرة صغيرة جوه كارت الرئيسية، وبس العد التنازلي اللي جواها. */
+    public void setCompact(boolean c) {
+        compact = c;
+        invalidate();
+    }
+
     public void setData(String name, String time, String countdown, float fraction) {
         this.name = Ui.arabicDigits(name);
         this.time = Ui.arabicDigits(time);
@@ -67,15 +74,23 @@ public class CountdownRing extends View {
         float w = getWidth(), h = getHeight();
         float cx = w / 2f, cy = h / 2f;
         float d = getResources().getDisplayMetrics().density;
-        float stroke = 10 * d;
+        float stroke = (compact ? 5.5f : 10f) * d;
         float radius = Math.min(w, h) / 2f - stroke;
         oval.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        track.setStrokeWidth(stroke);
+        progress.setStrokeWidth(stroke);
 
         canvas.drawArc(oval, 0f, 360f, false, track);
         canvas.drawArc(oval, -90f, 360f * fraction, false, progress);
 
-        canvas.drawText(name, cx, cy - 26 * d, namePaint);
-        canvas.drawText(time, cx, cy + 18 * d, timePaint);
-        canvas.drawText(countdown, cx, cy + 48 * d, cdPaint);
+        if (compact) {
+            cdPaint.setTextSize(19 * d);
+            canvas.drawText(countdown, cx, cy + 7 * d, cdPaint);
+        } else {
+            cdPaint.setTextSize(16 * d);
+            canvas.drawText(name, cx, cy - 26 * d, namePaint);
+            canvas.drawText(time, cx, cy + 18 * d, timePaint);
+            canvas.drawText(countdown, cx, cy + 48 * d, cdPaint);
+        }
     }
 }
