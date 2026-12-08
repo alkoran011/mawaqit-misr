@@ -27,8 +27,8 @@ public class SectionsShotsTest {
     @Test
     public void everyNewSectionDraws() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        int[][] pages = {{23, 0}, {24, 0}, {22, 0}, {4, 0}};
-        String[] names = {"wird.png", "wallpapers.png", "prayer-calendar.png", "quran-hub.png"};
+        int[][] pages = {{23, 0}, {24, 0}, {22, 0}, {4, 0}, {7, 0}};
+        String[] names = {"wird.png", "wallpapers.png", "prayer-calendar.png", "quran-hub.png", "zakat.png"};
         for (int i = 0; i < pages.length; i++) {
             a.showPageForTests(pages[i][0]);
             View decor = a.getWindow().getDecorView();
