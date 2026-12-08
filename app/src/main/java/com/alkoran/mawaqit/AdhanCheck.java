@@ -28,6 +28,7 @@ public final class AdhanCheck {
     public static final int FIX_BATTERY = 5;
     public static final int FIX_VOLUME = 6;
     public static final int FIX_MASTER = 7;
+    public static final int FIX_CHOOSE = 8;
 
     public static final class Item {
         public final String label;
@@ -62,6 +63,11 @@ public final class AdhanCheck {
                 master ? FIX_NONE : FIX_MASTER, "فعّله"));
 
         Uri wanted = PrayerScheduler.soundUriFor(ctx);
+        boolean chosen = wanted != null;
+        out.add(new Item("صوت الأذان مختار", chosen,
+                chosen ? PrayerScheduler.soundName(ctx) : "الصوت الحالي «بدون صوت» — مفيش صوت هيطلع",
+                chosen ? FIX_NONE : FIX_CHOOSE, "خلّيه أذان التطبيق"));
+
         String channelId = PrayerScheduler.channelFor(ctx, PrayerCalc.ASR);
         NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(channelId);
         Uri actual = ch == null ? null : ch.getSound();

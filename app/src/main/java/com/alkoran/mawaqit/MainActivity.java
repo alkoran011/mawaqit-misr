@@ -1170,6 +1170,15 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "على الأغلب زوّد «صوت المنبه» أو «الوسائط» مش المكالمات",
                         Toast.LENGTH_LONG).show();
                 break;
+            case AdhanCheck.FIX_CHOOSE:
+                PrayerScheduler.setSound(this, PrayerScheduler.bundledSound(this),
+                        PrayerScheduler.BUNDLED_SOUND_NAME);
+                if (soundLabel != null) {
+                    soundLabel.setText("الصوت الحالي: " + PrayerScheduler.soundName(this));
+                }
+                Toast.makeText(this, "بقى أذان التطبيق — شغال من غير نت", Toast.LENGTH_LONG).show();
+                fillAdhanCheck();
+                break;
             case AdhanCheck.FIX_MASTER:
                 prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
                 PrayerScheduler.initChannels(this);
