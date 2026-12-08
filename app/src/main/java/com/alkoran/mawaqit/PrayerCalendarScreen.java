@@ -104,35 +104,28 @@ public final class PrayerCalendarScreen {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
-            row.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8));
+            row.setPadding(Ui.dp(a, 8), Ui.dp(a, 3), Ui.dp(a, 8), Ui.dp(a, 3));
             Ui.rtl(row);
 
-            LinearLayout dayCol = new LinearLayout(a);
-            dayCol.setOrientation(LinearLayout.VERTICAL);
-            dayCol.setGravity(Gravity.CENTER);
-            TextView dnum = Ui.text(a, Mushaf.arabic(day), 15, Ui.TEXT, Ui.numbers(a));
-            dnum.setGravity(Gravity.CENTER);
-            dayCol.addView(dnum);
             java.time.chrono.HijrahDate h = java.time.chrono.HijrahDate.from(
                     java.time.LocalDate.of(year, month, day));
-            TextView hnum = Ui.text(a, "هـ " + Mushaf.arabic(
-                    h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)), 9, Ui.MUTED, Ui.body(a));
-            hnum.setGravity(Gravity.CENTER);
-            dayCol.addView(hnum);
+            TextView dnum = Ui.text(a, Mushaf.arabic(day) + "/" + Mushaf.arabic(
+                    h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)), 10, Ui.MUTED, Ui.numbers(a));
+            dnum.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                    Ui.dp(a, 44), ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.setMarginEnd(Ui.dp(a, 8));
-            row.addView(dayCol, dlp);
+                    Ui.dp(a, 46), ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.setMarginEnd(Ui.dp(a, 6));
+            row.addView(dnum, dlp);
 
             for (int k = 0; k < FIVE.length; k++) {
                 LinearLayout col = new LinearLayout(a);
                 col.setOrientation(LinearLayout.VERTICAL);
                 col.setGravity(Gravity.CENTER);
-                TextView nm = Ui.text(a, FIVE[k], 9, Ui.MUTED, Ui.body(a));
+                TextView nm = Ui.text(a, FIVE[k], 8, Ui.MUTED, Ui.body(a));
                 nm.setGravity(Gravity.CENTER);
                 col.addView(nm);
                 TextView tm = Ui.text(a, Ui.arabicDigits(
-                        PrayerCalc.hhmm(t[FIVE_INDEX[k]] + off[FIVE_INDEX[k]])), 11, Ui.TEXT, Ui.numbers(a));
+                        PrayerCalc.hhmm(t[FIVE_INDEX[k]] + off[FIVE_INDEX[k]])), 10, Ui.TEXT, Ui.numbers(a));
                 tm.setGravity(Gravity.CENTER);
                 col.addView(tm);
                 row.addView(col, new LinearLayout.LayoutParams(
@@ -141,7 +134,7 @@ public final class PrayerCalendarScreen {
 
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = Ui.dp(a, 6);
+            rlp.bottomMargin = Ui.dp(a, 3);
             body.addView(row, rlp);
         }
 

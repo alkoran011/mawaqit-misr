@@ -195,12 +195,12 @@ public final class Ui {
     /** خلفية الشاشة: لون أو تدرّج، وفوقه النقش لو الاتجاه فيه نقش. */
     /** خلفيات التطبيق: ألوان وتدرجات من هوية التطبيق بس، من غير أي صور. */
     public static final int[][] WALLPAPERS = {
-            {0x0A0F1C, 0x131C2E},
-            {0x08101F, 0x0E2A2E},
-            {0x0B0F14, 0x1A1420},
-            {0x0C1220, 0x06090F},
-            {0x101418, 0x1B2430},
-            {0x0A0F1C, 0x22304A},
+            {0xFF0A0F1C, 0xFF131C2E},
+            {0xFF08101F, 0xFF0E2A2E},
+            {0xFF0B0F14, 0xFF1A1420},
+            {0xFF0C1220, 0xFF06090F},
+            {0xFF101418, 0xFF1B2430},
+            {0xFF0A0F1C, 0xFF22304A},
     };
     public static final String[] WALLPAPER_NAMES = {
             "كحلي", "أزرق مخضر", "بنفسجي داكن", "ليل", "رمادي فحمي", "كحلي فاتح"
