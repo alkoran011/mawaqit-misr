@@ -188,6 +188,18 @@ public class FiqhTest {
         shot(layout(ContentScreens.bookPage(a, women)), "fiqh-women-chapters.png");
         JSONArray chs = ContentUi.array(women, "chapters");
         shot(layout(ContentScreens.chapterPage(a, chs.optJSONObject(0))), "fiqh-women-chapter.png");
+        JSONObject hajjWomen = null, pregWomen = null;
+        for (int c = 0; c < chs.length(); c++) {
+            JSONObject ch = chs.optJSONObject(c);
+            if ("حج المرأة".contentEquals(ch.optString("title"))) hajjWomen = ch;
+            if ("صيام الحامل والمرضع".contentEquals(ch.optString("title"))) pregWomen = ch;
+        }
+        assertNotNull("باب حج المرأة مش موجود", hajjWomen);
+        assertNotNull("باب صيام الحامل مش موجود", pregWomen);
+        View hajjView = layout(ContentScreens.chapterPage(a, hajjWomen));
+        assertTrue("نص باب حج المرأة مش ظاهر", hajjView != null);
+        shot(hajjView, "fiqh-women-hajj.png");
+
     }
 
     @Test
