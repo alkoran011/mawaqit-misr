@@ -221,11 +221,15 @@ public class MushafView extends View {
         collectRuns(key, runs);
         if (runs.isEmpty()) return;
         float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
         for (float[] r : runs) {
             top = Math.min(top, r[1]);
             bottom = Math.max(bottom, r[3]);
+            left = Math.min(left, r[0]);
+            right = Math.max(right, r[2]);
         }
         scrollY = ((top + bottom) / 2f) * zoom - getHeight() / 2f;
+        scrollX = ((left + right) / 2f) * zoom - getWidth() / 2f;
         clampScroll();
         invalidate();
     }
