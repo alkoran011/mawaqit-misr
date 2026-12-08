@@ -55,7 +55,16 @@ public class MushafView extends View {
         float x, baseline, width, lineTop, lineBottom;
     }
 
+    /** سطر واحد من الصفحة، مرسوم كوحدة واحدة زي المطبوع. */
+    private static final class Row {
+        int kind;
+        String text = "";
+        Mushaf.Line source;
+        float right, baseline, natural, scaleX = 1f, lineTop, lineBottom;
+    }
+
     private final List<Placed> placed = new ArrayList<>();
+    private final List<Row> rows = new ArrayList<>();
     private final RectF box = new RectF();
     private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
     private float pageW = 1f, pageH = 1f;
@@ -188,28 +197,15 @@ public class MushafView extends View {
 
     /** عرض كل سطر مرسوم بالنسبة لعرض الصفحة المتاح (للاختبارات: لازم يقرب من واحد). */
     float[] lineFillForTests() {
-        float[] out = new float[LINES];
+        float[] out = new float[Math.max(LINES, rows.size())];
         float avail = pageW - 2 * padH;
-        for (int i = 0; i < out.length; i++) out[i] = 0f;
-        int line = -1;
-        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
-        float lastTop = -1;
-        int idx = 0;
-        for (Placed p : placed) {
-            if (p.kind != WORD && p.kind != AYAH_MARK) continue;
-            if (Math.abs(p.lineTop - lastTop) > 0.5f) {
-                if (lastTop >= 0 && idx < out.length) {
-                    out[idx] = (maxX - minX) / avail;
-                    idx++;
-                }
-                lastTop = p.lineTop;
-                minX = Float.MAX_VALUE;
-                maxX = -Float.MAX_VALUE;
-            }
-            minX = Math.min(minX, p.x);
-            maxX = Math.max(maxX, p.x + p.width);
+        for (int i = 0; i < rows.size() && i < out.length; i++) {
+            Row row = rows.get(i);
+            if (row.kind != WORD) continue;
+            boolean lastOfSection = i == rows.size() - 1 || rows.get(i + 1).kind != WORD;
+            if (lastOfSection) continue;
+            out[i] = avail > 0f ? row.natural * row.scaleX / avail : 0f;
         }
-        if (lastTop >= 0 && idx < out.length) out[idx] = (maxX - minX) / avail;
         return out;
     }
 
@@ -272,6 +268,7 @@ public class MushafView extends View {
 
     private void layoutPage(int viewW, int viewH) {
         placed.clear();
+        rows.clear();
         if (page == null || viewW <= 0 || viewH <= 0) return;
         int w = viewW, h = viewH;
 
@@ -284,32 +281,49 @@ public class MushafView extends View {
         float avail = pageW - 2 * padH;
         float linesArea = pageH - headH - footH;
 
-        // كل كلمات الصفحة في قايمة واحدة: عنوان السورة والبسملة بياخدوا سطر لوحدهم
-        List<String> texts = new ArrayList<>();
-        List<String> ayahs = new ArrayList<>();
-        List<Integer> kinds = new ArrayList<>();
+        // تقسيم السطور جاي من بيانات المصحف نفسها (سطر بسطر)، مش من تدفق الكلمات
+        // على عرض الشاشة: كل سطر في البيانات = سطر واحد مرسوم كوحدة واحدة.
         for (Mushaf.Line line : page.lines) {
+            Row row = new Row();
+            row.source = line;
             if (line.title != null) {
-                texts.add(line.title); ayahs.add(null); kinds.add(TITLE);
+                row.kind = TITLE;
             } else if (line.bismillah != null) {
-                texts.add(line.bismillah); ayahs.add(null); kinds.add(BISMILLAH);
-            } else {
+                row.kind = BISMILLAH;
+                row.text = line.bismillah;
+            } else if (line.words != null && !line.words.isEmpty()) {
+                row.kind = WORD;
+                StringBuilder sb = new StringBuilder();
                 for (Mushaf.Word word : line.words) {
-                    texts.add(word.text);
-                    ayahs.add(word.ayah);
-                    kinds.add(word.end ? AYAH_MARK : WORD);
+                    if (sb.length() > 0) sb.append(' ');
+                    sb.append(word.text);
                 }
+                row.text = sb.toString();
+            } else {
+                continue;
             }
+            rows.add(row);
         }
-        // أكبر حجم خط بتدخل بيه كلمات الصفحة في السطور المتاحة، فالسطر يبقى فيه من
-        // ٦ لـ ٩ كلمات زي المطبوع، بدل خط صغير وكلمات متباعدة بمسافات واسعة
-        float lo = Ui.dp(getContext(), 5);
-        float hi = avail * 0.16f;
+        if (rows.isEmpty()) {
+            laidW = viewW;
+            laidH = viewH;
+            return;
+        }
+
+        ink.setTypeface(quranFont);
+        // أكبر حجم خط بتدخل بيه أطول سطر في الصفحة جوه الهامش
+        float lo = Ui.dp(getContext(), 4);
+        float hi = avail * 0.30f;
         float best = lo;
         for (int i = 0; i < 26; i++) {
             float mid = (lo + hi) / 2f;
-            // السطور المحسوبة بتحسب الترويسة والبسملة كمان، فالمقارنة مع ١٥ سطر كلهم
-            if (greedyLines(texts, kinds, mid, avail) <= LINES) {
+            ink.setTextSize(mid);
+            float widest = 0f;
+            for (Row row : rows) {
+                if (row.kind == TITLE) continue;
+                widest = Math.max(widest, ink.measureText(row.text));
+            }
+            if (widest <= avail) {
                 best = mid;
                 lo = mid;
             } else {
@@ -317,73 +331,51 @@ public class MushafView extends View {
             }
         }
         textSize = best;
-        ink.setTextSize(textSize);
-        ink.setTypeface(quranFont);
 
-        List<List<Integer>> lines = breakLines(texts, kinds, textSize, avail);
-        int total = Math.max(1, lines.size());
-        // السطور بتتقسم على المساحة كلها: البلوك بيمتد من الترويسة للتذييل
-        lineH = linesArea / total;
-        titleSize = Math.min(textSize * 0.92f, lineH * 0.80f);
-        bismSize = textSize * 0.92f;
-
+        lineH = linesArea / rows.size();
         Paint.FontMetrics fm = ink.getFontMetrics();
         float inkHeight = fm.descent - fm.ascent;
+        if (inkHeight > lineH * 0.94f) {
+            textSize = textSize * (lineH * 0.94f) / inkHeight;
+        }
+        ink.setTextSize(textSize);
+        fm = ink.getFontMetrics();
+        inkHeight = fm.descent - fm.ascent;
         float baseOffset = (lineH - inkHeight) / 2f - fm.ascent;
-        float minGap = textSize * 0.16f;
+        titleSize = Math.min(textSize * 0.9f, lineH * 0.62f);
+        bismSize = textSize;
 
-        for (int i = 0; i < total; i++) {
-            List<Integer> line = lines.get(i);
+        float rightEdge = pageW - padH;
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
             float top = headH + i * lineH;
-            float baseline = top + baseOffset;
-
-            if (line.size() == 1 && (kinds.get(line.get(0)) == TITLE
-                    || kinds.get(line.get(0)) == BISMILLAH)) {
-                int idx = line.get(0);
-                boolean isTitle = kinds.get(idx) == TITLE;
+            row.lineTop = top;
+            row.lineBottom = top + lineH;
+            row.baseline = top + baseOffset;
+            row.right = rightEdge;
+            if (row.kind == TITLE) {
+                // اسم السورة في شريط الترويسة بس؛ هنا فاصل رفيع بيفصل السور
                 Placed p = new Placed();
-                p.kind = kinds.get(idx);
-                p.text = texts.get(idx);
-                ink.setTextSize(isTitle ? titleSize : bismSize);
-                ink.setTypeface(isTitle ? titleFont : quranFont);
-                p.width = ink.measureText(p.text);
-                if (p.width > avail) {
-                    float shrink = avail / p.width;
-                    ink.setTextSize((isTitle ? titleSize : bismSize) * shrink);
-                    p.width = ink.measureText(p.text);
-                }
-                p.x = pageW / 2f - p.width / 2f;
-                p.baseline = baseline;
+                p.kind = TITLE;
+                p.text = "";
+                p.x = rightEdge;
+                p.width = 0f;
+                p.baseline = row.baseline;
                 p.lineTop = top;
                 p.lineBottom = top + lineH;
                 placed.add(p);
-                ink.setTextSize(textSize);
-                ink.setTypeface(quranFont);
                 continue;
             }
-
             ink.setTextSize(textSize);
-            float sum = 0f;
-            for (int idx : line) sum += ink.measureText(texts.get(idx));
-            int n = line.size();
-            // كل سطر ممتد من الهامش لليهامش: المسافة بتتوزّع على السطر كله
-            float gap = n > 1 ? (avail - sum) / (n - 1) : 0f;
-            if (gap < minGap) gap = minGap;
-
-            float x = pageW - padH;
-            for (int idx : line) {
-                Placed p = new Placed();
-                p.kind = kinds.get(idx);
-                p.text = texts.get(idx);
-                p.ayah = ayahs.get(idx);
-                p.width = ink.measureText(p.text);
-                p.x = x - p.width;
-                p.baseline = baseline;
-                p.lineTop = top;
-                p.lineBottom = top + lineH;
-                placed.add(p);
-                x -= p.width + gap;
+            row.natural = ink.measureText(row.text);
+            boolean lastOfSection = i == rows.size() - 1 || rows.get(i + 1).kind != WORD;
+            // كل سطر ممتد من الهامش لليهامش زي المطبوع، ما عدا آخر سطر في السورة/الصفحة
+            if (row.kind == BISMILLAH || lastOfSection) {
+                row.scaleX = row.natural > avail ? avail / row.natural : 1f;
+            } else {
+                row.scaleX = row.natural > 0f ? avail / row.natural : 1f;
             }
+            addWordBoxes(row);
         }
         laidW = viewW;
         laidH = viewH;
@@ -391,43 +383,44 @@ public class MushafView extends View {
         invalidate();
     }
 
-    /** عدد السطور اللي كلمات الصفحة محتاجاها بالحجم ده (تقسيم جشِع زي الطباعة). */
-    private int greedyLines(List<String> texts, List<Integer> kinds, float size, float avail) {
-        return breakLines(texts, kinds, size, avail).size();
+    /** حدود كل كلمة جوه السطر المرسوم (للمس والتمييز)، محسوبة من نص السطر نفسه. */
+    private void addWordBoxes(Row row) {
+        float sx = row.scaleX;
+        if (row.source == null || row.source.words == null || row.source.words.isEmpty()) {
+            Placed p = new Placed();
+            p.kind = row.kind;
+            p.text = row.text;
+            p.x = row.right - row.natural * sx;
+            p.width = row.natural * sx;
+            p.baseline = row.baseline;
+            p.lineTop = row.lineTop;
+            p.lineBottom = row.lineBottom;
+            placed.add(p);
+            return;
+        }
+        StringBuilder prefix = new StringBuilder();
+        for (Mushaf.Word word : row.source.words) {
+            if (prefix.length() > 0) prefix.append(' ');
+            float start = prefix.length() == 0 ? 0f : ink.measureText(prefix.toString());
+            prefix.append(word.text);
+            float end = ink.measureText(prefix.toString());
+            Placed p = new Placed();
+            p.kind = word.end ? AYAH_MARK : WORD;
+            p.text = word.text;
+            p.ayah = word.ayah;
+            p.x = row.right - end * sx;
+            p.width = (end - start) * sx;
+            p.baseline = row.baseline;
+            p.lineTop = row.lineTop;
+            p.lineBottom = row.lineBottom;
+            placed.add(p);
+        }
     }
 
-    /** تقسيم الكلمات على سطور بعرض الصفحة، والعنوان/البسملة في سطر لوحدهم. */
-    private List<List<Integer>> breakLines(List<String> texts, List<Integer> kinds,
-                                           float size, float avail) {
-        ink.setTextSize(size);
-        ink.setTypeface(quranFont);
-        float gap = size * 0.16f;
-        List<List<Integer>> out = new ArrayList<>();
-        int n = texts.size();
-        int i = 0;
-        while (i < n) {
-            int kind = kinds.get(i);
-            List<Integer> line = new ArrayList<>();
-            if (kind == TITLE || kind == BISMILLAH) {
-                line.add(i);
-                out.add(line);
-                i++;
-                continue;
-            }
-            float sum = 0f;
-            while (i < n) {
-                int k = kinds.get(i);
-                if (k == TITLE || k == BISMILLAH) break;
-                float wd = ink.measureText(texts.get(i));
-                float next = line.isEmpty() ? wd : sum + gap + wd;
-                if (!line.isEmpty() && next > avail) break;
-                sum = next;
-                line.add(i);
-                i++;
-            }
-            if (line.isEmpty()) i++;
-            out.add(line);
-        }
+    /** نصوص السطور المرسومة على الصفحة بالترتيب (للاختبارات: لازم تطابق بيانات المصحف). */
+    String[] rowTextsForTests() {
+        String[] out = new String[rows.size()];
+        for (int i = 0; i < rows.size(); i++) out[i] = rows.get(i).text;
         return out;
     }
 
@@ -484,30 +477,22 @@ public class MushafView extends View {
         drawPlaying(canvas);
         if (bookmark != null) drawMark(canvas, w);
 
-        ink.setTextAlign(Paint.Align.LEFT);
-        for (Placed p : placed) {
-            if (p.kind == TITLE) {
-                ink.setTypeface(titleFont);
-                ink.setTextSize(titleSize);
-                ink.setColor(Ui.GOLD_DEEP);
-                canvas.drawText(p.text, p.x, p.baseline, ink);
-                ink.setTypeface(quranFont);
-                ink.setTextSize(textSize);
-            } else if (p.kind == BISMILLAH) {
-                ink.setTextSize(bismSize);
-                ink.setColor(Ui.GOLD_DEEP);
-                canvas.drawText(p.text, p.x, p.baseline, ink);
-                ink.setTextSize(textSize);
-            } else if (p.kind == AYAH_MARK) {
-                // علامة الآية في خط مجمع الملك فهد مرسومة وردة ورقمها جواها
-                ink.setTextSize(textSize);
-                ink.setColor(inkColor);
-                canvas.drawText(p.text, p.x, p.baseline, ink);
-            } else {
-                ink.setColor(inkColor);
-                canvas.drawText(p.text, p.x, p.baseline, ink);
+        // كل سطر بيتنرسم مرة واحدة كوحدة واحدة: الكلمات متشابكة لو اترسمت كلمة كلمة
+        ink.setTextAlign(Paint.Align.RIGHT);
+        for (Row row : rows) {
+            if (row.kind == TITLE) {
+                drawSurahRule(canvas, row);
+                continue;
             }
+            ink.setTypeface(quranFont);
+            ink.setTextSize(textSize);
+            ink.setColor(row.kind == BISMILLAH ? Ui.GOLD_DEEP : inkColor);
+            canvas.save();
+            canvas.scale(row.scaleX, 1f, row.right, row.baseline);
+            canvas.drawText(row.text, row.right, row.baseline, ink);
+            canvas.restore();
         }
+        ink.setTextAlign(Paint.Align.LEFT);
         canvas.restore();
     }
 
@@ -604,6 +589,26 @@ public class MushafView extends View {
             else if (c >= '0' && c <= '9') sb.append((char) ('٠' + (c - '0')));
         }
         return sb.toString();
+    }
+
+    /** فاصل السورة: خط ذهبي رفيع بمعين في النص، من غير أي كتابة فوق الآيات. */
+    private void drawSurahRule(Canvas canvas, Row row) {
+        float y = (row.lineTop + row.lineBottom) / 2f;
+        float inset = Ui.dp(getContext(), 14);
+        gold.setStyle(Paint.Style.STROKE);
+        gold.setStrokeWidth(Ui.dp(getContext(), 1f));
+        gold.setColor(0x99E8C46A);
+        canvas.drawLine(padH, y, pageW / 2f - inset, y, gold);
+        canvas.drawLine(pageW / 2f + inset, y, pageW - padH, y, gold);
+        float r = Ui.dp(getContext(), 3.5f);
+        Path diamond = new Path();
+        diamond.moveTo(pageW / 2f, y - r);
+        diamond.lineTo(pageW / 2f + r, y);
+        diamond.lineTo(pageW / 2f, y + r);
+        diamond.lineTo(pageW / 2f - r, y);
+        diamond.close();
+        gold.setStyle(Paint.Style.FILL);
+        canvas.drawPath(diamond, gold);
     }
 
     /** A quiet margin bar plus a hairline under the marked ayah, the way a printed page marks it. */
