@@ -208,6 +208,22 @@ public class FiqhTest {
         View mosqueView = layout(ContentScreens.chapterPage(a, mosqueWomen));
         assertTrue("نص باب صلاة المرأة في المسجد مش ظاهر", mosqueView != null);
         shot(mosqueView, "fiqh-women-mosque.png");
+        JSONObject hijab = null;
+        for (int c = 0; c < chs.length(); c++) {
+            JSONObject ch = chs.optJSONObject(c);
+            if ("الحجاب".contentEquals(ch.optString("title"))) hijab = ch;
+        }
+        assertNotNull("باب الحجاب مش موجود", hijab);
+        JSONArray hijabItems = ContentUi.array(hijab, "items");
+        assertTrue("مسائل باب الحجاب قليلة: " + hijabItems.length(), hijabItems.length() >= 6);
+        for (int k = 0; k < hijabItems.length(); k++) {
+            String text = hijabItems.optJSONObject(k).optString("text");
+            assertTrue("فتوى من غير نسبة للموقع", text.contains("binbaz.org.sa"));
+            assertTrue("فتوى من غير رقم", text.contains("فتوى رقم"));
+        }
+        View hijabView = layout(ContentScreens.chapterPage(a, hijab));
+        assertTrue("نص باب الحجاب مش ظاهر", hijabView != null);
+        shot(hijabView, "fiqh-women-hijab.png");
 
     }
 
