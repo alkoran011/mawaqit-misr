@@ -208,6 +208,7 @@ public final class MushafScreen {
                         int page = Mushaf.pageOfAyah(a, s, ay);
                         if (page > 0 && page != current[0]) go[0].accept(page);
                         view.setPlaying(s + ":" + ay);
+                        view.focusAyah(s + ":" + ay);
                         playStatus.setText("بيتقرا: " + QuranReader.surahName(a, s)
                                 + " — آية " + Mushaf.arabic(ay) + " • " + Reciters.name(a));
                     });

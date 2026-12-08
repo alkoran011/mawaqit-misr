@@ -109,6 +109,33 @@ public class MushafPlayTest {
     }
 
     @Test
+    public void aZoomedPageMovesSoTheRecitedAyahStaysInView() throws Exception {
+        Activity a = activity();
+        MushafView v = page(a, 1);
+        float flat = v.panYForTests();
+        v.setZoom(2f);
+        v.focusAyah("1:7");
+        float low = v.panYForTests();
+        v.focusAyah("1:1");
+        float high = v.panYForTests();
+        assertTrue("الصفحة المكبّرة مش بتتحرك مع الآية (من " + low + " لـ " + high + ")",
+                Math.abs(low - high) > 50);
+        assertTrue("الآية الأخيرة مش بتظهر في وسط الشاشة", low < 0);
+        assertEquals("على الحجم العادي مفيش زحزحة", 0f, flat, 0.01f);
+
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        v.setZoom(2f);
+        v.focusAyah("1:7");
+        v.setPlaying("1:7");
+        Bitmap bmp = draw(v);
+        FileOutputStream out = new FileOutputStream(new File(dir, "mushaf-playing-zoom.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, "mushaf-playing-zoom.png").length() > 5000);
+    }
+
+    @Test
     public void theSequenceMovesToTheNextAyahAndStopsAtTheEnd() {
         assertEquals(6, Player.nextAyah(5, 7));
         assertEquals(-1, Player.nextAyah(7, 7));

@@ -141,6 +141,32 @@ public class MushafView extends View {
         invalidate();
     }
 
+    /**
+     * لو الصفحة مكبّرة، بيزحزحها عشان الآية اللي بتتقرا تبان في وسط الشاشة.
+     * على الحجم العادي الصفحة كلها ظاهرة، فمفيش زحزحة.
+     */
+    public void focusAyah(String key) {
+        if (zoom <= 1.01f) return;
+        List<float[]> runs = new ArrayList<>();
+        collectRuns(key, runs);
+        if (runs.isEmpty()) return;
+        float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        for (float[] r : runs) {
+            top = Math.min(top, r[1]);
+            bottom = Math.max(bottom, r[3]);
+        }
+        float mid = (top + bottom) / 2f;
+        panY = getHeight() / 2f - mid * zoom;
+        panX = 0f;
+        clampPan();
+        invalidate();
+    }
+
+    /** إزاحة الصفحة المكبّرة (للاختبارات). */
+    float panYForTests() {
+        return panY;
+    }
+
     public String playing() {
         return playing;
     }
