@@ -483,6 +483,18 @@ public class MushafView extends View {
         drawPlaying(canvas);
         if (bookmark != null) drawMark(canvas, w);
 
+        // وردة الآية: خط أميري قرآن بيرسم الرقم لوحده من غير وردة، فالوردة بنرسمها حواليه
+        gold.setStyle(Paint.Style.STROKE);
+        gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
+        gold.setColor(0x99C9A24A);
+        float r = lineH * 0.30f;
+        for (Placed p : placed) {
+            if (p.kind != AYAH_MARK) continue;
+            float cx = p.x + p.width / 2f;
+            float cy = (p.lineTop + p.lineBottom) / 2f - lineH * 0.04f;
+            canvas.drawCircle(cx, cy, r, gold);
+        }
+
         // كل سطر بيتنرسم مرة واحدة كوحدة واحدة: الكلمات متشابكة لو اترسمت كلمة كلمة
         ink.setTextAlign(Paint.Align.RIGHT);
         for (Row row : rows) {
