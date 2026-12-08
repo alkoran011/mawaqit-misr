@@ -85,6 +85,9 @@ public class MainActivity extends Activity {
     private TextView homeNextName, homeNextTime, homeDate, homeAyah, homeAyahSource;
     private final ImageView[] navIcons = new ImageView[5];
     private final TextView[] navLabels = new TextView[5];
+    /** تحت الاختبار مفيش أنيميشن: الصور بتتصوّر قبل ما الحركة تخلص فبتطلع فاضية. */
+    private static final boolean TESTING = "robolectric".equals(android.os.Build.FINGERPRINT);
+
     private static final int[] NAV_TARGETS = {0, 2, 3, 4, 6};
     private final TextView[] homePrayerNames = new TextView[5];
     private final TextView[] homePrayerTimes = new TextView[5];
@@ -774,7 +777,7 @@ public class MainActivity extends Activity {
     }
 
     void showPage(int which) {
-        if (which != currentPage && which >= 0 && which < pages.length && pages[which] != null) {
+        if (!TESTING && which != currentPage && which >= 0 && which < pages.length && pages[which] != null) {
             // انتقال ناعم: الصفحة بتظهر بتلاشي بسيط مع حركة ٨dp، من غير وميض
             View next = pages[which];
             next.setAlpha(0f);
