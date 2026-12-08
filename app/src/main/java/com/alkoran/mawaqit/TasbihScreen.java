@@ -158,11 +158,14 @@ public final class TasbihScreen {
             text.setText(k.text);
             String ref = k.reference == null ? "" : k.reference.trim();
             if (ref.length() > 120) ref = ref.substring(0, 120) + "…";
-            reference.setText("حصن المسلم — " + ref);
+            reference.setText("حصن المسلم — " + Ui.arabicDigits(ref));
             int value = PrayerScheduler.prefs(a).getInt("tasbih_count_" + k.id, 0);
             count.setText(Mushaf.arabic(value));
             targetLine.setText("الهدف " + Mushaf.arabic(target[0])
                     + " — اضغط الرقم للتسبيح، واضغط مطولاً للتصفير");
+            for (int i = 0; i < targetChips.size(); i++) {
+                styleTarget(targetChips.get(i), targets[i] == target[0]);
+            }
         };
 
         // اختيار النوع: صفوف من تلاتة، كل الأنواع بتبان من غير قص ولا سحب
@@ -209,6 +212,7 @@ public final class TasbihScreen {
 
         // الهدف
         final int[] targets = {33, 99, 100};
+        final List<TextView> targetChips = new ArrayList<>();
         LinearLayout pick = new LinearLayout(a);
         pick.setOrientation(LinearLayout.HORIZONTAL);
         pick.setGravity(Gravity.CENTER);
@@ -223,12 +227,28 @@ public final class TasbihScreen {
                 PrayerScheduler.prefs(a).edit().putInt("tasbih_target", t).apply();
                 paint.run();
             });
+            targetChips.add(b);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(Ui.dp(a, 5), 0, Ui.dp(a, 5), 0);
             pick.addView(b, lp);
         }
         body.addView(pick);
+
+        // اهتزاز مع كل تسبيحة: مفتوح افتراضيًا وبيتقفل لو مش عاجبه
+        LinearLayout vibRow = new LinearLayout(a);
+        vibRow.setOrientation(LinearLayout.HORIZONTAL);
+        vibRow.setGravity(Gravity.CENTER_VERTICAL);
+        vibRow.setPadding(0, Ui.dp(a, 10), 0, 0);
+        TextView vibLabel = Ui.text(a, "اهتزاز مع كل تسبيحة", 12, Ui.MUTED, Ui.body(a));
+        vibRow.addView(vibLabel, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final android.widget.Switch vib = new android.widget.Switch(a);
+        vib.setChecked(PrayerScheduler.prefs(a).getBoolean("tasbih_vibrate", true));
+        vib.setOnCheckedChangeListener((b, checked) -> PrayerScheduler.prefs(a)
+                .edit().putBoolean("tasbih_vibrate", checked).apply());
+        vibRow.addView(vib);
+        body.addView(vibRow);
 
         TextView button = Ui.text(a, "سبّح", 20, Ui.BG, Ui.display(a));
         button.setGravity(Gravity.CENTER);
@@ -260,6 +280,13 @@ public final class TasbihScreen {
         return page;
     }
 
+    private static void styleTarget(TextView chip, boolean on) {
+        chip.setTextColor(on ? Ui.BG : Ui.TEXT);
+        chip.setBackground(Ui.rounded(chip.getContext(), on ? Ui.GOLD : Ui.CARD, 30,
+                on ? Ui.GOLD_DEEP : Ui.BORDER, 1));
+        chip.setTag(on ? "on" : "off");
+    }
+
     private static void styleChip(TextView chip, boolean on) {
         chip.setTextColor(on ? Ui.BG : Ui.TEXT);
         chip.setBackground(Ui.rounded(chip.getContext(), on ? Ui.GOLD : Ui.CARD, 30,
@@ -273,6 +300,7 @@ public final class TasbihScreen {
 
     /** اهتزاز خفيف مع كل تسبيحة، وبيسكت لو الجهاز مش بيدعم الاهتزاز. */
     private static void buzz(Activity a) {
+        if (!PrayerScheduler.prefs(a).getBoolean("tasbih_vibrate", true)) return;
         try {
             Vibrator v = (Vibrator) a.getSystemService(Activity.VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;
