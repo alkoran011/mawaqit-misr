@@ -92,10 +92,15 @@ public class NotificationReliabilityTest {
         start.set(Calendar.SECOND, 0);
         start.set(Calendar.MILLISECOND, 0);
         long expected = Long.MAX_VALUE;
-        for (int i = 0; i < 6; i++) {
-            if (i == PrayerCalc.SUNRISE) continue;
-            long at = start.getTimeInMillis() + Math.round(times[i] * 60000.0);
-            if (at > now + 5000 && at < expected) expected = at;
+        // النهارده وبكرة: بعد آخر صلاة في اليوم الصلاة الجاية بتبقى فجر بكرة.
+        for (int day = 0; day < 2; day++) {
+            long dayStart = start.getTimeInMillis() + day * 86400000L;
+            double[] dayTimes = day == 0 ? times : PrayerScheduler.timesFor(app, dayStart);
+            for (int i = 0; i < 6; i++) {
+                if (i == PrayerCalc.SUNRISE) continue;
+                long at = dayStart + Math.round(dayTimes[i] * 60000.0);
+                if (at > now + 5000 && at < expected) expected = at;
+            }
         }
         long first = earliest();
         assertTrue("أول منبه مش هو الصلاة القادمة: فرق "
