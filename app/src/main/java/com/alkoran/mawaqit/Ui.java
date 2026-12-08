@@ -204,12 +204,12 @@ public final class Ui {
     };
     /** نفس الستة بس من عيلة الكريمي والذهبي، للوضع الفاتح — عشان النص يفضل مقروء. */
     public static final int[][] WALLPAPERS_LIGHT = {
-            {0xFFFFFDF7, 0xFFE7EFF7},
-            {0xFFFFFDF7, 0xFFE7F2EA},
-            {0xFFFFFDF7, 0xFFF2E8F4},
-            {0xFFFFFDF7, 0xFFF8EACB},
-            {0xFFFDFCF8, 0xFFEDF0F4},
-            {0xFFFFFDF7, 0xFFF8E7EC},
+            {0xFFFFFDF7, 0xFFCFDDEE},
+            {0xFFFFFDF7, 0xFFCFE4D6},
+            {0xFFFFFDF7, 0xFFE3D3EA},
+            {0xFFFFFDF7, 0xFFF0D9A8},
+            {0xFFFDFCF8, 0xFFD8DEE7},
+            {0xFFFFFDF7, 0xFFF3D2DB},
     };
     public static final String[] WALLPAPER_NAMES = {
             "أزرق", "أخضر", "بنفسجي", "ذهبي", "رمادي", "وردي"
