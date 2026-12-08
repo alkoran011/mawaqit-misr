@@ -147,7 +147,15 @@ public final class TasbihScreen {
 
         final TextView count = Ui.text(a, "", 64, Ui.GOLD, Ui.numbers(a));
         count.setGravity(Gravity.CENTER);
-        body.addView(count);
+        final TextView ofTarget = Ui.text(a, "", 15, Ui.MUTED, Ui.body(a));
+        ofTarget.setGravity(Gravity.CENTER);
+        ofTarget.setPadding(Ui.dp(a, 8), Ui.dp(a, 22), 0, 0);
+        LinearLayout countRow = new LinearLayout(a);
+        countRow.setOrientation(LinearLayout.HORIZONTAL);
+        countRow.setGravity(Gravity.CENTER);
+        countRow.addView(count);
+        countRow.addView(ofTarget);
+        body.addView(countRow);
 
         final TextView targetLine = Ui.text(a, "", 13, Ui.MUTED, Ui.body(a));
         targetLine.setGravity(Gravity.CENTER);
@@ -163,8 +171,8 @@ public final class TasbihScreen {
             reference.setText("حصن المسلم — " + Ui.arabicDigits(ref));
             int value = PrayerScheduler.prefs(a).getInt("tasbih_count_" + k.id, 0);
             count.setText(Mushaf.arabic(value));
-            targetLine.setText("الهدف " + Mushaf.arabic(target[0])
-                    + " — اضغط الرقم للتسبيح، واضغط مطولاً للتصفير");
+            ofTarget.setText("من " + Mushaf.arabic(target[0]));
+            targetLine.setText("اضغط الرقم للتسبيح، واضغط مطولاً للتصفير");
             for (int i = 0; i < targetChips.size(); i++) {
                 styleTarget(targetChips.get(i), targets[i] == target[0]);
             }
