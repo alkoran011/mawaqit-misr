@@ -80,6 +80,23 @@ public final class MushafScreen {
         top.addView(pageChip);
         root.addView(top);
 
+        // ---- شريط علوي زي المصحف: إستماع / التالي / السابق
+        LinearLayout actions = new LinearLayout(a);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.rtl(actions);
+        actions.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 10), Ui.dp(a, 4));
+        final TextView listen = chip(a, "إستماع", true);
+        final TextView next = chip(a, "التالي", false);
+        final TextView prev = chip(a, "السابق", false);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        alp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
+        actions.addView(listen, alp);
+        actions.addView(next, alp);
+        actions.addView(prev, alp);
+        root.addView(actions);
+
         // ---- حجم الخط: أربع درجات صريحة، والاختيار بيتحفظ
         final float[] sizes = {1f, 1.16f, 1.34f, 1.55f};
         final String[] sizeLabels = {"صغير", "متوسط", "كبير", "كبير جدًا"};
@@ -146,16 +163,12 @@ public final class MushafScreen {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(Ui.dp(a, 10), Ui.dp(a, 4), Ui.dp(a, 10), Ui.dp(a, 10));
 
-        final TextView prev = chip(a, "السابق", false);
         final TextView index = chip(a, "الفهرس", false);
         final TextView zoomBtn = chip(a, "تكبير", false);
-        final TextView next = chip(a, "التالي", false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
-        bar.addView(next, lp);
         bar.addView(index, lp);
         bar.addView(zoomBtn, lp);
-        bar.addView(prev, lp);
         root.addView(bar);
 
         final Runnable[] paint = new Runnable[1];
@@ -227,6 +240,19 @@ public final class MushafScreen {
             });
         };
 
+        listen.setOnClickListener(v -> {
+            Mushaf.Page shown = Mushaf.page(a, current[0]);
+            for (Mushaf.Line ln : shown.lines) {
+                for (Mushaf.Word w : ln.words) {
+                    if (w.ayah == null) continue;
+                    String[] k = w.ayah.split(":");
+                    if (k.length == 2) {
+                        starter[0].from(Integer.parseInt(k[0]), Integer.parseInt(k[1]));
+                        return;
+                    }
+                }
+            }
+        });
         next.setOnClickListener(v -> go[0].accept(current[0] + 1));
         prev.setOnClickListener(v -> go[0].accept(current[0] - 1));
         index.setOnClickListener(v -> showIndex(a, current, paint[0]));

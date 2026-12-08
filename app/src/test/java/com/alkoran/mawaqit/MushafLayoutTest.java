@@ -1,0 +1,170 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+/**
+ * صفحة المصحف زي المطبوع: ١٥ سطر، كل سطر ممتد من الهامش لليهامش، والصفحة بتطلع وتنزل
+ * باللمس لما تكون أطول من الشاشة، والتكبير شغال معاها.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class MushafLayoutTest {
+
+    private static final int W = 1080;
+    private static final int H = 2160;
+
+    private Activity activity() {
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    private MushafView render(Activity a, int page) {
+        MushafView v = new MushafView(a);
+        v.setPage(Mushaf.page(a, page));
+        FrameLayout parent = new FrameLayout(a);
+        parent.addView(v, new FrameLayout.LayoutParams(W, H));
+        parent.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        parent.layout(0, 0, W, H);
+        return v;
+    }
+
+    private void shot(View v, String name) throws Exception {
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, name).length() > 5000);
+    }
+
+    private static void drag(MushafView v, float fromY, float toY) {
+        long t = 1000;
+        v.onTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, W / 2f, fromY, 0));
+        float step = (toY - fromY) / 8f;
+        float y = fromY;
+        for (int i = 0; i < 8; i++) {
+            y += step;
+            t += 16;
+            v.onTouchEvent(MotionEvent.obtain(1000, t, MotionEvent.ACTION_MOVE, W / 2f, y, 0));
+        }
+        v.onTouchEvent(MotionEvent.obtain(1000, t + 16, MotionEvent.ACTION_UP, W / 2f, toY, 0));
+    }
+
+    @Test
+    public void everyLineRunsFromMarginToMargin() {
+        Activity a = activity();
+        for (int page : new int[]{1, 2, 42, 100, 604}) {
+            MushafView v = render(a, page);
+            float[] fill = v.lineFillForTests();
+            int checked = 0;
+            for (float f : fill) {
+                if (f <= 0f) continue;
+                checked++;
+                assertTrue("سطر في صفحة " + page + " مش ممتد للآخر: " + f, f > 0.93f);
+                assertTrue("سطر طالع بره الهامش في صفحة " + page + ": " + f, f < 1.02f);
+            }
+            assertTrue("صفحة " + page + " فيها سطور قليلة: " + checked, checked >= 10);
+        }
+    }
+
+    @Test
+    public void thePageCarriesFifteenLines() {
+        Activity a = activity();
+        for (int page : new int[]{2, 42, 100}) {
+            MushafView v = render(a, page);
+            assertEquals("عدد سطور صفحة " + page, 15, v.lineCountForTests());
+            assertTrue("الصفحة مش مالية الشاشة", v.bottomOfLastLineForTests() > H * 0.85f);
+        }
+    }
+
+    @Test
+    public void scrollingMovesWhatYouSee() throws Exception {
+        Activity a = activity();
+        MushafView v = render(a, 42);
+        // على الحجم العادي الصفحة كلها ظاهرة، فمفيش حاجة تتنقل
+        assertEquals("مفيش زحزحة على الحجم العادي", 0f, v.maxScrollYForTests(), 1f);
+
+        v.setZoom(1.55f);
+        assertTrue("الصفحة المكبّرة لازم تبقى أطول من الشاشة",
+                v.maxScrollYForTests() > H * 0.2f);
+        assertEquals("الزحزحة لازم تبدأ من فوق", 0f, v.scrollYForTests(), 1f);
+
+        // السحب لفوق بيمشي في الصفحة، ومش بيقلّبها
+        drag(v, 1700f, 900f);
+        assertTrue("السحب لفوق ما زحزحش الصفحة: " + v.scrollYForTests(),
+                v.scrollYForTests() > 100f);
+        assertEquals("السحب لفوق قلّب الصفحة بدل ما يزحزحها", 42, v.pageNumber());
+        shot(v, "mushaf-42-scrolled.png");
+
+        // السحب لتحت بيرجّع لفوق
+        float before = v.scrollYForTests();
+        drag(v, 900f, 1600f);
+        assertTrue("السحب لتحت ما رجّعش الصفحة لفوق", v.scrollYForTests() < before);
+    }
+
+    @Test
+    public void zoomAndScrollWorkTogether() {
+        Activity a = activity();
+        MushafView v = render(a, 42);
+        v.setZoom(1.55f);
+        drag(v, 1700f, 900f);
+        assertTrue(v.scrollYForTests() > 50f);
+        v.setZoom(1f);
+        assertEquals("الرجوع للحجم العادي لازم يرجّع الصفحة لأولها", 0f, v.scrollYForTests(), 1f);
+        assertEquals("الصفحة اتغيرت مع التكبير", 42, v.pageNumber());
+    }
+
+    @Test
+    public void theAyahMarkIsARosetteWithItsNumber() throws Exception {
+        Activity a = activity();
+        MushafView v = render(a, 42);
+        assertNotNull(v);
+        // الصفحة فيها علامات آيات: ٢٥٣ و٢٥٤ و٢٥٥ و٢٥٦
+        assertTrue(v.showsAyah("2:255"));
+        shot(v, "mushaf-42-page.png");
+        v.setZoom(2.2f);
+        shot(v, "mushaf-42-zoom.png");
+    }
+
+    @Test
+    public void tappingStillFindsTheAyahWhileZoomed() {
+        Activity a = activity();
+        final String[] hit = {null};
+        MushafView v = render(a, 42);
+        v.setListener(new MushafView.Listener() {
+            @Override public void onAyah(String ayah) { hit[0] = ayah; }
+            @Override public void onSwipe(boolean next) { }
+        });
+        v.setZoom(1.55f);
+        long t = 1000;
+        for (int y = 300; y < H - 300 && hit[0] == null; y += 30) {
+            v.onTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, W / 2f, y, 0));
+            v.onTouchEvent(MotionEvent.obtain(t, t + 20, MotionEvent.ACTION_UP, W / 2f, y, 0));
+            t += 100;
+        }
+        assertNotNull("اللمس على كلمة مكبّرة ما جابش آية", hit[0]);
+        assertTrue(hit[0].startsWith("2:"));
+    }
+}

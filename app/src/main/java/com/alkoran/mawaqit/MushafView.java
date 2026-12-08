@@ -4,18 +4,22 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.widget.OverScroller;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Draws one mushaf page on a fixed line grid: fifteen lines, justified to the page width,
- * ayah markers in place, and never a line that runs under the frame.
+ * صفحة مصحف مطبوعة: ١٥ سطر، كل سطر ممتد من أول الهامش لآخره بمسافات متساوية، علامة الآية
+ * وردة فيها رقمها، وترويسة الجزء والسورة فوق وتذييل رقم الصفحة تحت. الصفحة بتتزحزح لفوق
+ * وتحت بسلاسة لما تكون أطول من الشاشة، والتكبير بيفتح تفاصيلها.
  */
 public class MushafView extends View {
 
@@ -30,13 +34,19 @@ public class MushafView extends View {
     private final Paint gold = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rosette = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint paper = new Paint();
 
     private Mushaf.Page page;
     private String bookmark;
     private String playing;
     private Listener listener;
 
-    private static final int WORD = 0, TITLE = 1, BISMILLAH = 2;
+    private static final int WORD = 0, TITLE = 1, BISMILLAH = 2, AYAH_MARK = 3;
+
+    /** نسبة صفحة المصحف المطبوعة: الطول للعرض. */
+    private static final float PAGE_RATIO = 1.44f;
+    private static final int LINES = 15;
 
     private static final class Placed {
         String text;
@@ -47,15 +57,20 @@ public class MushafView extends View {
 
     private final List<Placed> placed = new ArrayList<>();
     private final RectF box = new RectF();
-    private float padH, headerH, lineH, textSize, titleSize, bismSize, bottomPad;
+    private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
+    private float pageW = 1f, pageH = 1f;
     private int laidW = -1, laidH = -1;
-    private float downX, downY;
+
+    private float downX, downY, lastX, lastY;
     private float dragY;
-    private boolean dragging;
-    private float zoom = 1f, panX = 0f, panY = 0f;
-    private final Paint paper = new Paint();
+    private boolean dragging, scrolling;
+    private float zoom = 1f, scrollX = 0f, scrollY = 0f;
+    private final Paint paperBg = new Paint();
     private int pageColor = Color.WHITE, inkColor = Color.BLACK;
     private boolean night;
+    private OverScroller fling;
+    private VelocityTracker velocity;
+    private ScaleGestureDetector scaleDetector;
 
     /** لون الورقة والحبر: ورقة بيضا نهارًا، وورقة غامقة وحبر فاتح ليلًا. */
     private void applyColors() {
@@ -65,9 +80,9 @@ public class MushafView extends View {
         pageColor = night ? Color.parseColor("#0F1620") : Color.parseColor("#FFFFFF");
         inkColor = night ? Color.parseColor("#EEF1F6") : Color.parseColor("#14181F");
         paper.setColor(pageColor);
+        paperBg.setColor(night ? Color.parseColor("#0A0F16") : Color.parseColor("#E9E3D3"));
         setBackgroundColor(pageColor);
     }
-    private ScaleGestureDetector scaleDetector;
 
     public MushafView(Context c) {
         super(c);
@@ -84,6 +99,7 @@ public class MushafView extends View {
                 titleFont = Ui.display(c);
             }
         }
+        fling = new OverScroller(c);
         scaleDetector = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScale(ScaleGestureDetector d) {
                 setZoom(zoom * d.getScaleFactor());
@@ -91,20 +107,27 @@ public class MushafView extends View {
             }
         });
         border.setStyle(Paint.Style.STROKE);
-        border.setColor(0x33E8C46A);
-        border.setStrokeWidth(Ui.dp(c, 1));
+        border.setColor(0x66E8C46A);
+        border.setStrokeWidth(Ui.dp(c, 1.2f));
         mark.setColor(Ui.GOLD);
     }
 
     public void setListener(Listener l) { this.listener = l; }
 
-    /** 1 = the whole page, more = a closer look at the same page. */
+    /** 1 = الصفحة على قد الشاشة، وأكتر = تقريب على نفس الصفحة. */
     public void setZoom(float z) {
         float next = Math.max(1f, Math.min(3f, z));
         if (Math.abs(next - zoom) < 0.01f) return;
+        // بنحافظ على اللي في وسط الشاشة في نفس مكانه بعد التكبير
+        float cx = (scrollX + getWidth() / 2f) / zoom;
+        float cy = (scrollY + getHeight() / 2f) / zoom;
         zoom = next;
-        if (zoom == 1f) { panX = 0; panY = 0; }
-        clampPan();
+        if (zoom <= 1.001f) { scrollX = 0; scrollY = 0; }
+        else {
+            scrollX = cx * zoom - getWidth() / 2f;
+            scrollY = cy * zoom - getHeight() / 2f;
+        }
+        clampScroll();
         invalidate();
     }
 
@@ -112,71 +135,71 @@ public class MushafView extends View {
 
     public void setPage(Mushaf.Page p) {
         this.page = p;
-        // الحجم مش بيتغير بين الصفحتين، فـ onSizeChanged مش هيتنادى تاني، والتخطيط لازم يتعمل هنا
+        scrollX = 0;
+        scrollY = 0;
+        if (fling != null) fling.forceFinished(true);
         layoutPage(getWidth(), getHeight());
         requestLayout();
         invalidate();
     }
 
     /** إزاحة السحب الحالية (للاختبارات: لازم ترجع صفر بعد ما الإصبع يتشال). */
-    float dragOffsetForTests() {
-        return dragY;
-    }
+    float dragOffsetForTests() { return dragY; }
 
-    /** آخر خط سفلي في الصفحة المعروضة (للاختبارات: بيقيس إن الصفحة مالية الشاشة). */
+    /** آخر خط سفلي في الصفحة المعروضة (للاختبارات). */
     float bottomOfLastLineForTests() {
         float m = 0f;
         for (Placed p : placed) m = Math.max(m, p.lineBottom);
         return m;
     }
 
-    /** رقم الصفحة المعروضة دلوقتي (للاختبارات ولشريط الحالة). */
-    public int pageNumber() {
-        return page == null ? 0 : page.number;
+    /** أقصى مسافة زحزحة رأسية متاحة (للاختبارات: بتبان إن الصفحة أطول من الشاشة). */
+    float maxScrollYForTests() { return Math.max(0f, pageH * zoom - getHeight()); }
+
+    /** مكان الزحزحة الرأسية الحالي (للاختبارات: السحب لازم يغيّره). */
+    float scrollYForTests() { return scrollY; }
+
+    float pageHeightForTests() { return pageH; }
+
+    /** عدد السطور المرسومة على الصفحة (للاختبارات). */
+    int lineCountForTests() { return page == null ? 0 : page.lines.size(); }
+
+    /** عرض كل سطر مرسوم بالنسبة لعرض الصفحة المتاح (للاختبارات: لازم يقرب من واحد). */
+    float[] lineFillForTests() {
+        float[] out = new float[LINES];
+        float avail = pageW - 2 * padH;
+        for (int i = 0; i < out.length; i++) out[i] = 0f;
+        int line = -1;
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+        float lastTop = -1;
+        int idx = 0;
+        for (Placed p : placed) {
+            if (p.kind != WORD && p.kind != AYAH_MARK) continue;
+            if (Math.abs(p.lineTop - lastTop) > 0.5f) {
+                if (lastTop >= 0 && idx < out.length) {
+                    out[idx] = (maxX - minX) / avail;
+                    idx++;
+                }
+                lastTop = p.lineTop;
+                minX = Float.MAX_VALUE;
+                maxX = -Float.MAX_VALUE;
+            }
+            minX = Math.min(minX, p.x);
+            maxX = Math.max(maxX, p.x + p.width);
+        }
+        if (lastTop >= 0 && idx < out.length) out[idx] = (maxX - minX) / avail;
+        return out;
     }
 
-    /** الآية اللي بتتقرا دلوقتي، أو null لما الصوت يقف. */
+    /** رقم الصفحة المعروضة دلوقتي. */
+    public int pageNumber() { return page == null ? 0 : page.number; }
+
     public void setPlaying(String ayah) {
         this.playing = ayah;
         invalidate();
     }
 
-    /**
-     * لو الصفحة مكبّرة، بيزحزحها عشان الآية اللي بتتقرا تبان في وسط الشاشة.
-     * على الحجم العادي الصفحة كلها ظاهرة، فمفيش زحزحة.
-     */
-    public void focusAyah(String key) {
-        if (zoom <= 1.01f) return;
-        List<float[]> runs = new ArrayList<>();
-        collectRuns(key, runs);
-        if (runs.isEmpty()) return;
-        float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
-        float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
-        for (float[] r : runs) {
-            top = Math.min(top, r[1]);
-            bottom = Math.max(bottom, r[3]);
-            left = Math.min(left, r[0]);
-            right = Math.max(right, r[2]);
-        }
-        // بنوسّط الآية أفقيًا كمان، عشان على التكبير تبان كاملة مش مقصوصة
-        panY = getHeight() / 2f - ((top + bottom) / 2f) * zoom;
-        panX = getWidth() / 2f - ((left + right) / 2f) * zoom;
-        clampPan();
-        invalidate();
-    }
-
-    /** إزاحة الصفحة المكبّرة (للاختبارات). */
-    float panYForTests() {
-        return panY;
-    }
-
-    float panXForTests() {
-        return panX;
-    }
-
-    public String playing() {
-        return playing;
-    }
+    public String playing() { return playing; }
 
     /** هل الآية دي معروضة على الصفحة الحالية؟ (للاختبارات) */
     public boolean showsAyah(String key) {
@@ -191,74 +214,94 @@ public class MushafView extends View {
         invalidate();
     }
 
+    /** بيزحزح الصفحة عشان الآية اللي بتتقرا تبان في وسط الشاشة. */
+    public void focusAyah(String key) {
+        List<float[]> runs = new ArrayList<>();
+        collectRuns(key, runs);
+        if (runs.isEmpty()) return;
+        float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        for (float[] r : runs) {
+            top = Math.min(top, r[1]);
+            bottom = Math.max(bottom, r[3]);
+        }
+        scrollY = ((top + bottom) / 2f) * zoom - getHeight() / 2f;
+        clampScroll();
+        invalidate();
+    }
+
+    float panYForTests() { return -scrollY; }
+
+    float panXForTests() { return -scrollX; }
+
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         layoutPage(w, h);
     }
 
-    private float textWidth(String s) {
-        return ink.measureText(s);
-    }
+    private float textWidth(String s) { return ink.measureText(s); }
+
+    private float contentW() { return pageW * zoom; }
+
+    private float contentH() { return pageH * zoom; }
 
     private void layoutPage(int viewW, int viewH) {
         placed.clear();
         if (page == null || viewW <= 0 || viewH <= 0) return;
-        int w = Math.round(viewW);
-        int h = Math.round(viewH);
-        padH = Ui.dp(getContext(), 15);
-        headerH = Ui.dp(getContext(), 26);
-        bottomPad = Ui.dp(getContext(), 6);
+        int w = viewW, h = viewH;
 
-        int lines = Math.max(1, page.lines.size());
-        float grid = Math.max(15, lines);
-        float area = h - headerH - bottomPad;
-        // A page that carries fewer lines (a surah ending) still fills the page: the lines spread
-        // over the same 15-line grid area instead of sitting at the top.
-        lineH = area / lines;
-        if (lines >= grid) lineH = area / grid;
+        float margin = Ui.dp(getContext(), 8);
+        pageW = w - 2 * margin;
+        // الصفحة بتاخد الشاشة كلها: عرضها عرض الشاشة، وطولها طول الشاشة
+        pageH = Math.max(pageW * PAGE_RATIO, h - 2 * margin);
 
-        float avail = w - 2 * padH;
+        padH = Ui.dp(getContext(), 11);
+        headH = Math.max(Ui.dp(getContext(), 20), pageH * 0.042f);
+        footH = Math.max(Ui.dp(getContext(), 18), pageH * 0.040f);
 
-        // Largest size at which the widest line fits the width and the tallest glyphs fit the line.
-        // A line that still runs past the left margin is a cut line, so there is no floor here:
-        // the size keeps shrinking until every line of the page sits inside the frame.
-        textSize = lineH * 0.76f;
-        float smallest = Math.max(6f, Ui.dp(getContext(), 4));
-        while (true) {
+        float avail = pageW - 2 * padH;
+        float linesArea = pageH - headH - footH;
+
+        // أكبر حجم خط بتطلع بيه أوسع سطر في الصفحة من غير ما يتعدّى الهامش
+        textSize = Math.max(Ui.dp(getContext(), 7), avail * 0.055f);
+        float minGapFactor = 0.16f;
+        while (textSize > Ui.dp(getContext(), 5)) {
             ink.setTextSize(textSize);
             ink.setTypeface(quranFont);
-            Paint.FontMetrics fm = ink.getFontMetrics();
-            boolean fits = (fm.descent - fm.ascent) <= lineH * 0.88f;
-            if (fits) {
-                float gapNeeded = textSize * 0.20f;
-                for (Mushaf.Line line : page.lines) {
-                    if (line.words.isEmpty()) continue;
-                    float sum = 0;
-                    for (Mushaf.Word word : line.words) sum += textWidth(word.text);
-                    // a little slack: Arabic marks sit outside the advance width, and a word
-                    // must never poke past the page margin
-                    if (sum + gapNeeded * (line.words.size() - 1) > avail - textSize * 0.2f) { fits = false; break; }
+            float widest = 0f;
+            for (Mushaf.Line line : page.lines) {
+                if (line.words.isEmpty()) continue;
+                float sum = 0;
+                int n = 0;
+                for (Mushaf.Word word : line.words) {
+                    sum += word.end ? textSize * 0.95f : textWidth(word.text);
+                    n++;
                 }
+                sum += textSize * minGapFactor * Math.max(0, n - 1);
+                widest = Math.max(widest, sum);
             }
-            if (fits || textSize <= smallest) break;
-            textSize -= 1f;
+            if (widest <= avail) break;
+            textSize -= Math.max(0.5f, textSize * 0.02f);
         }
         ink.setTextSize(textSize);
         ink.setTypeface(quranFont);
         ink.setColor(inkColor);
         ink.setTextAlign(Paint.Align.LEFT);
 
-        titleSize = Math.min(lineH * 0.40f, textSize * 0.95f);
-        bismSize = Math.min(lineH * 0.44f, textSize * 0.95f);
+        titleSize = Math.min(textSize * 0.92f, headH * 0.78f);
+        bismSize = textSize * 0.92f;
+
+        // ١٥ سطر بالظبط، ماليين الصفحة من تحت الترويسة للتذييل
+        lineH = linesArea / LINES;
+        float blockTop = headH;
 
         Paint.FontMetrics fm = ink.getFontMetrics();
         float inkHeight = fm.descent - fm.ascent;
         float baseOffset = (lineH - inkHeight) / 2f - fm.ascent;
-        float minGap = textSize * 0.20f;
+        float minGap = textSize * minGapFactor;
 
         for (int i = 0; i < page.lines.size(); i++) {
             Mushaf.Line line = page.lines.get(i);
-            float top = headerH + i * lineH;
+            float top = blockTop + i * lineH;
             float baseline = top + baseOffset;
 
             if (line.title != null || line.bismillah != null) {
@@ -269,13 +312,13 @@ public class MushafView extends View {
                 ink.setTextSize(isTitle ? titleSize : bismSize);
                 ink.setTypeface(isTitle ? titleFont : quranFont);
                 p.width = ink.measureText(p.text);
-                if (p.width > avail) {                       // never let the heading run past the frame
+                if (p.width > avail) {
                     float shrink = avail / p.width;
                     float size = (isTitle ? titleSize : bismSize) * shrink;
                     ink.setTextSize(size);
                     p.width = ink.measureText(p.text);
                 }
-                p.x = w / 2f - p.width / 2f;
+                p.x = pageW / 2f - p.width / 2f;
                 p.baseline = baseline;
                 p.lineTop = top;
                 p.lineBottom = top + lineH;
@@ -288,20 +331,20 @@ public class MushafView extends View {
 
             int n = line.words.size();
             float sum = 0;
-            for (Mushaf.Word word : line.words) sum += textWidth(word.text);
-            // السطر بيتشد لآخر الهامش الشمال زي صفحة المصحف المطبوعة: الآيات متصلة في نفس
-            // السطر ومفيش فراغ في آخره. السطر القصير جدًا (كلمتين أو تلاتة) مايتشدّش
-            // لمسافة كبيرة، بيفضل على مسافته الطبيعية.
-            float gap = n > 1 ? (avail - sum) / (n - 1) : 0;
-            if (n < 4 || gap < minGap || gap > textSize * 1.5f) gap = minGap;
+            for (Mushaf.Word word : line.words) {
+                sum += word.end ? textSize * 0.95f : textWidth(word.text);
+            }
+            // كل سطر ممتد من الهامش لليهامش: المسافة بين الكلمات بتتوزّع على السطر كله
+            float gap = n > 1 ? (avail - sum) / (n - 1) : 0f;
+            if (gap < minGap) gap = minGap;
 
-            float x = w - padH;
+            float x = pageW - padH;
             for (Mushaf.Word word : line.words) {
                 Placed p = new Placed();
-                p.kind = WORD;
+                p.kind = word.end ? AYAH_MARK : WORD;
                 p.text = word.text;
                 p.ayah = word.ayah;
-                p.width = textWidth(word.text);
+                p.width = word.end ? textSize * 0.95f : textWidth(word.text);
                 p.x = x - p.width;
                 p.baseline = baseline;
                 p.lineTop = top;
@@ -310,8 +353,9 @@ public class MushafView extends View {
                 x -= p.width + gap;
             }
         }
-        laidW = Math.round(viewW);
-        laidH = Math.round(viewH);
+        laidW = viewW;
+        laidH = viewH;
+        clampScroll();
         invalidate();
     }
 
@@ -319,38 +363,29 @@ public class MushafView extends View {
         if (page == null) return;
         int w = getWidth();
         int h = getHeight();
-        // لو المقاس الحقيقي اتغير بعد آخر تخطيط، الصفحة بتتخطّط تاني قبل الرسم
         if (w != laidW || h != laidH) {
-            layoutPage(getWidth(), getHeight());
+            layoutPage(w, h);
             w = getWidth();
             h = getHeight();
         }
-        canvas.save();
-        canvas.translate(0, dragY);
-        canvas.translate(panX, panY);
-        canvas.scale(zoom, zoom);
         applyColors();
-        canvas.drawRect(0, 0, w, h, paper);
+        canvas.drawColor(pageColor);
 
-        box.set(padH * 0.5f, headerH * 0.45f, w - padH * 0.5f, h - bottomPad * 0.5f);
-        float radius = Ui.dp(getContext(), 10);
+        canvas.save();
+        float cw = contentW(), ch = contentH();
+        float ox = cw < w ? (w - cw) / 2f : -scrollX;
+        float oy = ch < h ? (h - ch) / 2f : -scrollY;
+        canvas.translate(ox, oy + dragY);
+        canvas.scale(zoom, zoom);
+
+        // الورقة
+        paper.setColor(pageColor);
+        canvas.drawRect(0, 0, pageW, pageH, paper);
+        box.set(0.5f, 0.5f, pageW - 0.5f, pageH - 0.5f);
+        float radius = Ui.dp(getContext(), 3);
         canvas.drawRoundRect(box, radius, radius, border);
 
-        gold.setTypeface(Ui.body(getContext()));
-        gold.setTextSize(Ui.dp(getContext(), 11));
-        gold.setTextAlign(Paint.Align.RIGHT);
-        gold.setColor(Ui.GOLD_DEEP);
-        canvas.drawText("الجزء " + Mushaf.arabic(page.juz), w - padH * 1.6f,
-                headerH - Ui.dp(getContext(), 8), gold);
-        gold.setTextAlign(Paint.Align.LEFT);
-        canvas.drawText(Mushaf.arabic(page.number), padH * 1.6f,
-                headerH - Ui.dp(getContext(), 8), gold);
-        if (page.surahNames.length() > 0) {
-            gold.setTextAlign(Paint.Align.CENTER);
-            gold.setColor(Ui.GOLD);
-            gold.setTextSize(Ui.dp(getContext(), 12));
-            canvas.drawText(page.surahNames, w / 2f, headerH - Ui.dp(getContext(), 8), gold);
-        }
+        drawBands(canvas);
 
         drawPlaying(canvas);
         if (bookmark != null) drawMark(canvas, w);
@@ -360,7 +395,7 @@ public class MushafView extends View {
             if (p.kind == TITLE) {
                 ink.setTypeface(titleFont);
                 ink.setTextSize(titleSize);
-                ink.setColor(Ui.GOLD);
+                ink.setColor(Ui.GOLD_DEEP);
                 canvas.drawText(p.text, p.x, p.baseline, ink);
                 ink.setTypeface(quranFont);
                 ink.setTextSize(textSize);
@@ -369,12 +404,111 @@ public class MushafView extends View {
                 ink.setColor(Ui.GOLD_DEEP);
                 canvas.drawText(p.text, p.x, p.baseline, ink);
                 ink.setTextSize(textSize);
+            } else if (p.kind == AYAH_MARK) {
+                drawAyahMark(canvas, p);
             } else {
                 ink.setColor(inkColor);
                 canvas.drawText(p.text, p.x, p.baseline, ink);
             }
         }
         canvas.restore();
+    }
+
+    /** ترويسة الجزء والسورة فوق، وتذييل رقم الصفحة تحت، زي صفحة المصحف المطبوعة. */
+    private void drawBands(Canvas canvas) {
+        float lineW = Ui.dp(getContext(), 1);
+        gold.setStyle(Paint.Style.STROKE);
+        gold.setStrokeWidth(lineW);
+        gold.setColor(0x99E8C46A);
+
+        // خطين رفيعين تحت الترويسة وفوق التذييل
+        canvas.drawLine(padH * 0.6f, headH, pageW - padH * 0.6f, headH, gold);
+        canvas.drawLine(padH * 0.6f, pageH - footH, pageW - padH * 0.6f, pageH - footH, gold);
+
+        gold.setStyle(Paint.Style.FILL);
+        gold.setTypeface(Ui.body(getContext()));
+        gold.setTextAlign(Paint.Align.RIGHT);
+        gold.setColor(Ui.GOLD_DEEP);
+        gold.setTextSize(Math.max(Ui.dp(getContext(), 9), headH * 0.42f));
+        float headBase = headH * 0.70f;
+        canvas.drawText("الجزء " + Mushaf.arabic(page.juz), pageW - padH * 0.7f, headBase, gold);
+
+        gold.setTextAlign(Paint.Align.LEFT);
+        canvas.drawText("صفحة " + Mushaf.arabic(page.number), padH * 0.7f, headBase, gold);
+
+        if (page.surahNames != null && page.surahNames.length() > 0) {
+            gold.setTextAlign(Paint.Align.CENTER);
+            gold.setColor(Ui.GOLD);
+            gold.setTextSize(Math.max(Ui.dp(getContext(), 9), headH * 0.44f));
+            canvas.drawText(page.surahNames, pageW / 2f, headBase, gold);
+        }
+
+        // تذييل: رقم الصفحة في شريط زخرفي
+        float footBase = pageH - footH * 0.30f;
+        float midY = pageH - footH * 0.55f;
+        gold.setColor(Ui.GOLD_DEEP);
+        gold.setTextSize(Math.max(Ui.dp(getContext(), 9), footH * 0.46f));
+        gold.setTextAlign(Paint.Align.CENTER);
+        String label = "الصفحة " + Mushaf.arabic(page.number);
+        canvas.drawText(label, pageW / 2f, footBase, gold);
+        float textHalf = gold.measureText(label) / 2f + Ui.dp(getContext(), 8);
+        gold.setColor(0x99E8C46A);
+        gold.setStrokeWidth(Ui.dp(getContext(), 1));
+        canvas.drawLine(padH * 0.6f, midY, pageW / 2f - textHalf, midY, gold);
+        canvas.drawLine(pageW / 2f + textHalf, midY, pageW - padH * 0.6f, midY, gold);
+    }
+
+    /** علامة الآية: وردة مزخرفة وفيها رقمها بالعربي. */
+    private void drawAyahMark(Canvas canvas, Placed p) {
+        float r = p.width * 0.5f;
+        float cx = p.x + r;
+        float cy = (p.lineTop + p.lineBottom) / 2f - r * 0.10f;
+
+        Path star = new Path();
+        int petals = 8;
+        for (int i = 0; i < petals * 2; i++) {
+            double a = Math.PI * i / petals - Math.PI / 2;
+            float rr = (i % 2 == 0) ? r : r * 0.70f;
+            float x = cx + (float) (Math.cos(a) * rr);
+            float y = cy + (float) (Math.sin(a) * rr);
+            if (i == 0) star.moveTo(x, y);
+            else star.lineTo(x, y);
+        }
+        star.close();
+        rosette.setStyle(Paint.Style.FILL);
+        rosette.setColor(night ? 0x33E8C46A : 0x22E8C46A);
+        canvas.drawPath(star, rosette);
+        rosette.setStyle(Paint.Style.STROKE);
+        rosette.setStrokeWidth(Math.max(1f, r * 0.10f));
+        rosette.setColor(Ui.GOLD_DEEP);
+        canvas.drawPath(star, rosette);
+        rosette.setStyle(Paint.Style.STROKE);
+        rosette.setStrokeWidth(Math.max(0.8f, r * 0.05f));
+        rosette.setColor(night ? 0x99E8C46A : 0x88B8952F);
+        canvas.drawCircle(cx, cy, r * 0.56f, rosette);
+
+        String number = digitsOf(p.text);
+        if (number.length() > 0) {
+            Paint num = new Paint(Paint.ANTI_ALIAS_FLAG);
+            num.setTypeface(Ui.body(getContext()));
+            num.setTextAlign(Paint.Align.CENTER);
+            num.setColor(night ? 0xF3E6C4 : 0x6B4E12);
+            num.setTextSize(r * (number.length() > 2 ? 0.78f : 0.95f));
+            Paint.FontMetrics fm = num.getFontMetrics();
+            canvas.drawText(number, cx, cy - (fm.ascent + fm.descent) / 2f, num);
+        }
+    }
+
+    /** أرقام علامة الآية من النص، بأرقام عربية. */
+    private static String digitsOf(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c >= '٠' && c <= '٩') sb.append(c);
+            else if (c >= '0' && c <= '9') sb.append((char) ('٠' + (c - '0')));
+        }
+        return sb.toString();
     }
 
     /** A quiet margin bar plus a hairline under the marked ayah, the way a printed page marks it. */
@@ -402,17 +536,17 @@ public class MushafView extends View {
     /** حدود الآية على السطور: كل سطر ليها فيه مقطع (يسار، فوق، يمين، تحت). */
     private void collectRuns(String key, List<float[]> out) {
         if (key == null) return;
-        int line = 0;
+        float line = 0;
         float left = 0, right = 0, top = 0, bottom = 0;
         boolean open = false;
         for (int i = 0; i <= placed.size(); i++) {
             Placed p = i < placed.size() ? placed.get(i) : null;
-            boolean marked = p != null && p.kind == WORD && key.equals(p.ayah);
+            boolean marked = p != null && (p.kind == WORD || p.kind == AYAH_MARK)
+                    && key.equals(p.ayah);
             if (marked) {
-                int pLine = Math.round(p.lineTop);
-                if (!open || pLine != line) {
+                if (!open || Math.abs(p.lineTop - line) > 0.5f) {
                     if (open) out.add(new float[]{left, top, right, bottom});
-                    line = pLine;
+                    line = p.lineTop;
                     left = p.x;
                     right = p.x + p.width;
                     top = p.lineTop;
@@ -432,10 +566,9 @@ public class MushafView extends View {
 
     private void markRun(Canvas canvas, int w, float left, float top, float right, float bottom) {
         float barW = Ui.dp(getContext(), 3);
-        float barTop = top + lineH * 0.20f;
-        float barBottom = bottom - lineH * 0.20f;
-        // the bar always sits in the right margin, so every marked line reads the same
-        float barX = w - padH * 0.45f - barW;
+        float barTop = top + lineH * 0.18f;
+        float barBottom = bottom - lineH * 0.18f;
+        float barX = pageW - padH * 0.28f - barW;
         canvas.drawRoundRect(barX, barTop, barX + barW, barBottom, barW / 2f, barW / 2f, mark);
 
         Paint hair = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -445,119 +578,144 @@ public class MushafView extends View {
         canvas.drawLine(left - Ui.dp(getContext(), 2), y, right + Ui.dp(getContext(), 2), y, hair);
     }
 
+    private boolean canScrollY() { return contentH() > getHeight() + 1f; }
+
+    private boolean canScrollX() { return contentW() > getWidth() + 1f; }
+
+    private void clampScroll() {
+        float maxX = Math.max(0f, contentW() - getWidth());
+        float maxY = Math.max(0f, contentH() - getHeight());
+        scrollX = Math.max(0f, Math.min(maxX, scrollX));
+        scrollY = Math.max(0f, Math.min(maxY, scrollY));
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getPointerCount() > 1 || scaleDetector.isInProgress()) {
+            if (fling != null) fling.forceFinished(true);
             scaleDetector.onTouchEvent(e);
             return true;
         }
-        if (zoom > 1f) {
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    downX = e.getX();
-                    downY = e.getY();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    panX += e.getX() - downX;
-                    panY += e.getY() - downY;
-                    downX = e.getX();
-                    downY = e.getY();
-                    clampPan();
-                    invalidate();
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    return true;
-                default:
-                    return super.onTouchEvent(e);
-            }
-        }
-        float slop = Ui.dp(getContext(), 24);
+        if (velocity == null) velocity = VelocityTracker.obtain();
+        velocity.addMovement(e);
+
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                downX = e.getX();
-                downY = e.getY();
+                downX = lastX = e.getX();
+                downY = lastY = e.getY();
                 dragY = 0f;
                 dragging = false;
+                scrolling = false;
+                if (fling != null) fling.forceFinished(true);
                 return true;
-            case MotionEvent.ACTION_MOVE:
-                float mdy = e.getY() - downY;
-                float mdx = e.getX() - downX;
-                if (!dragging && Math.abs(mdy) > slop && Math.abs(mdy) > Math.abs(mdx)) {
-                    dragging = true;
-                }
-                if (dragging) {
-                    // الصفحة بتمشي مع الإصبع، ومقاومة خفيفة في الطرفين عشان تبقى ناعمة
-                    dragY = mdy * 0.9f;
+            case MotionEvent.ACTION_MOVE: {
+                float dx = e.getX() - lastX;
+                float dy = e.getY() - lastY;
+                lastX = e.getX();
+                lastY = e.getY();
+                if (canScrollY() || canScrollX()) {
+                    if (Math.abs(dy) > 2 || Math.abs(dx) > 2) scrolling = true;
+                    if (canScrollY()) scrollY -= dy;
+                    if (canScrollX()) scrollX -= dx;
+                    clampScroll();
                     invalidate();
+                } else {
+                    float mdy = e.getY() - downY;
+                    float mdx = e.getX() - downX;
+                    if (!dragging && Math.abs(mdy) > Ui.dp(getContext(), 18)
+                            && Math.abs(mdy) > Math.abs(mdx)) {
+                        dragging = true;
+                    }
+                    if (dragging) {
+                        dragY = mdy * 0.85f;
+                        invalidate();
+                    }
                 }
                 return true;
+            }
             case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
+            case MotionEvent.ACTION_CANCEL: {
                 float dx = e.getX() - downX;
                 float dy = e.getY() - downY;
+                if (scrolling) {
+                    scrolling = false;
+                    velocity.computeCurrentVelocity(1000);
+                    float vy = velocity.getYVelocity();
+                    float vx = velocity.getXVelocity();
+                    if (fling != null) {
+                        fling.fling(Math.round(scrollX), Math.round(scrollY),
+                                -Math.round(vx), -Math.round(vy), 0,
+                                Math.round(Math.max(0f, contentW() - getWidth())),
+                                0, Math.round(Math.max(0f, contentH() - getHeight())));
+                        postInvalidateOnAnimation();
+                    }
+                    if (velocity != null) { velocity.recycle(); velocity = null; }
+                    settleDrag();
+                    return true;
+                }
                 if (dragging) {
                     dragging = false;
-                    boolean next = dy < 0;   // سحب لفوق = الصفحة اللي بعدها
                     if (Math.abs(dy) > Ui.dp(getContext(), 40) && listener != null) {
-                        listener.onSwipe(next);
+                        listener.onSwipe(dy < 0);
                     }
                     settleDrag();
                     return true;
                 }
-                if (Math.abs(dx) > Ui.dp(getContext(), 44) && Math.abs(dx) > Math.abs(dy)) {
+                if (Math.abs(dx) > Ui.dp(getContext(), 40) && Math.abs(dx) > Math.abs(dy)) {
                     if (listener != null) listener.onSwipe(dx > 0);
                     settleDrag();
                     return true;
                 }
-                if (Math.abs(dx) < Ui.dp(getContext(), 44) && Math.abs(dy) < Ui.dp(getContext(), 44)) {
+                if (Math.abs(dx) < Ui.dp(getContext(), 30) && Math.abs(dy) < Ui.dp(getContext(), 30)) {
                     Placed hit = hitTest(e.getX(), e.getY());
-                    if (hit != null && listener != null) listener.onAyah(hit.ayah);
+                    if (hit != null && hit.ayah != null && listener != null) listener.onAyah(hit.ayah);
                 }
                 settleDrag();
                 return true;
+            }
             default:
                 return super.onTouchEvent(e);
         }
     }
 
-    /** الصفحة بترجع لمكانها بهدوء بعد ما الإصبع يتشال (خطوات قليلة، من غير أي تعليق). */
+    /** الصفحة بترجع لمكانها بهدوء بعد ما الإصبع يتشال. */
     private void settleDrag() {
         if (dragY == 0f) {
             invalidate();
             return;
         }
-        final int[] steps = {8};
         post(new Runnable() {
             @Override public void run() {
                 dragY *= 0.55f;
-                steps[0]--;
-                if (steps[0] <= 0 || Math.abs(dragY) < 1f) {
-                    dragY = 0f;
-                } else {
-                    postOnAnimation(this);
-                }
+                if (Math.abs(dragY) < 1f) dragY = 0f;
+                else postOnAnimation(this);
                 invalidate();
             }
         });
     }
 
-    private void clampPan() {
-        float w = getWidth(), h = getHeight();
-        float minX = w - w * zoom;
-        float minY = h - h * zoom;
-        panX = Math.max(minX, Math.min(0, panX));
-        panY = Math.max(minY, Math.min(0, panY));
+    @Override public void computeScroll() {
+        if (fling != null && fling.computeScrollOffset()) {
+            scrollX = fling.getCurrX();
+            scrollY = fling.getCurrY();
+            clampScroll();
+            postInvalidateOnAnimation();
+        }
     }
 
     private Placed hitTest(float x, float y) {
-        x = (x - panX) / zoom;
-        y = (y - panY) / zoom;
+        float cw = contentW(), ch = contentH();
+        float ox = cw < getWidth() ? (getWidth() - cw) / 2f : -scrollX;
+        float oy = ch < getHeight() ? (getHeight() - ch) / 2f : -scrollY;
+        float px = (x - ox) / zoom;
+        float py = (y - oy) / zoom;
         Placed best = null;
         float bestDist = Float.MAX_VALUE;
         for (Placed p : placed) {
-            if (p.kind != WORD || p.ayah == null) continue;
-            if (y >= p.lineTop && y <= p.lineBottom && x >= p.x - Ui.dp(getContext(), 3)
-                    && x <= p.x + p.width + Ui.dp(getContext(), 3)) {
-                float d = Math.abs(x - (p.x + p.width / 2f));
+            if (p.kind != WORD && p.kind != AYAH_MARK) continue;
+            if (p.ayah == null) continue;
+            if (py >= p.lineTop && py <= p.lineBottom && px >= p.x - Ui.dp(getContext(), 3)
+                    && px <= p.x + p.width + Ui.dp(getContext(), 3)) {
+                float d = Math.abs(px - (p.x + p.width / 2f));
                 if (d < bestDist) { bestDist = d; best = p; }
             }
         }
