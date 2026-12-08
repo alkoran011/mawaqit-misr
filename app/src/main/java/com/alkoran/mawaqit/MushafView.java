@@ -515,15 +515,17 @@ public class MushafView extends View {
         gold.setStyle(Paint.Style.STROKE);
         gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
         gold.setColor(0x99C9A24A);
-        float r = lineH * 0.26f;
         for (Placed p : placed) {
             if (p.kind != AYAH_MARK) continue;
+            // الوردة بتتحجم على مكان الرقم نفسه، وبحد أقصى ارتفاع السطر، فالرقم
+            // بيدخل جواها من غير ما تلمس الكلمة اللي جانبها
+            float r = Math.min(p.width * 0.62f, Math.min(textSize * 0.40f, lineH * 0.32f));
             float cx = p.x + p.width / 2f;
             float cy = (p.lineTop + p.lineBottom) / 2f;
             canvas.drawCircle(cx, cy, r, gold);
             ink.setTextAlign(Paint.Align.CENTER);
             ink.setTypeface(quranFont);
-            ink.setTextSize(textSize * 0.52f);
+            ink.setTextSize(Math.min(textSize * 0.46f, r * 1.5f));
             ink.setColor(inkColor);
             Paint.FontMetrics nf = ink.getFontMetrics();
             canvas.drawText(p.text, cx, cy - (nf.ascent + nf.descent) / 2f, ink);
