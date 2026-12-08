@@ -75,6 +75,7 @@ public final class Ui {
 
     /** بيقرا الاختيار المحفوظ ويطبّقه. لازم يتنادى قبل بناء أي شاشة. */
     public static void applySaved(Context c) {
+        wallpaper = prefs(c).getInt("ui_wallpaper", 0);
         int mode = savedMode(c);
         boolean isDark = mode == MODE_LIGHT ? false : mode == MODE_DARK || systemIsDark(c);
         applyTheme(c, savedTheme(c), isDark);
@@ -192,7 +193,32 @@ public final class Ui {
     }
 
     /** خلفية الشاشة: لون أو تدرّج، وفوقه النقش لو الاتجاه فيه نقش. */
+    /** خلفيات التطبيق: ألوان وتدرجات من هوية التطبيق بس، من غير أي صور. */
+    public static final int[][] WALLPAPERS = {
+            {0x0A0F1C, 0x131C2E},
+            {0x08101F, 0x0E2A2E},
+            {0x0B0F14, 0x1A1420},
+            {0x0C1220, 0x06090F},
+            {0x101418, 0x1B2430},
+            {0x0A0F1C, 0x22304A},
+    };
+    public static final String[] WALLPAPER_NAMES = {
+            "كحلي", "أزرق مخضر", "بنفسجي داكن", "ليل", "رمادي فحمي", "كحلي فاتح"
+    };
+    public static int wallpaper = 0;
+
+    public static void applyWallpaper(android.content.Context c, int index) {
+        wallpaper = Math.max(0, Math.min(WALLPAPERS.length - 1, index));
+        prefs(c).edit().putInt("ui_wallpaper", wallpaper).apply();
+    }
+
     public static void paintBackground(View v) {
+        if (wallpaper > 0 && wallpaper < WALLPAPERS.length) {
+            int[] pair = WALLPAPERS[wallpaper];
+            v.setBackground(new ThemeBg(pair[0], pair[1], true, patternColor, patternAlpha,
+                    v.getResources().getDisplayMetrics().density * 96f));
+            return;
+        }
         boolean gradient = theme == THEME_B;
         v.setBackground(new ThemeBg(BG, BG2, gradient, patternColor, patternAlpha, v.getResources()
                 .getDisplayMetrics().density * 96f));
