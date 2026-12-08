@@ -16,6 +16,11 @@ public final class QuranReader {
         return PrayerScheduler.prefs(c);
     }
 
+    /** هل المستخدم قرأ قبل كده وحفظ صفحة؟ */
+    public static boolean hasSaved(Context c) {
+        return p(c).contains(LAST_PAGE);
+    }
+
     public static int lastPage(Context c) {
         int page = p(c).getInt(LAST_PAGE, 1);
         return page < 1 ? 1 : (page > Mushaf.PAGES ? Mushaf.PAGES : page);

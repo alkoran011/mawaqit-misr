@@ -195,9 +195,7 @@ public final class ContentScreens {
         final FrameLayout host = new FrameLayout(a);
         host.setTag(NAV_TAG);
         Ui.rtl(host);
-        host.addView(MushafScreen.create(a, () -> {
-            if (a instanceof MainActivity) ((MainActivity) a).goBack();
-        }));
+        host.addView(QuranHub.create(a, host));
         return host;
     }
 
