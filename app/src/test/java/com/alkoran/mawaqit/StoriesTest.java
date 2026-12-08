@@ -346,7 +346,7 @@ public class StoriesTest {
         sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         layout(sf);
-        assertNotNull("نص آية النمل مش ظاهر", findContaining(sf, "نَمْلَةٍ"));
+        assertNotNull("مرجع آية النمل مش ظاهر", findContaining(sf, "سورة النمل"));
         shot(sf, "kids-naml.png");
     }
 
