@@ -71,6 +71,13 @@ public class UnifiedSearchTest {
         assertNotNull("زرار فتح الباب مش موجود", findText(page, "افتح الباب"));
         shot(page, "unified-search.png");
 
+        // مقارنة: مربع بحث الأدعية اللي شغال في التطبيق من زمان، بنفس الاختبار
+        View duas = DuaScreen.create(a);
+        EditText dbox = find(duas, EditText.class);
+        assertNotNull("مربع بحث الأدعية مش موجود", dbox);
+        dbox.setText("الله");
+        shot(duas, "dua-search.png");
+
         box.setText("زززززز");
         go.performClick();
         assertNotNull("رسالة مفيش نتايج مش ظاهرة", findContaining(page, "مفيش نتايج"));
