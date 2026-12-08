@@ -1309,4 +1309,149 @@ public final class ContentScreens {
         }
         return null;
     }
+
+    /** القصص في ٦ أقسام، وكل قسم بعدد قصصه. */
+    public static View storiesSectionsPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
+        Ui.rtl(host);
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, "القصص"));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 20));
+
+        TextView note = Ui.text(a, "كل قصة بنصها من مصدرها: آيات القرآن، ونصوص تراثية مكتوب "
+                + "اسمها ومرجعها تحت كل قصة. مفيش سرد مكتوب من عندنا.", 12, Ui.MUTED, Ui.body(a));
+        note.setLineSpacing(Ui.dp(a, 4), 1f);
+        note.setPadding(0, 0, 0, Ui.dp(a, 10));
+        body.addView(note);
+
+        JSONArray sections = ContentUi.array(ContentUi.storiesSections(a), "sections");
+        for (int i = 0; i < sections.length(); i++) {
+            final JSONObject sec = sections.optJSONObject(i);
+            if (sec == null) continue;
+            JSONArray list = ContentUi.array(sec, "stories");
+            if (list.length() == 0) continue;
+            LinearLayout card = Ui.card(a, false);
+            card.addView(Ui.text(a, sec.optString("title"), 17, Ui.TEXT, Ui.display(a)));
+            card.addView(Ui.text(a, digits(String.valueOf(list.length())) + " قصة",
+                    12, Ui.GOLD, Ui.body(a)));
+            card.setOnClickListener(v -> host.addView(storySectionPage(a, sec)));
+            card.setLayoutParams(Ui.cardLp(a, 8));
+            body.addView(card);
+        }
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /** قصص قسم واحد: كل قصة بعنوانها وأول سطر منها. */
+    static View storySectionPage(final Activity a, final JSONObject sec) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, sec.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 20));
+        JSONArray list = ContentUi.array(sec, "stories");
+        for (int i = 0; i < list.length(); i++) {
+            final JSONObject st = list.optJSONObject(i);
+            if (st == null) continue;
+            LinearLayout card = Ui.card(a, false);
+            card.addView(Ui.text(a, st.optString("title"), 16, Ui.TEXT, Ui.display(a)));
+            String preview;
+            if (st.optBoolean("quran")) {
+                preview = "آيات القصة من القرآن بنصها.";
+            } else {
+                String text = st.optString("text");
+                preview = text.length() > 120 ? text.substring(0, 120) + "…" : text;
+            }
+            TextView pv = Ui.text(a, preview, 12, Ui.MUTED, Ui.body(a));
+            pv.setLineSpacing(Ui.dp(a, 3), 1f);
+            pv.setPadding(0, Ui.dp(a, 4), 0, 0);
+            card.addView(pv);
+            card.setOnClickListener(v -> {
+                if (st.optBoolean("quran")) {
+                    JSONObject full = quranStory(a, st.optString("id"));
+                    if (full != null) page.addView(storyPage(a, full));
+                } else {
+                    page.addView(storyTextPage(a, st));
+                }
+            });
+            card.setLayoutParams(Ui.cardLp(a, 8));
+            body.addView(card);
+        }
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    /** قصة بنصها من مصدر تراثي، وتحتها المصدر والرابط والترخيص. */
+    static View storyTextPage(final Activity a, final JSONObject st) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, st.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 20));
+
+        LinearLayout text = Ui.card(a, false);
+        for (String para : st.optString("text").split("\n\n")) {
+            if (para.trim().isEmpty()) continue;
+            TextView t = Ui.text(a, para.trim(), TextSize.sp(a, 16), Ui.TEXT, Ui.body(a));
+            t.setLineSpacing(Ui.dp(a, 7), 1f);
+            t.setPadding(0, 0, 0, Ui.dp(a, 10));
+            text.addView(t);
+        }
+        body.addView(text, Ui.cardLp(a, 8));
+
+        LinearLayout src = Ui.card(a, true);
+        src.addView(Ui.text(a, "المصدر: " + st.optString("source"), 12, Ui.GOLD_DEEP, Ui.body(a)));
+        TextView url = Ui.text(a, st.optString("source_url"), 10, Ui.MUTED, Ui.body(a));
+        url.setPadding(0, Ui.dp(a, 4), 0, 0);
+        src.addView(url);
+        TextView lic = Ui.text(a, st.optString("licence"), 10, Ui.MUTED, Ui.body(a));
+        lic.setPadding(0, Ui.dp(a, 4), 0, 0);
+        src.addView(lic);
+        TextView share = Ui.text(a, "مشاركة القصة", 12, Ui.GOLD, Ui.body(a));
+        share.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
+        share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        share.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT, st.optString("title") + "\n\n" + st.optString("text")
+                    + "\n\n— المصدر: " + st.optString("source") + "\n" + st.optString("source_url")
+                    + "\n— من تطبيق مواقيتي");
+            a.startActivity(Intent.createChooser(intent, "مشاركة القصة"));
+        });
+        LinearLayout shareRow = Ui.row(a);
+        shareRow.setPadding(0, Ui.dp(a, 8), 0, 0);
+        shareRow.addView(share);
+        src.addView(shareRow);
+        body.addView(src, Ui.cardLp(a, 8));
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
+
+    private static JSONObject quranStory(Activity a, String id) {
+        JSONArray list = ContentUi.array(ContentUi.stories(a), "stories");
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject st = list.optJSONObject(i);
+            if (st != null && id.equals(st.optString("id"))) return st;
+        }
+        return null;
+    }
 }

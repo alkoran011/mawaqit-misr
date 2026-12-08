@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -129,5 +130,76 @@ public class StoriesTest {
         for (TextView t : texts) if ("أصحاب الكهف".contentEquals(t.getText())) found = true;
         assertTrue("عنوان القصة مش ظاهر", found);
         shot(page, "story-kahf.png");
+    }
+
+    @Test
+    public void storiesAreSixSectionsAndEveryTextStoryHasItsSource() throws Exception {
+        Activity a = activity();
+        JSONArray sections = ContentUi.array(ContentUi.storiesSections(a), "sections");
+        assertEquals("عدد أقسام القصص", 6, sections.length());
+        int textStories = 0;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject sec = sections.optJSONObject(i);
+            JSONArray list = ContentUi.array(sec, "stories");
+            assertTrue("قسم فاضي: " + sec.optString("title"), list.length() > 0);
+            for (int k = 0; k < list.length(); k++) {
+                JSONObject st = list.optJSONObject(k);
+                if (st.optBoolean("quran")) continue;
+                textStories++;
+                assertTrue("نص قصير: " + st.optString("title"), st.optString("text").length() > 300);
+                assertTrue("مصدر ناقص: " + st.optString("title"), st.optString("source").length() > 5);
+                assertTrue("رابط المصدر ناقص",
+                        st.optString("source_url").startsWith("https://ar.wikisource.org/wiki/"));
+                assertTrue("ترخيص ناقص", st.optString("licence").length() > 10);
+            }
+        }
+        assertTrue("قصص نصية قليلة: " + textStories, textStories >= 6);
+
+        View page = ContentScreens.storiesSectionsPage(a);
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        for (String title : new String[]{"الأنبياء", "السيرة", "الصحابة", "التابعين",
+                "أحداث إسلامية", "قصص قصيرة للأطفال"}) {
+            assertNotNull("قسم مش ظاهر: " + title, findTextIn(frame, title));
+        }
+        shot(frame, "stories-sections.png");
+
+        JSONObject seerah = sections.optJSONObject(1);
+        JSONObject story = ContentUi.array(seerah, "stories").optJSONObject(0);
+        View sp = ContentScreens.storyTextPage(a, story);
+        FrameLayout sf = new FrameLayout(a);
+        sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        assertNotNull("سطر المصدر مش ظاهر", findContaining(sf, "المصدر: البداية والنهاية"));
+        assertNotNull("رابط المصدر مش ظاهر", findContaining(sf, "ar.wikisource.org"));
+        assertNotNull("نص القصة مش ظاهر", findContaining(sf, "أبرهة"));
+        shot(sf, "story-source.png");
+    }
+
+    private static TextView findTextIn(View v, String text) {
+        if (v instanceof TextView && text.contentEquals(((TextView) v).getText())) return (TextView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = findTextIn(g.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static TextView findContaining(View v, String part) {
+        if (v instanceof TextView && ((TextView) v).getText().toString().contains(part)) {
+            return (TextView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = findContaining(g.getChildAt(i), part);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 }
