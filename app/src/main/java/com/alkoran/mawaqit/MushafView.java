@@ -288,12 +288,11 @@ public class MushafView extends View {
         List<String> texts = new ArrayList<>();
         List<String> ayahs = new ArrayList<>();
         List<Integer> kinds = new ArrayList<>();
-        int forced = 0;
         for (Mushaf.Line line : page.lines) {
             if (line.title != null) {
-                texts.add(line.title); ayahs.add(null); kinds.add(TITLE); forced++;
+                texts.add(line.title); ayahs.add(null); kinds.add(TITLE);
             } else if (line.bismillah != null) {
-                texts.add(line.bismillah); ayahs.add(null); kinds.add(BISMILLAH); forced++;
+                texts.add(line.bismillah); ayahs.add(null); kinds.add(BISMILLAH);
             } else {
                 for (Mushaf.Word word : line.words) {
                     texts.add(word.text);
@@ -302,8 +301,6 @@ public class MushafView extends View {
                 }
             }
         }
-        int freeLines = Math.max(1, LINES - forced);
-
         // أكبر حجم خط بتدخل بيه كلمات الصفحة في السطور المتاحة، فالسطر يبقى فيه من
         // ٦ لـ ٩ كلمات زي المطبوع، بدل خط صغير وكلمات متباعدة بمسافات واسعة
         float lo = Ui.dp(getContext(), 5);
@@ -311,7 +308,8 @@ public class MushafView extends View {
         float best = lo;
         for (int i = 0; i < 26; i++) {
             float mid = (lo + hi) / 2f;
-            if (greedyLines(texts, kinds, mid, avail) <= freeLines) {
+            // السطور المحسوبة بتحسب الترويسة والبسملة كمان، فالمقارنة مع ١٥ سطر كلهم
+            if (greedyLines(texts, kinds, mid, avail) <= LINES) {
                 best = mid;
                 lo = mid;
             } else {
