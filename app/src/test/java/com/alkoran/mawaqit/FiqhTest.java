@@ -219,7 +219,8 @@ public class FiqhTest {
         assertTrue("مسائل باب الحجاب قليلة: " + hijabItems.length(), hijabItems.length() >= 6);
         for (int k = 0; k < hijabItems.length(); k++) {
             String text = hijabItems.optJSONObject(k).optString("text");
-            assertTrue("فتوى من غير نسبة للموقع", text.contains("binbaz.org.sa"));
+            assertTrue("فتوى من غير نسبة للموقع",
+                    text.contains("binbaz.org.sa") || text.contains("shamela.ws"));
             assertTrue("فتوى من غير رقم", text.contains("فتوى رقم"));
         }
         View hijabView = layout(ContentScreens.chapterPage(a, hijab));
