@@ -61,6 +61,10 @@ public class MushafView extends View {
         String text = "";
         Mushaf.Line source;
         float right, baseline, natural, scaleX = 1f, lineTop, lineBottom;
+        // السطر بيتقسم مقاطع بين أرقام الآيات، والرقم بيتنرسم لوحده أصغر من النص
+        final List<String> segments = new ArrayList<>();
+        final List<Float> starts = new ArrayList<>();
+        final List<Mushaf.Word> markers = new ArrayList<>();
     }
 
     private final List<Placed> placed = new ArrayList<>();
@@ -296,10 +300,20 @@ public class MushafView extends View {
             } else if (line.words != null && !line.words.isEmpty()) {
                 row.kind = WORD;
                 StringBuilder sb = new StringBuilder();
+                StringBuilder seg = new StringBuilder();
                 for (Mushaf.Word word : line.words) {
                     if (sb.length() > 0) sb.append(' ');
                     sb.append(word.text);
+                    if (word.end) {
+                        row.segments.add(seg.toString());
+                        row.markers.add(word);
+                        seg.setLength(0);
+                    } else {
+                        if (seg.length() > 0) seg.append(' ');
+                        seg.append(word.text);
+                    }
                 }
+                row.segments.add(seg.toString());
                 row.text = sb.toString();
             } else {
                 continue;
@@ -382,6 +396,19 @@ public class MushafView extends View {
                 row.scaleX = row.natural > 0f ? avail / row.natural : 1f;
             }
             addWordBoxes(row);
+            if (row.kind == WORD && !row.markers.isEmpty()) {
+                StringBuilder before = new StringBuilder();
+                for (int sIdx = 0; sIdx < row.segments.size(); sIdx++) {
+                    String seg = row.segments.get(sIdx);
+                    if (before.length() > 0 && !seg.isEmpty()) before.append(' ');
+                    row.starts.add(before.length() == 0 ? 0f : ink.measureText(before.toString()));
+                    before.append(seg);
+                    if (sIdx < row.markers.size()) {
+                        if (before.length() > 0) before.append(' ');
+                        before.append(row.markers.get(sIdx).text);
+                    }
+                }
+            }
         }
         laidW = viewW;
         laidH = viewH;
@@ -483,17 +510,26 @@ public class MushafView extends View {
         drawPlaying(canvas);
         if (bookmark != null) drawMark(canvas, w);
 
-        // وردة الآية: خط أميري قرآن بيرسم الرقم لوحده من غير وردة، فالوردة بنرسمها حواليه
+        // وردة الآية: خط أميري قرآن بيرسم الرقم لوحده من غير وردة، فالوردة بنرسمها
+        // بإيدينا على ارتفاع السطر، والرقم جواها أصغر من وزن النص
         gold.setStyle(Paint.Style.STROKE);
         gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
         gold.setColor(0x99C9A24A);
-        float r = lineH * 0.30f;
+        float r = lineH * 0.26f;
         for (Placed p : placed) {
             if (p.kind != AYAH_MARK) continue;
             float cx = p.x + p.width / 2f;
-            float cy = (p.lineTop + p.lineBottom) / 2f - lineH * 0.04f;
+            float cy = (p.lineTop + p.lineBottom) / 2f;
             canvas.drawCircle(cx, cy, r, gold);
+            ink.setTextAlign(Paint.Align.CENTER);
+            ink.setTypeface(quranFont);
+            ink.setTextSize(textSize * 0.52f);
+            ink.setColor(inkColor);
+            Paint.FontMetrics nf = ink.getFontMetrics();
+            canvas.drawText(p.text, cx, cy - (nf.ascent + nf.descent) / 2f, ink);
         }
+        ink.setTextAlign(Paint.Align.RIGHT);
+        ink.setTextSize(textSize);
 
         // كل سطر بيتنرسم مرة واحدة كوحدة واحدة: الكلمات متشابكة لو اترسمت كلمة كلمة
         ink.setTextAlign(Paint.Align.RIGHT);
@@ -505,6 +541,19 @@ public class MushafView extends View {
             ink.setTypeface(quranFont);
             ink.setTextSize(textSize);
             ink.setColor(row.kind == BISMILLAH ? Ui.GOLD_DEEP : inkColor);
+            if (row.kind == WORD && !row.markers.isEmpty()) {
+                // كل مقطع بين رقمين بيتنرسم لوحده، والرقم بيتنرسم في الوردة
+                for (int sIdx = 0; sIdx < row.segments.size(); sIdx++) {
+                    String seg = row.segments.get(sIdx);
+                    if (seg.isEmpty()) continue;
+                    float xRight = row.right - row.starts.get(sIdx) * row.scaleX;
+                    canvas.save();
+                    canvas.scale(row.scaleX, 1f, row.right, row.baseline);
+                    canvas.drawText(seg, xRight, row.baseline, ink);
+                    canvas.restore();
+                }
+                continue;
+            }
             canvas.save();
             canvas.scale(row.scaleX, 1f, row.right, row.baseline);
             canvas.drawText(row.text, row.right, row.baseline, ink);
