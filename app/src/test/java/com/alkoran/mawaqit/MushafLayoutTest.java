@@ -89,18 +89,28 @@ public class MushafLayoutTest {
         }
     }
 
+    /** زي المطبوع: النص واخد الصفحة من أولها لآخرها، مش متكدس فوق ولا سايب فراغ تحت. */
+    private void assertPageIsFilled(MushafView v, int page) {
+        assertTrue("بلوك النص في صفحة " + page + " واخد "
+                        + Math.round(v.blockShareForTests() * 100) + "% من الصفحة بس",
+                v.blockShareForTests() >= 0.75f);
+        assertTrue("عدد السطور في صفحة " + page + " أكتر من ١٥: " + v.lineCountForTests(),
+                v.lineCountForTests() <= 15);
+        assertTrue("أول سطر في صفحة " + page + " بعيد عن الترويسة",
+                v.blockTopForTests() - v.headHeightForTests() < 2f);
+        assertTrue("آخر سطر في صفحة " + page + " بعيد عن التذييل: "
+                        + (v.pageHeightForTests() - v.footHeightForTests()
+                        - v.bottomOfLastLineForTests()),
+                v.pageHeightForTests() - v.footHeightForTests()
+                        - v.bottomOfLastLineForTests() < 2f);
+    }
+
     @Test
     public void thePageIsFilledFromTopToBottom() {
         Activity a = activity();
         for (int page : new int[]{1, 2, 3, 42, 100, 604}) {
             MushafView v = render(a, page);
-            int lines = Mushaf.page(a, page).lines.size();
-            assertEquals("عدد سطور صفحة " + page, lines, v.lineCountForTests());
-            assertTrue("صفحة " + page + " مش مالية الشاشة: "
-                            + v.pageHeightForTests() + " من " + H,
-                    v.pageHeightForTests() > H * 0.70f);
-            assertTrue("نص صفحة " + page + " متكدس فوق: " + v.bottomOfLastLineForTests(),
-                    v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
+            assertPageIsFilled(v, page);
         }
     }
 
@@ -180,12 +190,7 @@ public class MushafLayoutTest {
         Activity a = activity();
         for (int page = 1; page <= 604; page += 29) {
             MushafView v = render(a, page);
-            int lines = Mushaf.page(a, page).lines.size();
-            assertEquals("عدد سطور صفحة " + page, lines, v.lineCountForTests());
-            assertTrue("صفحة " + page + " مش مالية الشاشة: " + v.pageHeightForTests(),
-                    v.pageHeightForTests() > H * 0.70f);
-            assertTrue("نص صفحة " + page + " متكدس فوق: " + v.bottomOfLastLineForTests(),
-                    v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
+            assertPageIsFilled(v, page);
             float[] fill = v.lineFillForTests();
             for (float f : fill) {
                 if (f <= 0f) continue;
