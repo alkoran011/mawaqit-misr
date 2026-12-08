@@ -152,6 +152,21 @@ public class WidgetTest {
         small.layout(0, 0, 380, 380);
         assertTrue("ويدجت الساعة مفيهوش الصلاة القادمة", found(small, texts[0] + " " + texts[1]));
         assertTrue("ويدجت الساعة مفيهوش الوقت", found(small, clockText));
+        // نفس النص في TextView عادي بنفس المقاس: لو ده طلع صح والمربعات راحت، المشكلة في RemoteViews
+        FrameLayout plain = new FrameLayout(a);
+        plain.setBackgroundResource(R.drawable.widget_bg);
+        android.widget.TextView tv = new android.widget.TextView(a);
+        tv.setText(clockText);
+        tv.setTextSize(28);
+        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv.setTextColor(0xFFE8C46A);
+        tv.setGravity(android.view.Gravity.CENTER);
+        plain.addView(tv, new FrameLayout.LayoutParams(380, 380));
+        plain.measure(View.MeasureSpec.makeMeasureSpec(380, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(380, View.MeasureSpec.EXACTLY));
+        plain.layout(0, 0, 380, 380);
+        shot(plain, "widget-clock-plain.png");
+
         assertFalse("وقت ويدجت الساعة مش بأرقام عربية: " + clockText, hasLatinDigits(clockText));
         shot(small, "widget-clock.png");
     }
