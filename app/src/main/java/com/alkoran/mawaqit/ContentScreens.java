@@ -473,6 +473,16 @@ public final class ContentScreens {
         page.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        TextView sharhBtn = Ui.text(a, "شروح المتون", 13, Ui.GOLD, Ui.body(a));
+        sharhBtn.setGravity(android.view.Gravity.CENTER);
+        sharhBtn.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 10));
+        sharhBtn.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        sharhBtn.setOnClickListener(v -> host.addView(sharhBooksPage(a)));
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnLp.setMargins(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        page.addView(sharhBtn, btnLp);
+
         host.addView(page);
         return host;
     }
@@ -550,6 +560,11 @@ public final class ContentScreens {
                 card.addView(t);
                 body.addView(card, Ui.cardLp(a, 6));
             }
+            if (sec.optJSONObject("sharh") == null) {
+                TextView noSharh = Ui.text(a, "الشرح غير متاح لهذا الباب", 11, Ui.MUTED, Ui.body(a));
+                noSharh.setPadding(0, Ui.dp(a, 6), 0, 0);
+                body.addView(noSharh);
+            }
         }
 
         page.addView(scroller(a, body), new LinearLayout.LayoutParams(
@@ -557,6 +572,142 @@ public final class ContentScreens {
         return page;
     }
 
+
+    // ------------------------------------------------------------ شروح المتون
+
+    /** فهرس الشروح التراثية: كل شرح بمؤلفه والمتن اللي بيشرحه ومصدره. */
+    public static View sharhBooksPage(final Activity a) {
+        final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
+        Ui.rtl(host);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(pageHeader(a, "شروح المتون"));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 20));
+
+        TextView note = Ui.text(a, "الشرح منقول حرفيًا من ويكي مصدر باسم مؤلفه، واللي مش متاح بيظهر «الشرح غير متاح».",
+                12, Ui.MUTED, Ui.body(a));
+        note.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 10));
+        body.addView(note);
+
+        JSONArray books = ContentUi.array(ContentUi.sharhMatns(a), "books");
+        for (int i = 0; i < books.length(); i++) {
+            final JSONObject b = books.optJSONObject(i);
+            if (b == null) continue;
+            LinearLayout card = Ui.card(a, false);
+            card.addView(Ui.text(a, b.optString("title"), 17, Ui.TEXT, Ui.display(a)));
+            card.addView(Ui.text(a, b.optString("author"), 12, Ui.MUTED, Ui.body(a)));
+            card.addView(Ui.text(a, "المتن: " + b.optString("matn"), 12, Ui.MUTED, Ui.body(a)));
+            card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(b, "sections").length()) + " باب",
+                    12, Ui.GOLD, Ui.body(a)));
+            card.setOnClickListener(v -> host.addView(sharhBookPage(a, b)));
+            card.setLayoutParams(Ui.cardLp(a, 8));
+            body.addView(card);
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /** أبواب شرح واحد. */
+    public static View sharhBookPage(final Activity a, final JSONObject book) {
+        final FrameLayout host = new FrameLayout(a);
+        host.setTag(NAV_TAG);
+        Ui.rtl(host);
+
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        page.addView(detailHeader(a, book.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 20));
+        body.addView(Ui.text(a, book.optString("author") + " • المتن: " + book.optString("matn"),
+                12, Ui.MUTED, Ui.body(a)));
+        TextView src = Ui.text(a, book.optString("source"), 11, Ui.MUTED, Ui.body(a));
+        src.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 8));
+        body.addView(src);
+
+        JSONArray sections = ContentUi.array(book, "sections");
+        for (int i = 0; i < sections.length(); i++) {
+            final JSONObject sec = sections.optJSONObject(i);
+            if (sec == null) continue;
+            LinearLayout card = Ui.card(a, false);
+            card.addView(Ui.text(a, sec.optString("title"), 16, Ui.TEXT, Ui.display(a)));
+            card.addView(Ui.text(a, DuaScreen.arabic(sec.optInt("verse_count", 0)) + " بيت في الشرح",
+                    12, Ui.GOLD, Ui.body(a)));
+            card.setOnClickListener(v -> host.addView(sharhSectionPage(a, book, sec)));
+            card.setLayoutParams(Ui.cardLp(a, 8));
+            body.addView(card);
+        }
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        host.addView(page);
+        return host;
+    }
+
+    /**
+     * باب من الشرح: الأبيات زي ما هي في المصدر، وبينها كلام الشارح، وفي الآخر
+     * كارت المصدر والرابط والترخيص.
+     */
+    public static View sharhSectionPage(final Activity a, final JSONObject book, final JSONObject sec) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.paintBackground(page);
+        Ui.rtl(page);
+        page.addView(detailHeader(a, sec.optString("title")));
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), Ui.dp(a, 20));
+        body.addView(Ui.text(a, book.optString("title") + " • " + book.optString("author"),
+                12, Ui.MUTED, Ui.body(a)));
+
+        JSONArray blocks = ContentUi.array(sec, "blocks");
+        for (int i = 0; i < blocks.length(); i++) {
+            JSONObject b = blocks.optJSONObject(i);
+            if (b == null) continue;
+            JSONArray v = b.optJSONArray("v");
+            if (v != null) {
+                LinearLayout card = Ui.card(a, true);
+                TextView t = Ui.text(a, v.optString(0) + "\n" + v.optString(1), 17, Ui.TEXT, Ui.body(a));
+                t.setLineSpacing(Ui.dp(a, 8), 1f);
+                t.setTextDirection(View.TEXT_DIRECTION_RTL);
+                card.addView(t);
+                body.addView(card, Ui.cardLp(a, 4));
+            } else {
+                String text = b.optString("t");
+                if (text.isEmpty()) continue;
+                TextView t = Ui.text(a, text, 15, Ui.TEXT, Ui.body(a));
+                t.setLineSpacing(Ui.dp(a, 6), 1f);
+                t.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 6));
+                body.addView(t);
+            }
+        }
+
+        LinearLayout src = Ui.card(a, true);
+        src.addView(Ui.text(a, "المصدر: " + book.optString("source"), 12, Ui.GOLD_DEEP, Ui.body(a)));
+        TextView url = Ui.text(a, sec.optString("source_url"), 10, Ui.MUTED, Ui.body(a));
+        url.setPadding(0, Ui.dp(a, 4), 0, 0);
+        src.addView(url);
+        TextView lic = Ui.text(a, book.optString("licence"), 10, Ui.MUTED, Ui.body(a));
+        lic.setPadding(0, Ui.dp(a, 4), 0, 0);
+        src.addView(lic);
+        body.addView(src, Ui.cardLp(a, 10));
+
+        page.addView(scroller(a, body), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
+    }
 
     // --------------------------------------------------------------------- fiqh
 

@@ -20,6 +20,7 @@ public final class ContentUi {
     private static JSONObject stories;
     private static JSONObject storiesSections;
     private static JSONObject mutoon;
+    private static JSONObject sharhMatns;
     private static JSONObject fiqh;
     private static JSONObject index;
     private static JSONObject salawat;
@@ -86,6 +87,11 @@ public final class ContentUi {
             storiesSections = parse(read(c, "content/stories-sections.json"));
         }
         return storiesSections;
+    }
+
+    public static synchronized JSONObject sharhMatns(Context c) {
+        if (sharhMatns == null) sharhMatns = parse(read(c, "content/sharh-matns.json"));
+        return sharhMatns;
     }
 
     public static synchronized JSONObject mutoon(Context c) {
