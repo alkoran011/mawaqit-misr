@@ -144,24 +144,25 @@ public class ResilienceTest {
         }
     }
 
-    /** أزرار من غير كلام: مستطيل بيتضغط ومفيهوش نص ولا صورة. */
-    private void collectEmptyButtons(View v, List<View> out) {
-        if (v instanceof TextView) {
-            TextView t = (TextView) v;
-            if (t.isClickable() && t.getVisibility() == View.VISIBLE
-                    && t.getText().toString().trim().isEmpty()) {
-                out.add(v);
-            }
-        } else if (v instanceof ViewGroup && v.isClickable()) {
+    /** الشجرة كلها: فيها نص مكتوب ولا صورة؟ */
+    private boolean subtreeHasContent(View v) {
+        if (v instanceof TextView && !((TextView) v).getText().toString().trim().isEmpty()) return true;
+        if (v instanceof ImageView) return true;
+        if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            boolean hasText = false, hasImage = false;
             for (int i = 0; i < g.getChildCount(); i++) {
-                View kid = g.getChildAt(i);
-                if (kid instanceof TextView
-                        && !((TextView) kid).getText().toString().trim().isEmpty()) hasText = true;
-                if (kid instanceof ImageView) hasImage = true;
+                if (subtreeHasContent(g.getChildAt(i))) return true;
             }
-            if (!hasText && !hasImage) out.add(v);
+        }
+        return false;
+    }
+
+    /** زرار من غير كلام: حاجة بتتضغط ومفيش جواها نص ولا صورة خالص. */
+    private void collectEmptyButtons(View v, List<View> out) {
+        boolean clickable = v.isClickable() && v.getVisibility() == View.VISIBLE;
+        if (clickable && (v instanceof TextView || v instanceof ViewGroup)
+                && !subtreeHasContent(v)) {
+            out.add(v);
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
