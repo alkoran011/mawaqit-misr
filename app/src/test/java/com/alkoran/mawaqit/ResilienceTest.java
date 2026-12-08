@@ -183,6 +183,20 @@ public class ResilienceTest {
         }
     }
 
+    private static TextView findContaining(View v, String part) {
+        if (v instanceof TextView && ((TextView) v).getText().toString().contains(part)) {
+            return (TextView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = findContaining(g.getChildAt(i), part);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private android.widget.ScrollView findScroller(View v) {
         if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
         if (v instanceof ViewGroup) {
@@ -249,6 +263,14 @@ public class ResilienceTest {
             }
 
             if ("الإعدادات".equals(label)) {
+                // نص «عن التطبيق» الجديد: لازم يكون موجود، ومقروء، ومش متقطع
+                TextView aboutLine = findContaining(root, "الإنترنت بيُستخدم في حاجتين");
+                assertNotNull("نص «عن التطبيق» الجديد مش موجود في الإعدادات", aboutLine);
+                aboutLine.measure(View.MeasureSpec.makeMeasureSpec(W - 100, View.MeasureSpec.AT_MOST),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                assertTrue("النص مش مقروء (ارتفاع صفر)", aboutLine.getMeasuredHeight() > 0);
+                assertTrue("النص متقطع", aboutLine.getLayout() == null
+                        || aboutLine.getLayout().getEllipsisCount(0) == 0);
                 // آخر شاشة الإعدادات فيها كلام «عن التطبيق» الجديد، فلازم يتشاف مش بس يتلقط
                 android.widget.ScrollView sc = findScroller(root);
                 assertNotNull("مفيش تمرير في الإعدادات", sc);
