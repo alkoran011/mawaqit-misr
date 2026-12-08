@@ -1745,7 +1745,7 @@ public class MainActivity extends Activity {
                 homeNextName.setText("الفجر");
                 homeNextTime.setText(Ui.arabicDigits(
                         PrayerCalc.hhmm(tm[PrayerCalc.FAJR] + off[PrayerCalc.FAJR])));
-                homeRing.setData("", "", countdown(nextAt - now), fraction(prevAt, nextAt, now));
+                homeRing.setData("", "", countdownShort(nextAt - now), fraction(prevAt, nextAt, now));
                 highlightHome(-1);
             }
             highlight(-1);
@@ -1757,7 +1757,7 @@ public class MainActivity extends Activity {
         if (homeRing != null) {
             homeNextName.setText(PRAYERS[next]);
             homeNextTime.setText(Ui.arabicDigits(PrayerCalc.hhmm(t[next])));
-            homeRing.setData("", "", countdown(nextAt - now), fraction(prevAt, nextAt, now));
+            homeRing.setData("", "", countdownShort(nextAt - now), fraction(prevAt, nextAt, now));
             highlightHome(next);
         }
         highlight(next);
@@ -1776,6 +1776,14 @@ public class MainActivity extends Activity {
                     : Ui.rounded(this, Ui.CARD, 16, Ui.BORDER, 1));
             timeViews[i].setTextColor(on ? Ui.GOLD : Ui.TEXT);
         }
+    }
+
+    /** العد التنازلي في الدايرة الصغيرة: فوق الساعة «٧ س ٥ د»، وتحتها د:ث. */
+    private String countdownShort(long millis) {
+        long s = Math.max(0, millis / 1000);
+        long h = s / 3600, m = (s % 3600) / 60;
+        if (h > 0) return Ui.arabicNumber(h + " س " + m + " د");
+        return String.format(Locale.US, "%02d:%02d", m, s % 60);
     }
 
     private String countdown(long millis) {

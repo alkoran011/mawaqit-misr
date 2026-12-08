@@ -64,7 +64,7 @@ public final class AsmaScreen {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackground(Ui.rounded(a, Ui.CARD, 16, Ui.BORDER, 1));
-            row.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+            row.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
             Ui.rtl(row);
 
             TextView num = Ui.text(a, Mushaf.arabic(n.optInt("number")), 12, Ui.GOLD_DEEP, Ui.numbers(a));
@@ -76,14 +76,14 @@ public final class AsmaScreen {
             nlp.setMarginEnd(Ui.dp(a, 12));
             row.addView(num, nlp);
 
-            TextView name = Ui.text(a, n.optString("name"), 24, Ui.TEXT, Ui.display(a));
+            TextView name = Ui.text(a, n.optString("name"), 21, Ui.TEXT, Ui.body(a));
             name.setGravity(Gravity.END);
             row.addView(name, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.bottomMargin = Ui.dp(a, 6);
+            rlp.bottomMargin = Ui.dp(a, 4);
             body.addView(row, rlp);
         }
 
