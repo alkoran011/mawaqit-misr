@@ -8,17 +8,16 @@
     android:background="@drawable/widget_bg"
     android:padding="8dp">
 
-    <TextClock
+    <TextView
         android:id="@+id/widget_clock_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:format12Hour="h:mm"
-        android:format24Hour="HH:mm"
-        android:fontFamily="@font/amiri_bold"
         android:textColor="#E8C46A"
         android:textSize="30sp"
         android:textStyle="bold"
-        android:gravity="center" />
+        android:fontFamily="@font/amiri_bold"
+        android:gravity="center"
+        android:text="٠٠:٠٠" />
 
     <TextView
         android:id="@+id/widget_clock_next"
