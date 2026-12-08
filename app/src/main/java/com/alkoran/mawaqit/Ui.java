@@ -198,7 +198,7 @@ public final class Ui {
             {0xFF08101F, 0xFF0E2233},
             {0xFF08101F, 0xFF0E2A2E},
             {0xFF0B0F14, 0xFF1A1420},
-            {0xFF0A0F1C, 0xFF2A2118},
+            {0xFF0A0F1C, 0xFF332718},
             {0xFF101418, 0xFF1B2430},
             {0xFF0C1018, 0xFF2A1620},
     };
@@ -207,7 +207,7 @@ public final class Ui {
             {0xFFFFFDF7, 0xFFCFDDEE},
             {0xFFFFFDF7, 0xFFCFE4D6},
             {0xFFFFFDF7, 0xFFE3D3EA},
-            {0xFFFFFDF7, 0xFFF0D9A8},
+            {0xFFFFFDF7, 0xFFE9CC92},
             {0xFFFDFCF8, 0xFFD8DEE7},
             {0xFFFFFDF7, 0xFFF3D2DB},
     };
