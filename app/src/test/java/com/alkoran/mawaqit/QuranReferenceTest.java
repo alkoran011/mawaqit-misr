@@ -60,7 +60,7 @@ public class QuranReferenceTest {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             if ((c >= 0x0610 && c <= 0x061A) || (c >= 0x064B && c <= 0x065F)
-                    || (c >= 0x06D6 && c <= 0x06ED) || c == 0x0640) {
+                    || (c >= 0x06D6 && c <= 0x06ED) || c == 0x0640 || c == 0x0670) {
                 continue;
             }
             if (c == 0x0671 || c == 0x0622 || c == 0x0623 || c == 0x0625) c = 0x0627;
