@@ -101,7 +101,9 @@ public class AdhanService extends Service {
                 startForeground(NOTIF_ID, note);
             }
         } catch (Exception e) {
+            // النظام رفض يشغّل الخدمة في المقدمة: منسيبش المستخدم ساكت، بننشر الإشعار بصوته
             running = false;
+            if (!preview) PrayerScheduler.showNow(this, Math.max(0, prayerIndex), pre, preMin);
             stopSelf();
             return START_NOT_STICKY;
         }

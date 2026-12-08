@@ -53,19 +53,25 @@ public class AdhanDeliveryTest {
         return (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
-    /** قناة قديمة اتخلقت بصوت ساكت، زي اللي حصل على موبايل المستخدم. */
+    /**
+     * القناة القديمة (المعرّف اللي كان من النسخة ١.١ لـ١.٨) اتخلقت بصوت ساكت، والنظام
+     * بيثبّت صوت القناة فمبيتغيّرش بعد كده. بعد التحديث الإشعار لازم يمشي على قناة جديدة
+     * صوتها أذان التطبيق فعلًا.
+     */
     @Test
     public void anOldSilentChannelIsReplacedWithTheAdhanSound() {
         Context c = ctx();
-        NotificationChannel old = new NotificationChannel(PrayerScheduler.CHANNEL, "مواقيت الصلاة",
+        NotificationChannel old = new NotificationChannel("prayer_times", "مواقيت الصلاة",
                 NotificationManager.IMPORTANCE_DEFAULT);
         old.setSound(null, null);
         nm(c).createNotificationChannel(old);
-        assertNull("القناة القديمة المفروض تبقى ساكتة", nm(c).getNotificationChannel(PrayerScheduler.CHANNEL).getSound());
+        assertNull("القناة القديمة المفروض تبقى ساكتة",
+                nm(c).getNotificationChannel("prayer_times").getSound());
 
         PrayerScheduler.initChannels(c);
 
-        NotificationChannel now = nm(c).getNotificationChannel(PrayerScheduler.channelFor(c, PrayerCalc.ASR));
+        String id = PrayerScheduler.channelFor(c, PrayerCalc.ASR);
+        NotificationChannel now = nm(c).getNotificationChannel(id);
         assertNotNull("مفيش قناة تنبيه بعد الإصلاح", now);
         assertNotNull("القناة لسه ساكتة بعد الإصلاح", now.getSound());
         assertEquals("صوت القناة مش أذان التطبيق",
@@ -76,8 +82,12 @@ public class AdhanDeliveryTest {
         assertNotNull(attrs);
         assertEquals("الصوت لازم يمشي على مسار المنبه",
                 AudioAttributes.USAGE_ALARM, attrs.getUsage());
-        assertNull("القناة القديمة الساكتة لازم تتشال",
-                nm(c).getNotificationChannel(PrayerScheduler.CHANNEL));
+
+        // والإشعار نفسه لازم يمشي على القناة الجديدة دي، مش على القديمة الساكتة
+        PrayerScheduler.showNow(c, PrayerCalc.ASR, false, 0);
+        Notification posted = Shadows.shadowOf(nm(c)).getNotification(200 + PrayerCalc.ASR);
+        assertNotNull("مفيش إشعار للعصر", posted);
+        assertEquals("الإشعار راح على قناة قديمة", id, posted.getChannelId());
     }
 
     /** تغيير الصوت بيعمل قناة بمعرّف جديد، لأن النظام بيثبّت صوت القناة القديمة. */
