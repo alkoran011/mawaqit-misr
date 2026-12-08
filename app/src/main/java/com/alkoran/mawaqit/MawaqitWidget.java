@@ -10,7 +10,7 @@ import android.widget.RemoteViews;
 
 import java.util.Calendar;
 
-/** Home-screen widget: the next prayer and its time. */
+/** Home-screen widget: the next prayer, its time and how long is left. */
 public class MawaqitWidget extends AppWidgetProvider {
 
     static void refreshAll(Context ctx) {
@@ -20,6 +20,7 @@ public class MawaqitWidget extends AppWidgetProvider {
         if (ids != null && ids.length > 0) {
             onUpdateStatic(ctx, manager, ids);
         }
+        MawaqitClockWidget.refreshAll(ctx);
     }
 
     @Override
@@ -27,24 +28,53 @@ public class MawaqitWidget extends AppWidgetProvider {
         onUpdateStatic(context, appWidgetManager, appWidgetIds);
     }
 
-    private static void onUpdateStatic(Context ctx, AppWidgetManager manager, int[] ids) {
-        double[] t = PrayerScheduler.timesFor(ctx, System.currentTimeMillis());
+    /** النصوص الثلاثة للويدجت: اسم الصلاة القادمة، وقتها، والباقي عليها. */
+    static String[] textsFor(Context ctx, long now) {
+        double[] t = PrayerScheduler.timesFor(ctx, now);
         Calendar start = Calendar.getInstance();
+        start.setTimeInMillis(now);
         start.set(Calendar.HOUR_OF_DAY, 0);
         start.set(Calendar.MINUTE, 0);
         start.set(Calendar.SECOND, 0);
         start.set(Calendar.MILLISECOND, 0);
         long startMs = start.getTimeInMillis();
-        long now = System.currentTimeMillis();
 
         int next = -1;
+        long nextMs = 0;
         for (int i = 0; i < 6; i++) {
             if (i == PrayerCalc.SUNRISE) continue;
-            if (startMs + Math.round(t[i] * 60000.0) > now) { next = i; break; }
+            long at = startMs + Math.round(t[i] * 60000.0);
+            if (at > now) {
+                next = i;
+                nextMs = at;
+                break;
+            }
         }
-        String name = next < 0 ? "الفجر" : PrayerScheduler.PRAYERS[next];
-        String time = next < 0 ? PrayerCalc.hhmm(t[PrayerCalc.FAJR]) : PrayerCalc.hhmm(t[next]);
-        String suffix = next < 0 ? "غداً" : "";
+        String label;
+        String time;
+        if (next < 0) {
+            label = "الفجر غداً";
+            time = PrayerCalc.hhmm(t[PrayerCalc.FAJR]);
+            nextMs = startMs + 24L * 3600000L + Math.round(t[PrayerCalc.FAJR] * 60000.0);
+        } else {
+            label = PrayerScheduler.PRAYERS[next];
+            time = PrayerCalc.hhmm(t[next]);
+        }
+        return new String[]{label, Ui.arabicDigits(time), left(nextMs - now)};
+    }
+
+    /** «باقي ٢ س ١٥ د» — أرقام عربية دايمًا. */
+    static String left(long millis) {
+        long minutes = Math.max(0, millis / 60000L);
+        long h = minutes / 60;
+        long m = minutes % 60;
+        if (h <= 0) return "باقي " + Ui.arabicDigits(String.valueOf(m)) + " د";
+        return "باقي " + Ui.arabicDigits(String.valueOf(h)) + " س "
+                + Ui.arabicDigits(String.valueOf(m)) + " د";
+    }
+
+    private static void onUpdateStatic(Context ctx, AppWidgetManager manager, int[] ids) {
+        String[] texts = textsFor(ctx, System.currentTimeMillis());
 
         Intent open = new Intent(ctx, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
@@ -52,9 +82,10 @@ public class MawaqitWidget extends AppWidgetProvider {
 
         for (int id : ids) {
             RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget);
-            views.setTextViewText(R.id.widget_next, "الصلاة القادمة: " + name + " " + suffix);
-            views.setTextViewText(R.id.widget_time, time);
-            views.setTextViewText(R.id.widget_city, PrayerScheduler.city(ctx));
+            views.setTextViewText(R.id.widget_next, "الصلاة القادمة: " + texts[0]);
+            views.setTextViewText(R.id.widget_time, texts[1]);
+            views.setTextViewText(R.id.widget_left, texts[2]);
+            views.setTextViewText(R.id.widget_city, Ui.arabicDigits(PrayerScheduler.city(ctx)));
             views.setOnClickPendingIntent(R.id.widget_root, pi);
             manager.updateAppWidget(id, views);
         }

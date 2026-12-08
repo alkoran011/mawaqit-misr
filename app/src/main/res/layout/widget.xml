@@ -26,6 +26,14 @@
         android:text="--:--" />
 
     <TextView
+        android:id="@+id/widget_left"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#E8C46A"
+        android:textSize="12sp"
+        android:text="باقي" />
+
+    <TextView
         android:id="@+id/widget_city"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
