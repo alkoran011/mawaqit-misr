@@ -93,7 +93,10 @@ public final class Mushaf {
                 for (String tok : f[3].split("\u0001")) {
                     String[] t = tok.split("\u0002", 3);
                     if (t.length < 3) continue;
-                    line.words.add(new Word(t[0], t[1], "1".equals(t[2])));
+                    // علامة نهاية الآية (۝) في خط المجمع بتترسم وردة فاضية، والرقم بعده
+                    // بيرسم وردة تانية برقمه جواها — فبنسيب الرقم لوحده عشان تطلع وردة واحدة
+                    String word = t[0].replace("\u06DD", "");
+                    line.words.add(new Word(word, t[1], "1".equals(t[2])));
                 }
             }
             cur.lines.add(line);
