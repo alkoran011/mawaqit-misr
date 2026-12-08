@@ -6,31 +6,25 @@
     android:orientation="vertical"
     android:gravity="center"
     android:background="@drawable/widget_bg"
-    android:padding="8dp">
-
-    <TextView
-        android:id="@+id/widget_clock_time"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:textColor="#E8C46A"
-        android:textSize="28sp"
-        android:textStyle="bold"
-        android:gravity="center"
-        android:text="٠٠:٠٠" />
+    android:padding="10dp">
 
     <TextView
         android:id="@+id/widget_clock_next"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#8FA0B8"
-        android:textSize="12sp"
+        android:textColor="#E8C46A"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:gravity="center"
         android:text="الصلاة القادمة" />
 
     <TextView
-        android:id="@+id/widget_clock_city"
+        android:id="@+id/widget_clock_left"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="#8FA0B8"
-        android:textSize="10sp"
-        android:text="القاهرة" />
+        android:textSize="12sp"
+        android:gravity="center"
+        android:paddingTop="2dp"
+        android:text="باقي" />
 </LinearLayout>
