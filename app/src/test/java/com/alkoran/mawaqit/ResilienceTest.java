@@ -54,8 +54,8 @@ public class ResilienceTest {
     /** صور الأقسام في جولة الصمود. */
     private static final String[] SHOTS = {
             "", "", "", "", "", "resilience-hadith.png", "", "resilience-stories.png",
-            "", "", "", "", "", "", "resilience-about.png", "resilience-salawat.png",
-            "resilience-posts.png"};
+            "", "", "", "", "resilience-settings.png", "", "resilience-about.png",
+            "resilience-salawat.png", "resilience-posts.png"};
 
     private Activity activity() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
