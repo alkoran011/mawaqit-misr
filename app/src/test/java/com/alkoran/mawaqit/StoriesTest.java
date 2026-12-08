@@ -159,6 +159,7 @@ public class StoriesTest {
         FrameLayout frame = new FrameLayout(a);
         frame.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(frame);
         for (String title : new String[]{"الأنبياء", "السيرة", "الصحابة", "التابعين",
                 "أحداث إسلامية", "قصص قصيرة للأطفال"}) {
             assertNotNull("قسم مش ظاهر: " + title, findTextIn(frame, title));
@@ -171,6 +172,7 @@ public class StoriesTest {
         FrameLayout sf = new FrameLayout(a);
         sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(sf);
         assertNotNull("سطر المصدر مش ظاهر", findContaining(sf, "المصدر: البداية والنهاية"));
         assertNotNull("رابط المصدر مش ظاهر", findContaining(sf, "ar.wikisource.org"));
         assertNotNull("نص القصة مش ظاهر", findContaining(sf, "أبرهة"));
