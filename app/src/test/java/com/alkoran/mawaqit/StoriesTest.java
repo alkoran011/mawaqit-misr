@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -176,7 +177,24 @@ public class StoriesTest {
         assertNotNull("سطر المصدر مش ظاهر", findContaining(sf, "المصدر: البداية والنهاية"));
         assertNotNull("رابط المصدر مش ظاهر", findContaining(sf, "ar.wikisource.org"));
         assertNotNull("نص القصة مش ظاهر", findContaining(sf, "أبرهة"));
+        shot(sf, "story-top.png");
+        ScrollView sc = findScroller(sf);
+        assertNotNull("مفيش تمرير في صفحة القصة", sc);
+        sc.scrollTo(0, 100000);
+        sf.invalidate();
         shot(sf, "story-source.png");
+    }
+
+    private static ScrollView findScroller(View v) {
+        if (v instanceof ScrollView) return (ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                ScrollView found = findScroller(g.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static TextView findTextIn(View v, String text) {
