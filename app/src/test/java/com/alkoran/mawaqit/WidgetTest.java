@@ -141,10 +141,12 @@ public class WidgetTest {
         clockAt.setTimeInMillis(at.getTimeInMillis());
         String clockText = Ui.arabicNumber(PrayerCalc.hhmm(
                 clockAt.get(Calendar.HOUR_OF_DAY) * 60 + clockAt.get(Calendar.MINUTE)));
-        clock.setTextViewText(R.id.widget_clock_time, clockText);
         clock.setTextViewText(R.id.widget_clock_next, texts[0] + " " + texts[1]);
         clock.setTextViewText(R.id.widget_clock_city, Ui.arabicDigits(PrayerScheduler.city(a)));
         View clockView = clock.apply(a, small);
+        android.widget.TextClock tc = clockView.findViewById(R.id.widget_clock_time);
+        assertNotNull("ويدجت الساعة مفيهوش ساعة", tc);
+        tc.setText(clockText);
         small.addView(clockView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         small.measure(View.MeasureSpec.makeMeasureSpec(380, View.MeasureSpec.EXACTLY),
