@@ -233,12 +233,30 @@ public class DuaTest {
                 assertFalse("أرقام إنجليزية في «" + c.optString("title") + "»: " + text,
                         hasLatinDigit(text));
             }
-            if (first == null && "الرزق".equals(c.optString("title"))) first = frame;
+            if (first == null && "أدعية من السنة".equals(c.optString("title"))) {
+                first = frame;
+                assertNotNull("رقم الحديث مش ظاهر في القسم",
+                        findContaining(frame, "رقم الحديث في صحيح مسلم"));
+            }
         }
         assertTrue("عدد الأدعية اللي معاها رقم حديث قليل: " + numbered, numbered >= 20);
-        assertNotNull("قسم الرزق مش موجود", first);
+        assertNotNull("قسم «أدعية من السنة» مش موجود", first);
         Bitmap bmp = shot2(first, "duas-sanad.png");
         assertTrue("شاشة القسم طلعت فاضية", darkPixels(bmp) > 5000);
+    }
+
+    private static TextView findContaining(View v, String part) {
+        if (v instanceof TextView && ((TextView) v).getText().toString().contains(part)) {
+            return (TextView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView found = findContaining(g.getChildAt(i), part);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private Bitmap shot2(View v, String name) throws Exception {
