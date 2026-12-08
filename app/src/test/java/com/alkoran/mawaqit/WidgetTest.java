@@ -137,6 +137,11 @@ public class WidgetTest {
 
         FrameLayout small = new FrameLayout(a);
         RemoteViews clock = new RemoteViews(a.getPackageName(), R.layout.widget_clock);
+        Calendar clockAt = Calendar.getInstance();
+        clockAt.setTimeInMillis(at.getTimeInMillis());
+        String clockText = Ui.arabicNumber(PrayerCalc.hhmm(
+                clockAt.get(Calendar.HOUR_OF_DAY) * 60 + clockAt.get(Calendar.MINUTE)));
+        clock.setTextViewText(R.id.widget_clock_time, clockText);
         clock.setTextViewText(R.id.widget_clock_next, texts[0] + " " + texts[1]);
         clock.setTextViewText(R.id.widget_clock_city, Ui.arabicDigits(PrayerScheduler.city(a)));
         View clockView = clock.apply(a, small);
@@ -146,6 +151,8 @@ public class WidgetTest {
                 View.MeasureSpec.makeMeasureSpec(380, View.MeasureSpec.EXACTLY));
         small.layout(0, 0, 380, 380);
         assertTrue("ويدجت الساعة مفيهوش الصلاة القادمة", found(small, texts[0] + " " + texts[1]));
+        assertTrue("ويدجت الساعة مفيهوش الوقت", found(small, clockText));
+        assertFalse("وقت ويدجت الساعة مش بأرقام عربية: " + clockText, hasLatinDigits(clockText));
         shot(small, "widget-clock.png");
     }
 
