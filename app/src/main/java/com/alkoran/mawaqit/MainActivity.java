@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[18];
+    private final View[] pages = new View[19];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -152,6 +152,7 @@ public class MainActivity extends Activity {
         pages[15] = PostsScreen.create(this);
         pages[16] = ContentScreens.searchPage(this);
         pages[17] = ContentScreens.storiesSectionsPage(this);
+        pages[18] = MosquesScreen.create(this);
         for (View p : pages) content.addView(p);
 
         Ui.tintInteractive(root);
@@ -299,14 +300,14 @@ public class MainActivity extends Activity {
 
         String[] labels = {"المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "بحث",
                 "القصص", "الأذكار", "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك", "من نحن",
-                "الصلاة على النبي", "التفاعل"};
+                "الصلاة على النبي", "التفاعل", "المساجد"};
         int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
                 R.drawable.ic_tab_mutoon, R.drawable.ic_tab_fiqh, R.drawable.ic_tab_hadith,
                 R.drawable.ic_tab_search, R.drawable.ic_tab_stories, R.drawable.ic_tab_adhkar,
                 R.drawable.ic_tab_duas, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_zakat,
                 R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback, R.drawable.ic_tab_about,
-                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_posts};
-        int[] targets = {1, 2, 4, 11, 12, 13, 16, 17, 3, 9, 5, 7, 6, 10, 8, 14, 15};
+                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_posts, R.drawable.ic_tab_qibla};
+        int[] targets = {1, 2, 4, 11, 12, 13, 16, 17, 3, 9, 5, 7, 6, 10, 8, 14, 15, 18};
 
         LinearLayout row = null;
         for (int i = 0; i < labels.length; i++) {

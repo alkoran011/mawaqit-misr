@@ -55,6 +55,14 @@ public final class AboutScreen {
         body.addView(paragraph(a, T_SADAQAH), Ui.cardLp(a, 10));
         body.addView(paragraph(a, T_DUA), Ui.cardLp(a, 10));
 
+        TextView osmCredit = Ui.text(a,
+                "بيانات المساجد من © OpenStreetMap contributors، وقاعدة بيانات المساجد تحت ترخيص ODbL: "
+                + "openstreetmap.org/copyright",
+                11, Ui.MUTED, Ui.body(a));
+        osmCredit.setLineSpacing(Ui.dp(a, 4), 1f);
+        osmCredit.setPadding(Ui.dp(a, 4), Ui.dp(a, 10), Ui.dp(a, 4), 0);
+        body.addView(osmCredit);
+
         Button sources = new Button(a);
         sources.setText("المصادر والتراخيص");
         sources.setAllCaps(false);
