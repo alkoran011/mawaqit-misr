@@ -286,7 +286,7 @@ public class StoriesTest {
             assertTrue("حدث من غير نص: " + st.optString("title"), st.optString("text").length() > 1000);
             assertTrue("حدث من غير مصدر: " + st.optString("title"), st.optString("source").contains("البداية والنهاية"));
         }
-        for (String id : new String[]{"badr", "uhud", "khandaq", "hudaybiya"}) {
+        for (String id : new String[]{"badr", "uhud", "khandaq", "hudaybiya", "fath", "wafat"}) {
             assertTrue("حدث ناقص: " + id, ids.contains(id));
         }
         View sp = ContentScreens.storyTextPage(a, list.optJSONObject(list.length() - 1));
