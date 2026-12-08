@@ -183,6 +183,18 @@ public class ResilienceTest {
         }
     }
 
+    private android.widget.ScrollView findScroller(View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView found = findScroller(g.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private int colorCount(Bitmap bmp) {
         Bitmap small = Bitmap.createScaledBitmap(bmp, 90, 180, false);
         java.util.Set<Integer> seen = new java.util.HashSet<>();
@@ -234,6 +246,22 @@ public class ResilienceTest {
                 bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
                 out.close();
                 assertTrue(new File(dir, SHOTS[i]).length() > 5000);
+            }
+
+            if ("الإعدادات".equals(label)) {
+                // آخر شاشة الإعدادات فيها كلام «عن التطبيق» الجديد، فلازم يتشاف مش بس يتلقط
+                android.widget.ScrollView sc = findScroller(root);
+                assertNotNull("مفيش تمرير في الإعدادات", sc);
+                sc.scrollTo(0, 100000);
+                root.invalidate();
+                Bitmap bottom = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+                root.draw(new Canvas(bottom));
+                File dir = new File("build/screenshots");
+                assertTrue(dir.exists() || dir.mkdirs());
+                FileOutputStream out = new FileOutputStream(new File(dir, "resilience-settings-bottom.png"));
+                bottom.compress(Bitmap.CompressFormat.PNG, 100, out);
+                out.close();
+                assertTrue(new File(dir, "resilience-settings-bottom.png").length() > 5000);
             }
 
             ((MainActivity) a).showHome();
