@@ -196,4 +196,96 @@ public final class Player {
             post(status, "مش قادر يشغّل الصوت دلوقتي");
         }
     }
+
+    // ------------------------------------------------------ تشغيل متواصل
+
+    public interface Sequence {
+        void onAyah(int surah, int ayah);
+        void onPaused(String message);
+        void onDone();
+    }
+
+    private static volatile boolean seqOn;
+
+    /** رسالة الوقفة الهادية لما النت يقطع في نص التلاوة. */
+    public static String pauseMessage(int surah, int ayah) {
+        return "النت قطع — وقفنا عند الآية " + Mushaf.arabic(ayah)
+                + ". اللي اتسمع محفوظ، ولما النت يرجع اضغط «كمّل من هنا».";
+    }
+
+    /** الآية اللي بعدها في السورة، أو -1 لو خلصت. */
+    public static int nextAyah(int ayah, int lastAyah) {
+        return ayah < lastAyah ? ayah + 1 : -1;
+    }
+
+    public static synchronized void stopSequence() {
+        seqOn = false;
+        stop();
+    }
+
+    public static boolean sequenceRunning() {
+        return seqOn;
+    }
+
+    /** تشغيل متواصل آية ورا آية: الشاشة بتتعلّم بالآية اللي بتتقرا، والصفحة بتمشي معاها. */
+    public static void playSequence(final Context c, final int surah, final int fromAyah,
+                                    final int lastAyah, final Sequence cb) {
+        stop();
+        seqOn = true;
+        final String reciter = Reciters.id(c);
+        new Thread(() -> {
+            int a = fromAyah;
+            while (a >= 1 && a <= lastAyah && seqOn) {
+                if (cb != null) cb.onAyah(surah, a);
+                File cached = cacheFile(c, reciter, surah, a);
+                if (!(cached.exists() && cached.length() > 1024)) {
+                    String relative = lookup(c, Reciters.ayahLookupUrl(reciter, surah, a), "url");
+                    String url = Reciters.absolute(relative);
+                    File saved = url == null ? null : download(url, cached);
+                    if (saved == null) {
+                        if (seqOn && cb != null) cb.onPaused(pauseMessage(surah, a));
+                        seqOn = false;
+                        return;
+                    }
+                    cached = saved;
+                }
+                if (!seqOn) return;
+                if (!playFileBlocking(cached)) {
+                    if (seqOn && cb != null) cb.onPaused(pauseMessage(surah, a));
+                    seqOn = false;
+                    return;
+                }
+                a = nextAyah(a, lastAyah);
+            }
+            if (seqOn && cb != null) cb.onDone();
+            seqOn = false;
+        }, "ayah-sequence").start();
+    }
+
+    /** بيشغّل آية واحدة ويستنى تخلص. بيرجع false لو الملف مشتغلش. */
+    private static boolean playFileBlocking(File file) {
+        MediaPlayer mp = new MediaPlayer();
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        try {
+            synchronized (Player.class) {
+                stop();
+                player = mp;
+                mp.setDataSource(file.getAbsolutePath());
+                mp.prepare();
+                mp.setOnCompletionListener(m -> done.countDown());
+                mp.setOnErrorListener((m, what, extra) -> {
+                    done.countDown();
+                    return true;
+                });
+                mp.start();
+                currentLabel = file.getName();
+            }
+            done.await(15, java.util.concurrent.TimeUnit.MINUTES);
+            return true;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { mp.release(); } catch (Exception ignored) { }
+        }
+    }
 }

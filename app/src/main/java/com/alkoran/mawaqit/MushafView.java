@@ -33,6 +33,7 @@ public class MushafView extends View {
 
     private Mushaf.Page page;
     private String bookmark;
+    private String playing;
     private Listener listener;
 
     private static final int WORD = 0, TITLE = 1, BISMILLAH = 2;
@@ -132,6 +133,24 @@ public class MushafView extends View {
     /** رقم الصفحة المعروضة دلوقتي (للاختبارات ولشريط الحالة). */
     public int pageNumber() {
         return page == null ? 0 : page.number;
+    }
+
+    /** الآية اللي بتتقرا دلوقتي، أو null لما الصوت يقف. */
+    public void setPlaying(String ayah) {
+        this.playing = ayah;
+        invalidate();
+    }
+
+    public String playing() {
+        return playing;
+    }
+
+    /** هل الآية دي معروضة على الصفحة الحالية؟ (للاختبارات) */
+    public boolean showsAyah(String key) {
+        for (Placed p : placed) {
+            if (p.kind == WORD && key.equals(p.ayah)) return true;
+        }
+        return false;
     }
 
     public void setBookmark(String ayah) {
@@ -300,6 +319,7 @@ public class MushafView extends View {
             canvas.drawText(page.surahNames, w / 2f, headerH - Ui.dp(getContext(), 8), gold);
         }
 
+        drawPlaying(canvas);
         if (bookmark != null) drawMark(canvas, w);
 
         ink.setTextAlign(Paint.Align.LEFT);
@@ -326,16 +346,39 @@ public class MushafView extends View {
 
     /** A quiet margin bar plus a hairline under the marked ayah, the way a printed page marks it. */
     private void drawMark(Canvas canvas, int w) {
+        List<float[]> runs = new ArrayList<>();
+        collectRuns(bookmark, runs);
+        for (float[] r : runs) markRun(canvas, w, r[0], r[1], r[2], r[3]);
+    }
+
+    /** الآية اللي بتتقرا: شريط ذهبي شفاف ورا كلماتها، بيتحرك مع الصوت. */
+    private void drawPlaying(Canvas canvas) {
+        if (playing == null) return;
+        List<float[]> runs = new ArrayList<>();
+        collectRuns(playing, runs);
+        Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
+        band.setColor(0x33E8C46A);
+        float padY = Ui.dp(getContext(), 2);
+        float padX = Ui.dp(getContext(), 5);
+        for (float[] r : runs) {
+            canvas.drawRoundRect(r[0] - padX, r[1] + padY, r[2] + padX, r[3] - padY,
+                    padY, padY, band);
+        }
+    }
+
+    /** حدود الآية على السطور: كل سطر ليها فيه مقطع (يسار، فوق، يمين، تحت). */
+    private void collectRuns(String key, List<float[]> out) {
+        if (key == null) return;
         int line = 0;
         float left = 0, right = 0, top = 0, bottom = 0;
         boolean open = false;
         for (int i = 0; i <= placed.size(); i++) {
             Placed p = i < placed.size() ? placed.get(i) : null;
-            boolean marked = p != null && p.kind == WORD && bookmark.equals(p.ayah);
+            boolean marked = p != null && p.kind == WORD && key.equals(p.ayah);
             if (marked) {
                 int pLine = Math.round(p.lineTop);
                 if (!open || pLine != line) {
-                    if (open) markRun(canvas, w, left, top, right, bottom);
+                    if (open) out.add(new float[]{left, top, right, bottom});
                     line = pLine;
                     left = p.x;
                     right = p.x + p.width;
@@ -347,11 +390,11 @@ public class MushafView extends View {
                     right = Math.max(right, p.x + p.width);
                 }
             } else if (open) {
-                markRun(canvas, w, left, top, right, bottom);
+                out.add(new float[]{left, top, right, bottom});
                 open = false;
             }
         }
-        if (open) markRun(canvas, w, left, top, right, bottom);
+        if (open) out.add(new float[]{left, top, right, bottom});
     }
 
     private void markRun(Canvas canvas, int w, float left, float top, float right, float bottom) {

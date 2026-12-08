@@ -119,6 +119,30 @@ public final class Mushaf {
         return pages.get(number - 1);
     }
 
+    private static final Map<String, Integer> ayahPage = new HashMap<>();
+
+    /** الصفحة اللي فيها الآية دي، عشان التقليب يمشي مع الصوت. */
+    public static synchronized int pageOfAyah(Context c, int surah, int ayah) {
+        String key = surah + ":" + ayah;
+        Integer hit = ayahPage.get(key);
+        if (hit != null) return hit;
+        load(c);
+        if (pages == null) return 0;
+        for (int i = pageOfSurah(surah) - 1; i < pages.size(); i++) {
+            Page pg = pages.get(i);
+            for (Line ln : pg.lines) {
+                for (Word w : ln.words) {
+                    if (key.equals(w.ayah)) {
+                        ayahPage.put(key, pg.number);
+                        return pg.number;
+                    }
+                }
+            }
+            if (pg.number > pageOfSurah(surah) + 40) break;
+        }
+        return 0;
+    }
+
     public static int pageOfSurah(int surah) {
         Integer p = surahPage.get(surah);
         return p == null ? 1 : p;

@@ -64,6 +64,12 @@ public final class QuranReader {
         return s == null ? "" : s.optString("name");
     }
 
+    /** عدد آيات سورة، من الحزمة المتحققة نفسها. */
+    public static int ayahCount(Context c, int surah) {
+        org.json.JSONObject s = ContentUi.array(ContentUi.quran(c), "surahs").optJSONObject(surah - 1);
+        return s == null ? 0 : ContentUi.array(s, "ayahs").length();
+    }
+
     /** Text of one ayah exactly as it stands in the verified package. */
     public static String ayahText(Context c, String key) {
         String[] parts = key.split(":");

@@ -19,6 +19,11 @@ import org.json.JSONObject;
 /** The reader: one mushaf page at a time, with a mark and a way back to the last page read. */
 public final class MushafScreen {
 
+    /** اللي بيبدأ التشغيل المتواصل من آية معيّنة. */
+    interface StartPlay {
+        void from(int surah, int ayah);
+    }
+
     private MushafScreen() {}
 
     private static Typeface quranFont;
@@ -61,7 +66,10 @@ public final class MushafScreen {
         top.setPadding(Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 4));
 
         TextView back = chip(a, "رجوع", false);
-        back.setOnClickListener(v -> { if (onBack != null) onBack.run(); });
+        back.setOnClickListener(v -> {
+            Player.stopSequence();
+            if (onBack != null) onBack.run();
+        });
         top.addView(back);
 
         TextView title = Ui.text(a, "المصحف", 19, Ui.GOLD, Ui.display(a));
@@ -125,6 +133,13 @@ public final class MushafScreen {
         markRow.addView(markChip);
         root.addView(markRow);
 
+        // ---- شريط حالة التلاوة
+        final TextView playStatus = Ui.text(a, "", 12, Ui.GOLD_DEEP, Ui.body(a));
+        playStatus.setGravity(Gravity.CENTER);
+        playStatus.setPadding(Ui.dp(a, 12), Ui.dp(a, 2), Ui.dp(a, 12), Ui.dp(a, 2));
+        playStatus.setVisibility(View.GONE);
+        root.addView(playStatus);
+
         // ---- bottom bar
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -171,14 +186,45 @@ public final class MushafScreen {
             paint[0].run();
         };
 
+        final StartPlay[] starter = new StartPlay[1];
+
         view.setListener(new MushafView.Listener() {
             @Override public void onAyah(String ayah) {
-                openAyah(a, ayah, current[0], paint[0]);
+                openAyah(a, ayah, current[0], paint[0], starter[0]);
             }
             @Override public void onSwipe(boolean nextPage) {
                 go[0].accept(nextPage ? current[0] + 1 : current[0] - 1);
             }
         });
+
+        starter[0] = (surah, ayahNo) -> {
+            int last = QuranReader.ayahCount(a, surah);
+            if (last <= 0) return;
+            playStatus.setVisibility(View.VISIBLE);
+            playStatus.setText("بنبدأ من الآية " + Mushaf.arabic(ayahNo) + "…");
+            Player.playSequence(a, surah, ayahNo, last, new Player.Sequence() {
+                @Override public void onAyah(int s, int ay) {
+                    a.runOnUiThread(() -> {
+                        int page = Mushaf.pageOfAyah(a, s, ay);
+                        if (page > 0 && page != current[0]) go[0].accept(page);
+                        view.setPlaying(s + ":" + ay);
+                        playStatus.setText("بيتقرا: " + QuranReader.surahName(a, s)
+                                + " — آية " + Mushaf.arabic(ay) + " • " + Reciters.name(a));
+                    });
+                }
+
+                @Override public void onPaused(String message) {
+                    a.runOnUiThread(() -> playStatus.setText(message));
+                }
+
+                @Override public void onDone() {
+                    a.runOnUiThread(() -> {
+                        view.setPlaying(null);
+                        playStatus.setText("خلصت السورة — اضغط على أي آية تبدأ منها تاني");
+                    });
+                }
+            });
+        };
 
         next.setOnClickListener(v -> go[0].accept(current[0] + 1));
         prev.setOnClickListener(v -> go[0].accept(current[0] - 1));
@@ -214,7 +260,7 @@ public final class MushafScreen {
 
     /** Ayah actions: mark, tafsir, share. The page never goes away. */
     private static void openAyah(final Activity a, final String ayahKey, final int page,
-                                 final Runnable refresh) {
+                                 final Runnable refresh, final StartPlay play) {
         String[] parts = ayahKey.split(":");
         if (parts.length != 2) return;
         int surah = Integer.parseInt(parts[0]);
@@ -279,6 +325,13 @@ public final class MushafScreen {
         ulp.topMargin = Ui.dp(a, 8);
         box.addView(playSurah, ulp);
 
+        TextView playAll = chip(a, "تشغيل متواصل من هنا", true);
+        playAll.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.topMargin = Ui.dp(a, 8);
+        box.addView(playAll, plp);
+
         final TextView status = Ui.text(a, "", 12, Ui.MUTED, Ui.body(a));
         status.setPadding(0, Ui.dp(a, 6), 0, 0);
         box.addView(status);
@@ -291,7 +344,7 @@ public final class MushafScreen {
         final AlertDialog dialog = new AlertDialog.Builder(a)
                 .setView(box)
                 .setNegativeButton("إغلاق", null)
-                .setNeutralButton("إيقاف الصوت", (d, w) -> Player.stop())
+                .setNeutralButton("إيقاف الصوت", (d, w) -> Player.stopSequence())
                 .create();
         dialog.show();
 
@@ -313,6 +366,10 @@ public final class MushafScreen {
                         QuranReader.ayahText(a, ayahKey) + "\n" + heading));
             }
             status.setText("الآية اتنسخت");
+        });
+        playAll.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (play != null) play.from(surah, ayahNo);
         });
         playAyah.setOnClickListener(v -> {
             status.setText("بيفتح الصوت…");
