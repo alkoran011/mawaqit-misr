@@ -89,9 +89,14 @@ public class MushafView extends View {
         applyColors();
         if (quranFont == null) {
             try {
-                quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
+                // خط مجمع الملك فهد لعثماني حفص — نفسه المستخدم في المصحف المطبوع
+                quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs.ttf");
             } catch (Exception e) {
-                quranFont = Ui.body(c);
+                try {
+                    quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
+                } catch (Exception e2) {
+                    quranFont = Ui.body(c);
+                }
             }
             try {
                 titleFont = Typeface.createFromAsset(c.getAssets(), "fonts/amiri_bold.ttf");
@@ -286,7 +291,7 @@ public class MushafView extends View {
                 float sum = 0;
                 int n = 0;
                 for (Mushaf.Word word : line.words) {
-                    sum += word.end ? textSize * 0.95f : textWidth(word.text);
+                    sum += textWidth(word.text);
                     n++;
                 }
                 sum += textSize * minGapFactor * Math.max(0, n - 1);
@@ -347,7 +352,7 @@ public class MushafView extends View {
             int n = line.words.size();
             float sum = 0;
             for (Mushaf.Word word : line.words) {
-                sum += word.end ? textSize * 0.95f : textWidth(word.text);
+                sum += textWidth(word.text);
             }
             // كل سطر ممتد من الهامش لليهامش: المسافة بين الكلمات بتتوزّع على السطر كله
             float gap = n > 1 ? (avail - sum) / (n - 1) : 0f;
@@ -359,7 +364,7 @@ public class MushafView extends View {
                 p.kind = word.end ? AYAH_MARK : WORD;
                 p.text = word.text;
                 p.ayah = word.ayah;
-                p.width = word.end ? textSize * 0.95f : textWidth(word.text);
+                p.width = textWidth(word.text);
                 p.x = x - p.width;
                 p.baseline = baseline;
                 p.lineTop = top;
@@ -420,7 +425,10 @@ public class MushafView extends View {
                 canvas.drawText(p.text, p.x, p.baseline, ink);
                 ink.setTextSize(textSize);
             } else if (p.kind == AYAH_MARK) {
-                drawAyahMark(canvas, p);
+                // علامة الآية في خط مجمع الملك فهد مرسومة وردة ورقمها جواها
+                ink.setTextSize(textSize);
+                ink.setColor(inkColor);
+                canvas.drawText(p.text, p.x, p.baseline, ink);
             } else {
                 ink.setColor(inkColor);
                 canvas.drawText(p.text, p.x, p.baseline, ink);
