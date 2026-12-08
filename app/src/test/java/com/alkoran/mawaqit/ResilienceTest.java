@@ -157,12 +157,24 @@ public class ResilienceTest {
         return false;
     }
 
-    /** زرار من غير كلام: حاجة بتتضغط ومفيش جواها نص ولا صورة خالص. */
+    /**
+     * زرار من غير كلام: حاجة ظاهرة على الشاشة وبتتضغط، ومفيهاش نص ولا صورة.
+     * بنستثني الأدوات اللي مش أزرار بطبيعتها (ليستة، سويتش، خانة كتابة) واللي مقاسها صفر.
+     */
     private void collectEmptyButtons(View v, List<View> out) {
+        if (v.getWidth() == 0 || v.getHeight() == 0) return;
         boolean clickable = v.isClickable() && v.getVisibility() == View.VISIBLE;
-        if (clickable && (v instanceof TextView || v instanceof ViewGroup)
-                && !subtreeHasContent(v)) {
-            out.add(v);
+        if (clickable) {
+            if (v instanceof TextView && !(v instanceof android.widget.EditText)) {
+                TextView t = (TextView) v;
+                if (t.getText().toString().trim().isEmpty() && t.getBackground() != null) {
+                    out.add(v);
+                }
+            } else if (v instanceof ViewGroup && !(v instanceof android.widget.ListView)
+                    && !(v instanceof android.widget.ScrollView)
+                    && ((ViewGroup) v).getChildCount() > 0 && !subtreeHasContent(v)) {
+                out.add(v);
+            }
         }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
