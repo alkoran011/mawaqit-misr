@@ -45,7 +45,7 @@ public class HomeTest {
         assertFalse("لسه فيه زرار كل الأقسام", hasText(home, "كل الأقسام"));
 
         // شريط الأقسام: خمسة عناصر بسطر واحد
-        String[] strip = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة"};
+        String[] strip = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة", "المزيد"};
         for (String s : strip) assertTrue("شريط الأقسام ناقص: " + s, hasText(home, s));
 
         // الخمس صلوات في سطر (الشروق مش صلاة)
@@ -66,6 +66,17 @@ public class HomeTest {
     }
 
     @Test
+    public void theSectionsScreenHasTheSevenSections() {
+        MainActivity a = activity();
+        a.showPageForTests(19);
+        View page = a.visiblePageForTests();
+        String[] big = {"الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون"};
+        for (String s : big) assertTrue("قسم ناقص: " + s, hasText(page, s));
+        String[] small = {"من نحن", "التفاعل"};
+        for (String s : small) assertTrue("قسم جانبي ناقص: " + s, hasText(page, s));
+    }
+
+    @Test
     public void theHomeScreenDrawsAndTheScreenshotIsWritten() throws Exception {
         MainActivity a = activity();
         View decor = a.getWindow().getDecorView();
@@ -82,6 +93,20 @@ public class HomeTest {
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
         assertTrue(bmp.getWidth() == W);
+
+        // صورة شاشة الأقسام كمان
+        a.showPageForTests(19);
+        View decor2 = a.getWindow().getDecorView();
+        decor2.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        decor2.layout(0, 0, W, H);
+        Bitmap bmp2 = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c2 = new Canvas(bmp2);
+        c2.drawColor(Ui.BG);
+        decor2.draw(c2);
+        FileOutputStream out2 = new FileOutputStream(new File(dir, "sections-1.png"));
+        bmp2.compress(Bitmap.CompressFormat.PNG, 100, out2);
+        out2.close();
     }
 
     private static boolean hasText(View v, String needle) {

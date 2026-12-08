@@ -9,7 +9,7 @@ import android.view.View;
 /** أيقونات شريط الأقسام الصغير: مرسومة بالإيد، بنفس ستايل التطبيق، من غير صور. */
 public class MiniIcon extends View {
 
-    public static final int BEADS = 0, STAR = 1, HEART = 2, CHECK = 3, BOOK = 4;
+    public static final int BEADS = 0, STAR = 1, HEART = 2, CHECK = 3, BOOK = 4, MORE = 5;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int kind;
@@ -59,6 +59,10 @@ public class MiniIcon extends View {
             path.lineTo(cx - r * 0.08f, cy + r * 0.45f);
             path.lineTo(cx + r * 0.50f, cy - r * 0.42f);
             canvas.drawPath(path, p);
+        } else if (kind == MORE) {
+            for (int i = -1; i <= 1; i++) {
+                canvas.drawCircle(cx + i * r * 0.62f, cy, r * 0.20f, p);
+            }
         } else {
             Path path = new Path();
             path.moveTo(cx - r, cy - r * 0.55f);

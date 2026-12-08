@@ -405,9 +405,10 @@ public class MainActivity extends Activity {
         strip.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
         Ui.rtl(strip);
 
-        String[] stripNames = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة"};
-        int[] stripIcons = {MiniIcon.BOOK, MiniIcon.CHECK, MiniIcon.HEART, MiniIcon.STAR, MiniIcon.BEADS};
-        int[] stripTargets = {19, 19, 9, 19, 5};
+        String[] stripNames = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة", "المزيد"};
+        int[] stripIcons = {MiniIcon.BOOK, MiniIcon.CHECK, MiniIcon.HEART, MiniIcon.STAR,
+                MiniIcon.BEADS, MiniIcon.MORE};
+        int[] stripTargets = {19, 19, 9, 19, 5, 19};
         for (int k = 0; k < stripNames.length; k++) {
             if (k > 0) {
                 View sep = new View(this);
@@ -420,10 +421,10 @@ public class MainActivity extends Activity {
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+            cell.setPadding(Ui.dp(this, 5), 0, Ui.dp(this, 5), 0);
             cell.addView(new MiniIcon(this, stripIcons[k]),
-                    new LinearLayout.LayoutParams(Ui.dp(this, 19), Ui.dp(this, 19)));
-            TextView label = Ui.text(this, stripNames[k], 10, Ui.MUTED, Ui.body(this));
+                    new LinearLayout.LayoutParams(Ui.dp(this, 17), Ui.dp(this, 17)));
+            TextView label = Ui.text(this, stripNames[k], 9, Ui.MUTED, Ui.body(this));
             label.setGravity(Gravity.CENTER);
             label.setMaxLines(1);
             label.setPadding(0, Ui.dp(this, 4), 0, 0);
@@ -514,86 +515,101 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * شاشة كل الأقسام: بتتبني هنا لحد ما تاخد مكانها الصح في الترتيب الجديد،
-     * ومحدش بيوصلها من الشريط السفلي.
+     * شاشة الأقسام: اللي بيتفتح من «المزيد». الأساسي كروت كبيرة،
+     * والجانبي (من نحن / التفاعل) شريط صغير بسطر واحد فوق.
      */
     private View buildSectionsPage() {
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header(getString(R.string.app_name)));
+        page.addView(header("الأقسام"));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 20));
+        body.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 24));
 
-        // صفوف من ٣ خلايا بدل GridLayout: العرض بيتقسم بالتساوي على كل شاشة.
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
+        // شريط صغير فوق: من نحن والتفاعل
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setGravity(Gravity.CENTER);
+        strip.setBackground(Ui.rounded(this, Color.parseColor("#070B14"), 18, Ui.BORDER, 1));
+        strip.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
+        Ui.rtl(strip);
 
-        String[] labels = {"المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "بحث",
-                "القصص", "الأذكار", "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك", "من نحن",
-                "الصلاة على النبي", "التفاعل", "المساجد"};
-        int[] icons = {R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_quran,
-                R.drawable.ic_tab_mutoon, R.drawable.ic_tab_fiqh, R.drawable.ic_tab_hadith,
-                R.drawable.ic_tab_search, R.drawable.ic_tab_stories, R.drawable.ic_tab_adhkar,
-                R.drawable.ic_tab_duas, R.drawable.ic_tab_tasbih, R.drawable.ic_tab_zakat,
-                R.drawable.ic_tab_settings, R.drawable.ic_tab_feedback, R.drawable.ic_tab_about,
-                R.drawable.ic_tab_adhkar, R.drawable.ic_tab_posts, R.drawable.ic_tab_qibla};
-        int[] targets = {1, 2, 4, 11, 12, 13, 16, 17, 3, 9, 5, 7, 6, 10, 8, 14, 15, 18};
-
-        LinearLayout row = null;
-        for (int i = 0; i < labels.length; i++) {
-            if (i % 3 == 0) {
-                row = new LinearLayout(this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                grid.addView(row, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        String[] stripNames = {"من نحن", "التفاعل", "رأيك"};
+        int[] stripIcons = {MiniIcon.STAR, MiniIcon.HEART, MiniIcon.CHECK};
+        int[] stripTargets = {8, 15, 10};
+        for (int k = 0; k < stripNames.length; k++) {
+            if (k > 0) {
+                View sep = new View(this);
+                sep.setBackgroundColor(Ui.BORDER);
+                strip.addView(sep, new LinearLayout.LayoutParams(
+                        Math.max(1, Ui.dp(this, 0.5f)), Ui.dp(this, 20)));
             }
-            final int target = targets[i];
+            final int target = stripTargets[k];
             LinearLayout cell = new LinearLayout(this);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
-            cell.setBackground(Ui.rounded(this, Ui.CARD, 18, Ui.BORDER, 1));
-            cell.setPadding(Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 14));
+            cell.setPadding(Ui.dp(this, 14), 0, Ui.dp(this, 14), 0);
+            cell.addView(new MiniIcon(this, stripIcons[k]),
+                    new LinearLayout.LayoutParams(Ui.dp(this, 17), Ui.dp(this, 17)));
+            TextView label = Ui.text(this, stripNames[k], 10, Ui.MUTED, Ui.body(this));
+            label.setGravity(Gravity.CENTER);
+            label.setMaxLines(1);
+            label.setPadding(0, Ui.dp(this, 4), 0, 0);
+            cell.addView(label);
+            cell.setOnClickListener(v -> showPage(target));
+            strip.addView(cell, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.gravity = Gravity.CENTER_HORIZONTAL;
+        slp.bottomMargin = Ui.dp(this, 14);
+        body.addView(strip, slp);
+
+        // كروت كبيرة للأقسام الأساسية
+        String[] names = {"الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون"};
+        String[] subs = {"حاسبة الزكاة بنصاب محسوب", "كتب الفقه بمصادرها",
+                "أحاديث بدرجتها ومصدرها", "قصص الأنبياء من المصادر", "المتون بنسخها المعتمدة"};
+        int[] icons = {R.drawable.ic_tab_zakat, R.drawable.ic_tab_fiqh, R.drawable.ic_tab_hadith,
+                R.drawable.ic_tab_stories, R.drawable.ic_tab_mutoon};
+        int[] targets = {7, 12, 13, 17, 11};
+        for (int i = 0; i < names.length; i++) {
+            final int target = targets[i];
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setBackground(Ui.rounded(this, Ui.CARD, 20, Ui.BORDER, 1));
+            card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+            Ui.rtl(card);
 
             ImageView icon = new ImageView(this);
             icon.setImageResource(icons[i]);
             icon.setColorFilter(Ui.GOLD);
-            cell.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28)));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30));
+            ilp.setMarginEnd(Ui.dp(this, 14));
+            card.addView(icon, ilp);
 
-            TextView label = Ui.text(this, labels[i], 13, Ui.TEXT, Ui.body(this));
-            label.setGravity(Gravity.CENTER);
-            label.setMaxLines(2);
-            label.setPadding(0, Ui.dp(this, 10), 0, 0);
-            cell.addView(label);
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            TextView t = Ui.text(this, names[i], 17, Ui.TEXT, Ui.display(this));
+            col.addView(t);
+            TextView sub = Ui.text(this, subs[i], 11, Ui.MUTED, Ui.body(this));
+            sub.setPadding(0, Ui.dp(this, 3), 0, 0);
+            col.addView(sub);
+            card.addView(col, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            cell.setOnClickListener(v -> showPage(target));
+            card.setOnClickListener(v -> showPage(target));
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, Ui.dp(this, 104), 1f);
-            lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
-            row.addView(cell, lp);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.bottomMargin = Ui.dp(this, 10);
+            body.addView(card, clp);
         }
-        if (row != null && labels.length % 3 != 0) {
-            for (int k = labels.length % 3; k < 3; k++) {
-                View gap = new View(this);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        0, Ui.dp(this, 104), 1f);
-                lp.setMargins(Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5), Ui.dp(this, 5));
-                row.addView(gap, lp);
-            }
-        }
-
-        body.addView(grid, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView dedication = Ui.text(this, "صدقة جارية على روح فقيدتي 🤍", 14, Ui.GOLD, Ui.display(this));
-        dedication.setGravity(Gravity.CENTER);
-        dedication.setPadding(0, Ui.dp(this, 26), 0, 0);
-        body.addView(dedication);
 
         scroll.addView(body);
         page.addView(scroll, new LinearLayout.LayoutParams(
