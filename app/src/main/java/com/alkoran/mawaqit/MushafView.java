@@ -162,6 +162,14 @@ public class MushafView extends View {
 
     float pageHeightForTests() { return pageH; }
 
+    /** أول آية على الصفحة (للاختبارات). */
+    String firstAyahForTests() {
+        for (Placed p : placed) {
+            if ((p.kind == WORD || p.kind == AYAH_MARK) && p.ayah != null) return p.ayah;
+        }
+        return "";
+    }
+
     /** عدد السطور المرسومة على الصفحة (للاختبارات). */
     int lineCountForTests() { return page == null ? 0 : page.lines.size(); }
 

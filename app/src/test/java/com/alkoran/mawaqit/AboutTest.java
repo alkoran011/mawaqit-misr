@@ -179,9 +179,9 @@ public class AboutTest {
         String found = null;
         for (TextView t : allTextViews(v)) {
             String s = t.getText() == null ? "" : t.getText().toString();
-            if (s.contains("بناء")) found = s;
+            if (s.contains("الإصدار") && s.contains("(")) found = s;
         }
-        assertNotNull("رقم البناء مش ظاهر في «من نحن»", found);
+        assertNotNull("رقم النسخة والبناء مش ظاهرين في «من نحن»", found);
         assertTrue("رقم البناء لازم يكون بأرقام عربية: " + found, !latinDigits(found));
     }
 }

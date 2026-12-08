@@ -122,7 +122,7 @@ public final class AboutScreen {
         return sb.toString();
     }
 
-    /** «الإصدار ١.٨ — بناء ١٢١٠»: النسخة اللي متركبة فعلًا على الجهاز. */
+    /** «الإصدار ١.٨ (١٢١٢) — ٨ ديسمبر ٢٠٢٦، ٠٧:٣١»: النسخة اللي متركبة فعلًا على الجهاز. */
     static String versionLine(Activity a) {
         String name = "1.8";
         long code = 0;
@@ -133,7 +133,15 @@ public final class AboutScreen {
             code = android.os.Build.VERSION.SDK_INT >= 28
                     ? pi.getLongVersionCode() : pi.versionCode;
         } catch (Exception ignored) { }
-        return "الإصدار " + arabicDigits(name) + " — بناء " + Mushaf.arabic((int) code);
+        String line = "الإصدار " + arabicDigits(name) + " (" + Mushaf.arabic((int) code) + ")";
+        try {
+            long ms = Long.parseLong(a.getString(R.string.build_stamp).trim());
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(
+                    "d MMMM yyyy، HH:mm", new java.util.Locale("ar"));
+            f.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Cairo"));
+            line += " — " + arabicDigits(f.format(new java.util.Date(ms)));
+        } catch (Exception ignored) { }
+        return line;
     }
 
     private static View paragraph(Activity a, String text) {

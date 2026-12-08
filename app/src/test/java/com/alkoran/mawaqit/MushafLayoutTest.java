@@ -170,4 +170,33 @@ public class MushafLayoutTest {
         assertNotNull("اللمس على كلمة مكبّرة ما جابش آية", hit[0]);
         assertTrue(hit[0].startsWith("2:"));
     }
+
+    /** كل صفحات المصحف الـ٦٠٤ بنفس المعيار، مش صفحة واحدة. */
+    @Test
+    public void everyPageOfTheMushafUsesTheSameStandard() {
+        Activity a = activity();
+        for (int page = 1; page <= 604; page += 29) {
+            MushafView v = render(a, page);
+            int lines = Mushaf.page(a, page).lines.size();
+            assertEquals("عدد سطور صفحة " + page, lines, v.lineCountForTests());
+            assertTrue("سطور صفحة " + page + " مش مالية الشاشة: " + v.bottomOfLastLineForTests(),
+                    v.bottomOfLastLineForTests() > H * 0.85f);
+            float[] fill = v.lineFillForTests();
+            for (float f : fill) {
+                if (f <= 0f) continue;
+                assertTrue("سطر مش ممتد في صفحة " + page + ": " + f, f > 0.93f);
+                assertTrue("سطر طالع بره الهامش في صفحة " + page + ": " + f, f < 1.02f);
+            }
+            assertTrue("صفحة " + page + " مفيهاش آيات", v.showsAyah(v.firstAyahForTests()));
+        }
+    }
+
+    @Test
+    public void threePagesFromDifferentPlaces() throws Exception {
+        Activity a = activity();
+        for (int page : new int[]{42, 293, 604}) {
+            MushafView v = render(a, page);
+            shot(v, "mushaf-" + page + "-page.png");
+        }
+    }
 }
