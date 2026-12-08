@@ -34,6 +34,8 @@ def main():
     recv = read(os.path.join(src, "PrayerAlarmReceiver.java"))
     boot = read(os.path.join(src, "BootReceiver.java"))
     main_act = read(os.path.join(src, "MainActivity.java"))
+    adhan = read(os.path.join(src, "AdhanService.java"))
+    check_mod = read(os.path.join(src, "AdhanCheck.java"))
     gradle = read(os.path.join(root, "app/build.gradle"))
 
     # --- permissions and receivers ------------------------------------------------
@@ -85,6 +87,38 @@ def main():
           "الزرار موجود في شاشة الإعدادات")
     check("إعادة بناء القنوات بعد منح الإذن", "recreateChannels" in main_act,
           "onResume بيعيد بناء القنوات لما حالة الإذن تتغير")
+
+    # --- قناة الإشعارات وصوتها ------------------------------------------------------
+    check("معرّف القناة بيتغير مع الصوت", "channel_gen" in sched and "channelId(" in sched,
+          "جيل جديد بمعرّف جديد بدل ما النظام يثبّت الصوت القديم")
+    check("القنوات القديمة بتتشال", "LEGACY_CHANNELS" in sched and "wipeChannels" in sched,
+          "قنوات النسخ القديمة (prayer_times/prayer_fajr/next_prayer) بتتمسح")
+    check("صوت القناة ملف جوه التطبيق", "bundledSound" in sched and "android.resource://" in
+          read(os.path.join(src, "Muezzins.java")),
+          "الصوت من res/raw مش رابط نت ولا asset")
+
+    # --- تشغيل الأذان من التطبيق نفسه ------------------------------------------------
+    check("خدمة الأذان معلنة", 'android:name=".AdhanService"' in manifest
+          and 'foregroundServiceType="mediaPlayback"' in manifest,
+          "AdhanService بنوع mediaPlayback في المانيفست")
+    check("أذونات الخدمة في المقدمة", "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in manifest
+          and "FOREGROUND_SERVICE" in manifest and "WAKE_LOCK" in manifest,
+          "FOREGROUND_SERVICE وFOREGROUND_SERVICE_MEDIA_PLAYBACK وWAKE_LOCK")
+    check("المنبه بيسلّم الصوت للمشغّل", "AdhanService.start(context" in recv,
+          "PrayerAlarmReceiver بيشغّل الأذان نفسه قبل الإشعار العادي")
+    check("مشغّل الأذان في المقدمة", "startForeground" in adhan, "startForeground في الخدمة")
+    check("زرار إيقاف الأذان", "إيقاف الأذان" in sched, "إشعار الأذان فيه زرار إيقاف")
+    check("الأذان مش محتاج نت", "HttpURLConnection" not in adhan and "http" not in adhan.lower(),
+          "المشغّل بيفتح ملف محلي بس")
+
+    # --- فحص الأذان للمستخدم --------------------------------------------------------
+    check("فحص الأذان في الإعدادات", "فحص الأذان" in main_act and "AdhanCheck" in main_act,
+          "قسم بيقرأ حالة النظام الحقيقية")
+    check("زرار اسمع الأذان دلوقتي", "اسمع الأذان دلوقتي" in main_act,
+          "المستخدم يقدر يسمع الصوت على طول من غير ما يستنى صلاة")
+    check("الفحص بيقرأ صوت القناة من النظام", "getNotificationChannel" in check_mod
+          and "getSound()" in check_mod,
+          "مش من إعدادات التطبيق")
 
     # --- versioning ---------------------------------------------------------------
     m = re.search(r"versionCode\s*\(?\s*\(?\s*System\.getenv\(\"VERSION_CODE\"\)", gradle)

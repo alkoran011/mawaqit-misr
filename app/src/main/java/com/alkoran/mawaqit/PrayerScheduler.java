@@ -28,9 +28,22 @@ public final class PrayerScheduler {
     public static final String KEY_METHOD = "method";
     public static final String KEY_SOUND = "sound_uri";
     public static final String KEY_SOUND_NAME = "sound_name";
-    public static final String CHANNEL = "prayer_times";
-    public static final String CHANNEL_FAJR = "prayer_fajr";
-    public static final String CHANNEL_NEXT = "next_prayer";
+    /**
+     * معرّفات القنوات. النظام بيثبّت صوت القناة وأهميتها أول مرة تتخلق، وأي نداء تاني
+     * لـ createNotificationChannel بنفس المعرّف بيتجاهل الصوت الجديد. عشان كده المعرّف
+     * بيتغيّر مع كل تغيير في الصوت (جيل جديد)، والقنوات القديمة بتتشال.
+     */
+    public static final String CHANNEL = "prayer_times_v2";
+    public static final String CHANNEL_FAJR = "prayer_fajr_v2";
+    public static final String CHANNEL_NEXT = "next_prayer_v2";
+    /** قناة صامتة: إشعار الأذان اللي بيشغّل الصوت بنفسه. */
+    public static final String CHANNEL_ADHAN = "adhan_playing";
+    private static final String[] LEGACY_CHANNELS = {
+            "prayer_times", "prayer_fajr", "next_prayer", "adhan_playing"
+    };
+    private static final String KEY_CHANNEL_VERSION = "channel_version";
+    private static final String KEY_CHANNEL_GEN = "channel_gen";
+    private static final int CHANNEL_VERSION = 2;
     public static final String EXTRA_PRAYER = "prayer";
     public static final String EXTRA_LABEL = "label";
     public static final String EXTRA_PRE = "pre";
@@ -111,11 +124,18 @@ public final class PrayerScheduler {
         return BUNDLED_SOUND_NAME;
     }
 
-    /** الصوت المختار: أذان التطبيق لو المستخدم لسه ما اختارش، أو null لصوت الجهاز أو السكوت. */
-    private static Uri soundUri(Context ctx) {
+    /**
+     * الصوت المختار: أذان التطبيق لو المستخدم لسه ما اختارش، ونغمة منبه الجهاز لو اختار
+     * «نغمة الجهاز»، وnull بس لو اختار «بدون صوت».
+     */
+    public static Uri soundUriFor(Context ctx) {
         String s = prefs(ctx).getString(KEY_SOUND, null);
         if (s == null) return bundledSound(ctx);
-        if (s.isEmpty() || DEVICE_SOUND.equals(s)) return null;
+        if (s.isEmpty()) return null;
+        if (DEVICE_SOUND.equals(s)) {
+            Uri alarm = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            return alarm != null ? alarm : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        }
         return Uri.parse(s);
     }
 
@@ -176,16 +196,48 @@ public final class PrayerScheduler {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
-        Uri sound = soundUri(ctx);
-        // USAGE_ALARM: the adhan plays on the alarm stream, so it is not muted by a silenced
-        // notification stream and it keeps its own volume on the phone.
+        // مرة واحدة بعد التحديث: القنوات اللي اتخلقت بنسخة قديمة صوتها متجمّد عند النظام
+        if (prefs(ctx).getInt(KEY_CHANNEL_VERSION, 0) != CHANNEL_VERSION) {
+            wipeChannels(ctx, nm);
+            prefs(ctx).edit().putInt(KEY_CHANNEL_VERSION, CHANNEL_VERSION).apply();
+        }
+        createChannels(ctx, nm);
+    }
+
+    /** معرّف القناة الحالي: بيتغيّر لما الصوت يتغيّر عشان النظام ما يثبّتش صوت قديم. */
+    public static String channelId(Context ctx, String base) {
+        int gen = prefs(ctx).getInt(KEY_CHANNEL_GEN, 0);
+        return gen == 0 ? base : base + "_g" + gen;
+    }
+
+    public static String channelFor(Context ctx, int index) {
+        return index == PrayerCalc.FAJR ? channelId(ctx, CHANNEL_FAJR) : channelId(ctx, CHANNEL);
+    }
+
+    /** بيمسح كل القنوات اللي التطبيق عملها في أي جيل، عشان يبدأ من صفحة بيضا. */
+    private static void wipeChannels(Context ctx, NotificationManager nm) {
+        for (String id : LEGACY_CHANNELS) {
+            try { nm.deleteNotificationChannel(id); } catch (Exception ignored) { }
+        }
+        int gen = prefs(ctx).getInt(KEY_CHANNEL_GEN, 0);
+        for (int g = 0; g <= gen; g++) {
+            String suffix = g == 0 ? "" : "_g" + g;
+            for (String base : new String[]{CHANNEL, CHANNEL_FAJR, CHANNEL_NEXT}) {
+                try { nm.deleteNotificationChannel(base + suffix); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    private static void createChannels(Context ctx, NotificationManager nm) {
+        Uri sound = soundUriFor(ctx);
+        // USAGE_ALARM: الأذان بيطلع على مسار المنبه، فمش بيتكتم لما الإشعارات تبقى صامتة.
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         boolean bypass = canBypassDnd(ctx);
 
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "مواقيت الصلاة",
+        NotificationChannel ch = new NotificationChannel(channelId(ctx, CHANNEL), "مواقيت الصلاة",
                 NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيه عند دخول وقت كل صلاة");
         ch.enableVibration(false);
@@ -194,7 +246,7 @@ public final class PrayerScheduler {
         ch.setBypassDnd(bypass);
         nm.createNotificationChannel(ch);
 
-        NotificationChannel fajr = new NotificationChannel(CHANNEL_FAJR, "تنبيه الفجر",
+        NotificationChannel fajr = new NotificationChannel(channelId(ctx, CHANNEL_FAJR), "تنبيه الفجر",
                 NotificationManager.IMPORTANCE_HIGH);
         fajr.setDescription("تنبيه الفجر بصوت أعلى واهتزاز، لأنه وقت نوم");
         fajr.enableVibration(true);
@@ -205,34 +257,47 @@ public final class PrayerScheduler {
         nm.createNotificationChannel(fajr);
 
         // إشعار الصلاة القادمة: صامت وما بيزعجش، عشان يفضل في الشريط من غير صوت ولا اهتزاز
-        NotificationChannel next = new NotificationChannel(CHANNEL_NEXT, "الصلاة القادمة",
+        NotificationChannel next = new NotificationChannel(channelId(ctx, CHANNEL_NEXT), "الصلاة القادمة",
                 NotificationManager.IMPORTANCE_LOW);
         next.setDescription("إشعار ثابت فيه الصلاة القادمة والوقت الباقي عليها");
         next.setSound(null, null);
         next.enableVibration(false);
         next.setShowBadge(false);
         nm.createNotificationChannel(next);
+
+        // قناة الأذان اللي بيشغّل الصوت بنفسه: صامتة، عشان الصوت يطلع مرة واحدة بس من المشغّل
+        NotificationChannel adhan = new NotificationChannel(CHANNEL_ADHAN, "الأذان (شغّال)",
+                NotificationManager.IMPORTANCE_HIGH);
+        adhan.setDescription("إشعار ثابت طول ما الأذان شغّال، فيه زرار إيقاف");
+        adhan.setSound(null, null);
+        adhan.enableVibration(false);
+        adhan.setShowBadge(false);
+        nm.createNotificationChannel(adhan);
+    }
+
+    /**
+     * بيغيّر صوت القنوات فعلًا: بيعمل جيل جديد بمعرّف جديد (لأن النظام بيثبّت صوت القناة
+     * القديمة) وبعدين بيمسح الأجيال القديمة.
+     */
+    public static void recreateChannels(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        int gen = prefs(ctx).getInt(KEY_CHANNEL_GEN, 0);
+        prefs(ctx).edit().putInt(KEY_CHANNEL_GEN, gen + 1).apply();
+        createChannels(ctx, nm);
+        for (int g = 0; g <= gen; g++) {
+            String suffix = g == 0 ? "" : "_g" + g;
+            for (String base : new String[]{CHANNEL, CHANNEL_FAJR, CHANNEL_NEXT}) {
+                try { nm.deleteNotificationChannel(base + suffix); } catch (Exception ignored) { }
+            }
+        }
     }
 
     /** True when the user allowed this app to break through Do Not Disturb. */
     public static boolean canBypassDnd(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         return nm != null && nm.isNotificationPolicyAccessGranted();
-    }
-
-    /** Deleting and recreating the channels is the only way to change their sound on Android 8+. */
-    public static void recreateChannels(Context ctx) {
-        if (Build.VERSION.SDK_INT < 26) return;
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        nm.deleteNotificationChannel(CHANNEL);
-        nm.deleteNotificationChannel(CHANNEL_FAJR);
-        nm.deleteNotificationChannel(CHANNEL_NEXT);
-        initChannels(ctx);
-    }
-
-    private static String channelFor(int index) {
-        return index == PrayerCalc.FAJR ? CHANNEL_FAJR : CHANNEL;
     }
 
     /** Cancel and re-create the alarms for the next days, for the prayers that are switched on. */
@@ -334,7 +399,7 @@ public final class PrayerScheduler {
                 : city(ctx) + " — " + time;
 
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
-                ? new Notification.Builder(ctx, channelFor(index))
+                ? new Notification.Builder(ctx, channelFor(ctx, index))
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
@@ -408,7 +473,7 @@ public final class PrayerScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
-                ? new Notification.Builder(ctx, CHANNEL_NEXT)
+                ? new Notification.Builder(ctx, channelId(ctx, CHANNEL_NEXT))
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(Ui.arabicDigits("الصلاة القادمة: " + PRAYERS[next] + " " + PrayerCalc.hhmm(t[next])))
@@ -420,6 +485,49 @@ public final class PrayerScheduler {
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setPriority(Notification.PRIORITY_LOW);
         nm.notify(ID_NEXT, b.build());
+    }
+
+    /**
+     * إشعار الأذان اللي بيشغّل الصوت بنفسه (خدمة الأذان): قناة صامتة + زرار إيقاف.
+     * الصوت هنا مش مسؤولية النظام، عشان كده مفيش احتمال إنه يطلع ساكت.
+     */
+    public static Notification adhanNotification(Context ctx, int index, boolean pre, int preMin,
+                                                boolean preview) {
+        index = Math.max(0, Math.min(5, index));
+        Intent open = new Intent(ctx, MainActivity.class);
+        PendingIntent content = PendingIntent.getActivity(ctx, 700 + index, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent stopIntent = new Intent(ctx, AdhanService.class).setAction(AdhanService.ACTION_STOP);
+        PendingIntent stop = PendingIntent.getService(ctx, 800 + index, stopIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        String time = PrayerCalc.hhmm(timesFor(ctx, System.currentTimeMillis())[index]);
+        String title = preview
+                ? "تجربة صوت الأذان — " + soundName(ctx)
+                : (pre ? "اقتربت صلاة " + PRAYERS[index] : "حان الآن وقت صلاة " + PRAYERS[index]);
+        String text = preview
+                ? "الأذان شغّال دلوقتي. لو مش سامع حاجة، زوّد صوت المنبه في الموبايل."
+                : (pre ? "بعد " + preMin + " دقيقة — " + time + " • " + city(ctx)
+                       : city(ctx) + " — " + time);
+
+        Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                ? new Notification.Builder(ctx, CHANNEL_ADHAN)
+                : new Notification.Builder(ctx);
+        b.setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(Ui.arabicDigits(title))
+                .setContentText(Ui.arabicDigits(text))
+                .setContentIntent(content)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setPriority(Notification.PRIORITY_MAX)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .addAction(R.drawable.ic_notification, "إيقاف الأذان", stop);
+        if (!pre && !preview) {
+            b.setFullScreenIntent(content, true);
+        }
+        return b.build();
     }
 
     /** Posts a sample notification for the next prayer, so the user can hear the chosen sound. */
@@ -446,7 +554,7 @@ public final class PrayerScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
-                ? new Notification.Builder(ctx, channelFor(next))
+                ? new Notification.Builder(ctx, channelFor(ctx, next))
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("تجربة تنبيه — صلاة " + PRAYERS[next])

@@ -69,7 +69,10 @@ public class ManifestTest {
                 "android.permission.SCHEDULE_EXACT_ALARM",
                 "android.permission.USE_FULL_SCREEN_INTENT",
                 "android.permission.ACCESS_NOTIFICATION_POLICY",
-                "android.permission.RECEIVE_BOOT_COMPLETED"};
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+                "android.permission.WAKE_LOCK",
+                "android.permission.FOREGROUND_SERVICE",
+                "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"};
         for (String p : perms) {
             assertTrue("إذن مش معروف سبب وجوده: " + p, Arrays.asList(allowed).contains(p));
         }

@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
     private final Button[] preButtons = new Button[6];
     private final TextView[] offsetViews = new TextView[6];
     private Switch masterSwitch;
+    private LinearLayout adhanCheckBox;
     private Button reciterButton;
     private boolean pendingEnable = false;
 
@@ -774,6 +775,20 @@ public class MainActivity extends Activity {
         testLp.topMargin = Ui.dp(this, 8);
         body.addView(test, testLp);
 
+        // فحص الأذان: حالة النظام الحقيقية، وكل سطر ناقص جنبه إصلاحه
+        body.addView(Ui.section(this, "فحص الأذان"));
+        adhanCheckBox = new LinearLayout(this);
+        adhanCheckBox.setOrientation(LinearLayout.VERTICAL);
+        body.addView(adhanCheckBox);
+
+        Button listenNow = smallButton("اسمع الأذان دلوقتي");
+        listenNow.setOnClickListener(v -> playAdhanNow());
+        LinearLayout.LayoutParams listenLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        listenLp.topMargin = Ui.dp(this, 6);
+        body.addView(listenNow, listenLp);
+        fillAdhanCheck();
+
         // ---- playing through Do Not Disturb ----
         body.addView(Ui.section(this, "الوضع الصامت"));
         dndButton = smallButton(dndLabel());
@@ -1053,6 +1068,148 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
         PrayerScheduler.initChannels(this);
         PrayerScheduler.schedule(this);
+    }
+
+    // -------------------------------------------------------------- فحص الأذان
+
+    /** بيرسم حالة الأذان من النظام نفسه (مش من إعدادات التطبيق). */
+    private void fillAdhanCheck() {
+        if (adhanCheckBox == null) return;
+        adhanCheckBox.removeAllViews();
+        java.util.List<AdhanCheck.Item> items = AdhanCheck.items(this);
+        int bad = 0;
+        for (AdhanCheck.Item it : items) if (!it.ok) bad++;
+
+        TextView summary = Ui.text(this, bad == 0
+                        ? "كل حاجة تمام — الأذان هيسمع في وقته ✓"
+                        : "ناقص " + Ui.arabicDigits(String.valueOf(bad)) + " حاجة عشان تسمع الأذان",
+                13, bad == 0 ? Ui.GREEN : Ui.GOLD, Ui.body(this));
+        summary.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 6));
+        adhanCheckBox.addView(summary);
+
+        for (AdhanCheck.Item it : items) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(Ui.rounded(this, Ui.CARD, 14, Ui.BORDER, 1));
+            card.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+
+            LinearLayout top = Ui.row(this);
+            TextView mark = Ui.text(this, it.ok ? "✓" : "✗", 14,
+                    it.ok ? Ui.GREEN : Ui.GOLD, Ui.display(this));
+            mark.setPadding(0, 0, Ui.dp(this, 6), 0);
+            top.addView(mark);
+            TextView label = Ui.text(this, it.label, 14, Ui.TEXT, Ui.body(this));
+            top.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (it.fix != AdhanCheck.FIX_NONE) {
+                Button fix = smallButton(it.fixLabel);
+                fix.setTextSize(11);
+                fix.setOnClickListener(v -> fixAdhan(it.fix));
+                top.addView(fix);
+            }
+            card.addView(top);
+
+            TextView detail = Ui.text(this, it.detail, 11, Ui.MUTED, Ui.body(this));
+            detail.setGravity(Gravity.RIGHT);
+            detail.setPadding(0, Ui.dp(this, 2), 0, 0);
+            card.addView(detail);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = Ui.dp(this, 4);
+            adhanCheckBox.addView(card, lp);
+        }
+    }
+
+    private void fixAdhan(int fix) {
+        switch (fix) {
+            case AdhanCheck.FIX_NOTIFICATIONS:
+                if (Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},
+                            REQ_NOTIFICATIONS);
+                } else {
+                    openSystem(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                }
+                break;
+            case AdhanCheck.FIX_CHANNEL:
+                PrayerScheduler.recreateChannels(this);
+                Toast.makeText(this, "القناة اتبنت من جديد بصوت " + PrayerScheduler.soundName(this),
+                        Toast.LENGTH_LONG).show();
+                fillAdhanCheck();
+                break;
+            case AdhanCheck.FIX_EXACT:
+                try {
+                    Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                    i.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception e) {
+                    openSystem(Settings.ACTION_SETTINGS);
+                }
+                break;
+            case AdhanCheck.FIX_DND:
+                try {
+                    startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                } catch (Exception e) {
+                    openSystem(Settings.ACTION_SETTINGS);
+                }
+                break;
+            case AdhanCheck.FIX_BATTERY:
+                try {
+                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } catch (Exception e) {
+                    openSystem(Settings.ACTION_SETTINGS);
+                }
+                break;
+            case AdhanCheck.FIX_VOLUME:
+                try {
+                    startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS));
+                } catch (Exception e) {
+                    openSystem(Settings.ACTION_SETTINGS);
+                }
+                Toast.makeText(this, "على الأغلب زوّد «صوت المنبه» أو «الوسائط» مش المكالمات",
+                        Toast.LENGTH_LONG).show();
+                break;
+            case AdhanCheck.FIX_MASTER:
+                prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
+                PrayerScheduler.initChannels(this);
+                PrayerScheduler.schedule(this);
+                if (masterSwitch != null) masterSwitch.setChecked(true);
+                fillAdhanCheck();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void openSystem(String action) {
+        try {
+            Intent i = new Intent(action);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (Exception ignored) { }
+        }
+    }
+
+    /** بيشغّل الأذان المختار على طول، عشان يتأكد بصوته مش بالكلام. */
+    private void playAdhanNow() {
+        if (PrayerScheduler.soundUriFor(this) == null) {
+            Toast.makeText(this, "الصوت الحالي «بدون صوت» — اختار أذان من تحت الأول",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        boolean started = AdhanService.start(this, PrayerCalc.MAGHRIB, false, 0, true);
+        if (!started) {
+            PrayerScheduler.showTest(this);
+            Toast.makeText(this, "شغّلت التنبيه بدل الصوت — لو لسه مش سامع، بص على «صوت المنبه» فوق",
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "الأذان شغّال — زرار الإيقاف في شريط الإشعارات",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     // -------------------------------------------------------------- sound pick
@@ -1375,6 +1532,7 @@ public class MainActivity extends Activity {
             PrayerScheduler.recreateChannels(this);
         }
         if (dndButton != null) dndButton.setText(dndLabel());
+        fillAdhanCheck();
         refreshTimes();
     }
 
