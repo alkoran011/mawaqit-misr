@@ -160,7 +160,7 @@ public final class DuaScreen {
         share.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_TEXT, text + "\n\n" + reference + "\n\n— من تطبيق مصابيحي");
+            i.putExtra(Intent.EXTRA_TEXT, text + "\n\n" + reference + "\n\n— من تطبيق مواقيتي");
             a.startActivity(Intent.createChooser(i, "مشاركة الدعاء"));
         });
         row.addView(share);

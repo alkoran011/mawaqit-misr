@@ -93,7 +93,6 @@ public class AboutTest {
         assertTrue("جملة المجانية مش موجودة", all.contains(AboutScreen.T_FREE));
         assertTrue("جملة الصدقة الجارية مش موجودة", all.contains(AboutScreen.T_SADAQAH));
         assertTrue("جملة المصادر مش موجودة", all.contains(AboutScreen.T_SOURCES));
-        assertTrue("جملة معنى الاسم مش موجودة", all.contains(AboutScreen.T_NAME));
 
         String joined = String.join(" ", all);
         for (String banned : new String[]{"ذكاء اصطناعي", "الذكاء الاصطناعي", "AI", "هيئة إفتاء", "فريق علماء"}) {

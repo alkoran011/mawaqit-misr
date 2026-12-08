@@ -59,7 +59,7 @@ public class ShareTest {
         assertNotNull(body);
         assertTrue("نص الحديث مش في المشاركة", body.length() > 40);
         assertTrue("اسم الكتاب مش في المشاركة: " + body, body.contains(col.optString("name")));
-        assertTrue("اسم التطبيق مش في المشاركة", body.contains("مصابيحي"));
+        assertTrue("اسم التطبيق مش في المشاركة", body.contains("مواقيتي"));
     }
 
     private static TextView findText(View v, String text) {

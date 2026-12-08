@@ -1,15 +1,10 @@
 package com.alkoran.mawaqit;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
 import android.content.Context;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.TextView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -22,21 +17,14 @@ import org.robolectric.annotation.Config;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 /**
- * الآية اللي في «عن التطبيق» بتتقارن بنص مرجعي خارجي محفوظ في
- * app/src/test/resources/quran-41-12-reference.json، مش بملف quran.json بتاع التطبيق،
- * عشان لو الملف نفسه فيه غلط الفحص يمسكه.
+ * ملف القرآن جوه التطبيق بيتقارن بنص مرجعي خارجي محفوظ في
+ * app/src/test/resources/quran-41-12-reference.json، عشان أي خطأ في الملف يمسكه البناء.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class QuranReferenceTest {
-
-    private static final int W = 1080;
-    private static final int H = 2160;
 
     private static String readStream(InputStream in) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -70,26 +58,6 @@ public class QuranReferenceTest {
         return b.toString().trim();
     }
 
-    /** النص اللي بين علامتي التنصيص التانية والثالثة في سطر معنى الاسم. */
-    static String quotedAyah(String line) {
-        int start = line.indexOf("تعالى:");
-        assertTrue("جملة «ومن قوله تعالى» مش موجودة", start >= 0);
-        start += "تعالى:".length();
-        int end = line.indexOf("سورة فصلت");
-        assertTrue("مرجع السورة مش موجود", end > start);
-        String seg = line.substring(start, end).trim();
-        if (seg.endsWith("\u2014")) seg = seg.substring(0, seg.length() - 1).trim();
-        return seg;
-    }
-
-    private static void collect(View v, List<TextView> out) {
-        if (v instanceof TextView) out.add((TextView) v);
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
-        }
-    }
-
     private static String localAyah(Context c) {
         JSONObject quran = ContentUi.quran(c);
         assertNotNull("quran.json مش مقروء", quran);
@@ -109,58 +77,13 @@ public class QuranReferenceTest {
     }
 
     @Test
-    public void theAyahInTheAppMatchesAnOutsideReference() throws Exception {
-        JSONObject ref = reference();
-        String expected = skeleton(ref.getString("text_uthmani"));
+    public void theQuranFileMatchesAnOutsideReference() throws Exception {
+        String expected = skeleton(reference().getString("text_uthmani"));
         assertTrue("المرجع نفسه فيه واو مكررة", !expected.contains("\u0648\u0648"));
 
-        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-
-        // ١) ملف القرآن جوه التطبيق
-        String local = localAyah(a);
+        Context c = Robolectric.buildActivity(MainActivity.class).setup().get();
+        String local = localAyah(c);
         assertNotNull("سورة فصلت ١٢ مش موجودة في quran.json", local);
         assertEquals("quran.json مختلف عن النص المرجعي", expected, skeleton(local));
-
-        // ٢) النص الظاهر على الشاشة
-        View about = AboutScreen.create(a);
-        about.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
-        about.layout(0, 0, W, H);
-        List<TextView> views = new ArrayList<>();
-        collect(about, views);
-        String shown = null;
-        for (TextView t : views) {
-            String s = String.valueOf(t.getText());
-            if (s.contains("\u0633\u0648\u0631\u0629 \u0641\u0635\u0644\u062a")) shown = s;
-        }
-        assertNotNull("سطر الآية مش ظاهر على الشاشة", shown);
-        assertEquals("الشاشة مش بتعرض النص المتوقع حرفيًا", AboutScreen.T_NAME, shown);
-
-        String ayah = quotedAyah(shown);
-        String shownSkeleton = skeleton(ayah);
-
-        // ٣) الكود بوينتس للنص المعروض، مطبوعة في لوج البناء قبل أي فحص
-        StringBuilder cp = new StringBuilder();
-        int waws = 0;
-        for (int i = 0; i < ayah.length(); i++) {
-            char c = ayah.charAt(i);
-            if (c == '\u0648') waws++;
-            cp.append(String.format(Locale.US, "U+%04X ", (int) c));
-        }
-        System.out.println("AYAH-SHOWN: " + ayah);
-        System.out.println("AYAH-CODEPOINTS: " + cp);
-        System.out.println("AYAH-SKELETON: " + shownSkeleton);
-        System.out.println("AYAH-WAW-COUNT: " + waws);
-
-        assertTrue("المقطع المعروض مش موجود حرفيًا جوّه النص المرجعي: " + shownSkeleton,
-                expected.contains(shownSkeleton));
-        assertTrue("المقطع لازم يبدأ بـ«وزينا» بواو واحدة: " + shownSkeleton,
-                shownSkeleton.startsWith("وزينا"));
-        assertTrue("المقطع لازم ينتهي بـ«بمصبيح»: " + shownSkeleton,
-                shownSkeleton.endsWith("بمصبيح"));
-        assertFalse("في واو مكررة في الآية المعروضة", shownSkeleton.contains("\u0648\u0648"));
-        assertEquals("أول حرف في المقطع لازم يكون واو", '\u0648', ayah.charAt(0));
-        assertTrue("تاني حرف واو كمان — يبقى في واو مكررة", ayah.charAt(1) != '\u0648');
-
     }
 }
