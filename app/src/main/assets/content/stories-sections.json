@@ -528,6 +528,26 @@
      "id": "baqara",
      "title": "بقرة بني إسرائيل",
      "quran": true
+    },
+    {
+     "id": "naml",
+     "title": "سليمان عليه السلام والنملة",
+     "quran": true
+    },
+    {
+     "id": "qaryah",
+     "title": "الذي مرّ على القرية",
+     "quran": true
+    },
+    {
+     "id": "ibrahim-tayr",
+     "title": "إبراهيم والطير",
+     "quran": true
+    },
+    {
+     "id": "isa-mahd",
+     "title": "عيسى في المهد",
+     "quran": true
     }
    ]
   }

@@ -298,6 +298,58 @@ public class StoriesTest {
         shot(sf, "event-hudaybiya.png");
     }
 
+    @Test
+    public void kidsSectionHasTenQuranStories() throws Exception {
+        Activity a = activity();
+        JSONArray sections = ContentUi.array(ContentUi.storiesSections(a), "sections");
+        JSONObject kids = null;
+        for (int i = 0; i < sections.length(); i++) {
+            if ("kids".contentEquals(sections.optJSONObject(i).optString("id"))) {
+                kids = sections.optJSONObject(i);
+            }
+        }
+        assertNotNull("قسم الأطفال مش موجود", kids);
+        JSONArray list = ContentUi.array(kids, "stories");
+        assertTrue("قصص الأطفال قليلة: " + list.length(), list.length() >= 10);
+        JSONArray full = ContentUi.array(ContentUi.stories(a), "stories");
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject st = list.optJSONObject(i);
+            JSONObject src = null;
+            for (int j = 0; j < full.length(); j++) {
+                if (st.optString("id").contentEquals(full.optJSONObject(j).optString("id"))) {
+                    src = full.optJSONObject(j);
+                }
+            }
+            assertNotNull("قصة أطفال من غير نص: " + st.optString("title"), src);
+            JSONArray vs = ContentUi.array(src, "verses");
+            assertTrue("قصة أطفال من غير آيات: " + st.optString("title"), vs.length() > 0);
+            for (int k = 0; k < vs.length(); k++) {
+                JSONObject v = vs.optJSONObject(k);
+                assertTrue("آية من غير نص: " + st.optString("title"), v.optString("text").length() > 10);
+                assertTrue("آية من غير مرجع: " + st.optString("title"), v.optString("ref").contains("الآية"));
+            }
+        }
+        View page = ContentScreens.storySectionPage(a, kids);
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(page, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(frame);
+        assertNotNull("عنوان قسم الأطفال مش ظاهر", findContaining(frame, "سليمان"));
+        shot(frame, "kids-section.png");
+        JSONObject naml = null;
+        for (int j = 0; j < full.length(); j++) {
+            if ("naml".contentEquals(full.optJSONObject(j).optString("id"))) naml = full.optJSONObject(j);
+        }
+        assertNotNull("قصة النملة مش موجودة", naml);
+        View sp = ContentScreens.storyPage(a, naml);
+        FrameLayout sf = new FrameLayout(a);
+        sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(sf);
+        assertNotNull("نص آية النمل مش ظاهر", findContaining(sf, "نَمْلَةٍ"));
+        shot(sf, "kids-naml.png");
+    }
+
     private static ScrollView findScroller(View v) {
         if (v instanceof ScrollView) return (ScrollView) v;
         if (v instanceof ViewGroup) {
