@@ -185,6 +185,53 @@ public class StoriesTest {
         shot(sf, "story-source.png");
     }
 
+    /** السيرة: ١٢ بابًا بنصها من «زاد المعاد»، كل باب بمصدره وترخيصه. */
+    @Test
+    public void seerahHasTwelveChaptersFromZadAlMaad() throws Exception {
+        Activity a = activity();
+        JSONArray sections = ContentUi.array(ContentUi.storiesSections(a), "sections");
+        JSONObject seerah = null;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject sec = sections.optJSONObject(i);
+            if ("seerah".contentEquals(sec.optString("id"))) seerah = sec;
+        }
+        assertNotNull("قسم السيرة مش موجود", seerah);
+        JSONArray list = ContentUi.array(seerah, "stories");
+        assertTrue("أبواب السيرة قليلة: " + list.length(), list.length() >= 12);
+        JSONObject azwaj = null;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject st = list.optJSONObject(i);
+            assertTrue("باب من غير نص: " + st.optString("title"), st.optString("text").length() > 300);
+            assertTrue("باب من غير مصدر: " + st.optString("title"), st.optString("source").length() > 5);
+            assertTrue("باب من غير ترخيص: " + st.optString("title"), st.optString("licence").length() > 10);
+            assertTrue("باب من غير رقم عربي: " + st.optString("title"), !st.optString("title").matches(".*[0-9].*"));
+            if ("azwaj".contentEquals(st.optString("id"))) azwaj = st;
+        }
+        assertNotNull("باب أمهات المؤمنين مش موجود", azwaj);
+
+        View secPage = ContentScreens.storySectionPage(a, seerah);
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(secPage, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(frame);
+        assertNotNull("باب النسب مش ظاهر في القايمة", findContaining(frame, "نسب النبي"));
+        shot(frame, "seerah-section.png");
+
+        View sp = ContentScreens.storyTextPage(a, azwaj);
+        FrameLayout sf = new FrameLayout(a);
+        sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(sf);
+        assertNotNull("عنوان الباب مش ظاهر", findContaining(sf, "أمهات المؤمنين"));
+        assertNotNull("نص الباب مش ظاهر", findContaining(sf, "خديجة"));
+        ScrollView sc = findScroller(sf);
+        assertNotNull("مفيش تمرير في صفحة الباب", sc);
+        sc.scrollTo(0, 100000);
+        sf.invalidate();
+        assertNotNull("مصدر زاد المعاد مش ظاهر", findContaining(sf, "زاد المعاد"));
+        shot(sf, "seerah-azwaj-source.png");
+    }
+
     private static ScrollView findScroller(View v) {
         if (v instanceof ScrollView) return (ScrollView) v;
         if (v instanceof ViewGroup) {
