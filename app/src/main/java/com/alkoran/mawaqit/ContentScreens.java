@@ -1123,7 +1123,7 @@ public final class ContentScreens {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_TEXT, it.text + "\n\n— حديث " + digits(it.number)
-                    + "\n— من تطبيق مواقيتي");
+                    + "\n— من تطبيق مصابيحي");
             a.startActivity(Intent.createChooser(intent, "مشاركة الحديث"));
         });
         row.addView(share);
@@ -1213,7 +1213,7 @@ public final class ContentScreens {
                     intent.setType("text/plain");
                     intent.putExtra(Intent.EXTRA_TEXT, it.text + "\n\n— "
                             + collection.optString("name") + "، حديث " + digits(it.number)
-                            + "\n— من تطبيق مواقيتي");
+                            + "\n— من تطبيق مصابيحي");
                     a.startActivity(Intent.createChooser(intent, "مشاركة الحديث"));
                 });
                 LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(
@@ -1419,7 +1419,7 @@ public final class ContentScreens {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_TEXT, h.text + "\n\n— " + h.title + "\n— المصدر: "
-                    + h.source + "\n— من تطبيق مواقيتي");
+                    + h.source + "\n— من تطبيق مصابيحي");
             a.startActivity(Intent.createChooser(intent, "مشاركة"));
         });
         row.addView(share);
@@ -1583,7 +1583,7 @@ public final class ContentScreens {
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_TEXT, st.optString("title") + "\n\n" + st.optString("text")
                     + "\n\n— المصدر: " + st.optString("source") + "\n" + st.optString("source_url")
-                    + "\n— من تطبيق مواقيتي");
+                    + "\n— من تطبيق مصابيحي");
             a.startActivity(Intent.createChooser(intent, "مشاركة القصة"));
         });
         LinearLayout shareRow = Ui.row(a);

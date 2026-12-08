@@ -19,8 +19,13 @@ public final class AboutScreen {
     /** لينك صفحتها. سيبها فاضية لحد ما يوصل من صاحب التطبيق. */
     public static final String PAGE_URL = "https://www.facebook.com/share/1F1VZhpEzM/";
 
+
+    static final String T_NAME =
+            "الاسم «مصابيحي» جمع مصباح، ومن قوله تعالى: "
+            + "«وَوَزَيَّنَّا ٱلسَّمَآءَ ٱلدُّنْيَا بِمَصَٰبِيحَ» — سورة فصلت، الآية ١٢.";
+
     static final String T_FREE =
-            "مواقيتي تطبيق مجاني بالكامل. من غير إعلانات، ومن غير اشتراكات، ومن غير حساب تسجّل بيه. "
+            "مصابيحي تطبيق مجاني بالكامل. من غير إعلانات، ومن غير اشتراكات، ومن غير حساب تسجّل بيه. "
             + "عملناه عشان يكون عون لك على صلاتك وذكرك وتلاوتك في يومك.";
 
     static final String T_SADAQAH =
@@ -51,6 +56,7 @@ public final class AboutScreen {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 24));
 
+        body.addView(paragraph(a, T_NAME), Ui.cardLp(a, 10));
         body.addView(paragraph(a, T_FREE), Ui.cardLp(a, 10));
         body.addView(paragraph(a, T_SADAQAH), Ui.cardLp(a, 10));
         body.addView(paragraph(a, T_DUA), Ui.cardLp(a, 10));
