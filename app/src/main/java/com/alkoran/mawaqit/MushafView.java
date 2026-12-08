@@ -546,7 +546,7 @@ public class MushafView extends View {
                 for (int sIdx = 0; sIdx < row.segments.size(); sIdx++) {
                     String seg = row.segments.get(sIdx);
                     if (seg.isEmpty()) continue;
-                    float xRight = row.right - row.starts.get(sIdx) * row.scaleX;
+                    float xRight = row.right - row.starts.get(sIdx);   // الإحداثي قبل التمدد، والكانفس بيتمدده
                     canvas.save();
                     canvas.scale(row.scaleX, 1f, row.right, row.baseline);
                     canvas.drawText(seg, xRight, row.baseline, ink);
