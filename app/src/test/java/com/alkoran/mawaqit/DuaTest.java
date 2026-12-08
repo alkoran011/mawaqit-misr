@@ -97,7 +97,7 @@ public class DuaTest {
     public void everyCategoryIsCountedAndEveryDuaHasASource() {
         Activity a = activity();
         JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
-        assertEquals("عدد الأقسام", 10, cats.length());
+        assertEquals("عدد الأقسام", 21, cats.length());
 
         int total = 0;
         StringBuilder report = new StringBuilder();
@@ -116,7 +116,8 @@ public class DuaTest {
             report.append(c.optString("title")).append(": ").append(items.length()).append("\n");
         }
         System.out.println("DUA COUNTS\n" + report + "total " + total);
-        assertEquals("مجموع الأدعية", 145, total);
+        assertEquals("مجموع الأدعية", 344, total);
+        assertTrue("الأدعية لازم تبقى ٣٠٠ وأكتر: " + total, total >= 300);
     }
 
     @Test
