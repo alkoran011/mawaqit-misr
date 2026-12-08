@@ -201,7 +201,13 @@ public class ResilienceTest {
 
             List<View> empties = new ArrayList<>();
             collectEmptyButtons(root, empties);
-            assertTrue("قسم «" + label + "» فيه زرار من غير كلام (" + empties.size() + ")",
+            StringBuilder what = new StringBuilder();
+            for (int k = 0; k < Math.min(6, empties.size()); k++) {
+                View e = empties.get(k);
+                what.append(e.getClass().getSimpleName()).append('(')
+                        .append(e.getWidth()).append('x').append(e.getHeight()).append(") ");
+            }
+            assertTrue("قسم «" + label + "» فيه زرار من غير كلام (" + empties.size() + "): " + what,
                     empties.isEmpty());
 
             Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
