@@ -1072,11 +1072,8 @@ public final class ContentScreens {
         final JSONObject doc = ContentUi.hadiths(a);
         List<String> refs = Favs.all(a);
         if (refs.isEmpty()) {
-            TextView empty = Ui.text(a, "مفيش أحاديث محفوظة لسه — اضغط «حفظ» على أي حديث.",
-                    13, Ui.MUTED, Ui.body(a));
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, Ui.dp(a, 16), 0, 0);
-            body.addView(empty);
+            body.addView(Ui.emptyState(a, "مفيش أحاديث محفوظة لسه",
+                    "اضغط «حفظ» على أي حديث وهتلاقيه هنا."));
         }
         for (String ref : refs) {
             String[] p = ref.split("\\|");
@@ -1383,7 +1380,8 @@ public final class ContentScreens {
         }
         java.util.List<UnifiedSearch.Hit> hits = UnifiedSearch.search(a, q, 5);
         if (hits.isEmpty()) {
-            results.addView(Ui.text(a, "مفيش نتايج لـ«" + q + "» في أي قسم.", 13, Ui.GOLD_DEEP, Ui.body(a)));
+            results.addView(Ui.emptyState(a, "مفيش نتايج لـ«" + q + "»",
+                    "جرّب كلمة أقصر، أو دوّر باسم السورة أو الكتاب."));
             return;
         }
         results.addView(Ui.text(a, "نتايج «" + q + "»: " + digits(String.valueOf(hits.size())),
