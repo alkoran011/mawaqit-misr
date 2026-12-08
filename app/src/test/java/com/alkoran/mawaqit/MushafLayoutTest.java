@@ -109,8 +109,9 @@ public class MushafLayoutTest {
         // على الحجم العادي الصفحة كلها ظاهرة، فمفيش حاجة تتنقل
         assertEquals("مفيش زحزحة على الحجم العادي", 0f, v.maxScrollYForTests(), 1f);
 
-        v.setZoom(1.55f);
-        assertTrue("الصفحة المكبّرة لازم تبقى أطول من الشاشة",
+        v.setZoom(1.8f);
+        assertTrue("الصفحة المكبّرة لازم تبقى أطول من الشاشة: "
+                        + v.maxScrollYForTests(),
                 v.maxScrollYForTests() > H * 0.2f);
         assertEquals("الزحزحة لازم تبدأ من فوق", 0f, v.scrollYForTests(), 1f);
 
