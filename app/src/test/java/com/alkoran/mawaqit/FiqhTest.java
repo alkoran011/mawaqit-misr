@@ -199,6 +199,15 @@ public class FiqhTest {
         View hajjView = layout(ContentScreens.chapterPage(a, hajjWomen));
         assertTrue("نص باب حج المرأة مش ظاهر", hajjView != null);
         shot(hajjView, "fiqh-women-hajj.png");
+        JSONObject mosqueWomen = null;
+        for (int c = 0; c < chs.length(); c++) {
+            JSONObject ch = chs.optJSONObject(c);
+            if ("صلاة المرأة في المسجد".contentEquals(ch.optString("title"))) mosqueWomen = ch;
+        }
+        assertNotNull("باب صلاة المرأة في المسجد مش موجود", mosqueWomen);
+        View mosqueView = layout(ContentScreens.chapterPage(a, mosqueWomen));
+        assertTrue("نص باب صلاة المرأة في المسجد مش ظاهر", mosqueView != null);
+        shot(mosqueView, "fiqh-women-mosque.png");
 
     }
 
