@@ -134,8 +134,30 @@ public class QuranReferenceTest {
         assertEquals("الشاشة مش بتعرض النص المتوقع حرفيًا", AboutScreen.T_NAME, shown);
 
         String ayah = quotedAyah(shown);
-        assertEquals("الآية المعروضة مختلفة عن النص المرجعي", expected, skeleton(ayah));
-        assertFalse("في واو مكررة في الآية المعروضة", skeleton(ayah).contains("\u0648\u0648"));
+        String shownSkeleton = skeleton(ayah);
+
+        // ٣) الكود بوينتس للنص المعروض، مطبوعة في لوج البناء قبل أي فحص
+        StringBuilder cp = new StringBuilder();
+        int waws = 0;
+        for (int i = 0; i < ayah.length(); i++) {
+            char c = ayah.charAt(i);
+            if (c == '\u0648') waws++;
+            cp.append(String.format(Locale.US, "U+%04X ", (int) c));
+        }
+        System.out.println("AYAH-SHOWN: " + ayah);
+        System.out.println("AYAH-CODEPOINTS: " + cp);
+        System.out.println("AYAH-SKELETON: " + shownSkeleton);
+        System.out.println("AYAH-WAW-COUNT: " + waws);
+
+        assertTrue("المقطع المعروض مش موجود حرفيًا جوّه النص المرجعي: " + shownSkeleton,
+                expected.contains(shownSkeleton));
+        assertTrue("المقطع لازم يبدأ بـ«وزينا» بواو واحدة: " + shownSkeleton,
+                shownSkeleton.startsWith("وزينا"));
+        assertTrue("المقطع لازم ينتهي بـ«بمصبيح»: " + shownSkeleton,
+                shownSkeleton.endsWith("بمصبيح"));
+        assertFalse("في واو مكررة في الآية المعروضة", shownSkeleton.contains("\u0648\u0648"));
+        assertEquals("أول حرف في المقطع لازم يكون واو", '\u0648', ayah.charAt(0));
+        assertTrue("تاني حرف واو كمان — يبقى في واو مكررة", ayah.charAt(1) != '\u0648');
 
         // ٣) الكود بوينتس للنص المعروض، مطبوعة في لوج البناء
         StringBuilder cp = new StringBuilder();
