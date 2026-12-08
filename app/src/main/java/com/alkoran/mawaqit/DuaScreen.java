@@ -135,8 +135,10 @@ public final class DuaScreen {
         };
     }
 
-    static View duaCard(final Activity a, String text, String reference,
+    static View duaCard(final Activity a, String rawText, String rawReference,
                                 String category, final FrameLayout host) {
+        final String text = rawText == null ? "" : rawText;
+        final String reference = Ui.arabicDigits(rawReference == null ? "" : rawReference);
         LinearLayout card = Ui.card(a, false);
         if (category != null && category.length() > 0) {
             TextView c = Ui.text(a, category, 11, Ui.MUTED, Ui.body(a));
@@ -168,7 +170,11 @@ public final class DuaScreen {
     }
 
     private static void openCategory(final FrameLayout host, final JSONObject c) {
-        final Activity a = (Activity) host.getContext();
+        host.addView(categoryPage((Activity) host.getContext(), c, host));
+    }
+
+    /** شاشة قسم أدعية لوحده. */
+    static View categoryPage(final Activity a, final JSONObject c, final FrameLayout host) {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         Ui.paintBackground(page);
@@ -204,7 +210,7 @@ public final class DuaScreen {
         s.addView(body);
         page.addView(s, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        host.addView(page);
+        return page;
     }
 
     private static View header(final Activity a, String title) {

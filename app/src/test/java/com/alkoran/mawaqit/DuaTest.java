@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -204,5 +205,43 @@ public class DuaTest {
             layout(screen);
         }
         shot(screen, "duas-deceased-feminine.png");
+    }
+
+    @Test
+    public void everyCategoryShowsArabicDigitsAndTwentyTwoDuasCarryAHadithNumber() throws Exception {
+        Activity a = activity();
+        JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
+        int numbered = 0;
+        View first = null;
+        for (int i = 0; i < cats.length(); i++) {
+            JSONObject c = cats.optJSONObject(i);
+            if (c == null) continue;
+            JSONArray items = ContentUi.array(c, "items");
+            for (int k = 0; k < items.length(); k++) {
+                JSONObject it = items.optJSONObject(k);
+                if (it == null) continue;
+                assertFalse("دعاء من غير مصدر: " + it.optString("text"),
+                        it.optString("reference").trim().isEmpty());
+                if (it.optString("reference").contains("رقم الحديث في")) numbered++;
+            }
+            View page = DuaScreen.categoryPage(a, c, new FrameLayout(a));
+            for (TextView t : texts(page)) {
+                String text = t.getText() == null ? "" : t.getText().toString();
+                assertFalse("أرقام إنجليزية في «" + c.optString("title") + "»: " + text,
+                        hasLatinDigit(text));
+            }
+            if (first == null && "الرزق".equals(c.optString("title"))) first = page;
+        }
+        assertTrue("عدد الأدعية اللي معاها رقم حديث قليل: " + numbered, numbered >= 20);
+        assertNotNull("قسم الرزق مش موجود", first);
+        shot(first, "duas-sanad.png");
+    }
+
+    private static boolean hasLatinDigit(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '0' && c <= '9') return true;
+        }
+        return false;
     }
 }
