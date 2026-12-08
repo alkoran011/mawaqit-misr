@@ -108,7 +108,8 @@ public class ResilienceTest {
 
     private List<View> homeCells(Activity a) {
         List<View> all = new ArrayList<>();
-        collectCells(a.findViewById(android.R.id.content), all);
+        // الرئيسية بس: الصفحات التانية في الشجرة بس مخفية، وفيها خلايا بنفس الاسم
+        collectCells(((MainActivity) a).visiblePageForTests(), all);
         List<View> out = new ArrayList<>();
         for (View v : all) {
             String label = labelOf(v);
