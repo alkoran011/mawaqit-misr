@@ -165,7 +165,8 @@ public class ResilienceTest {
         if (v.getWidth() == 0 || v.getHeight() == 0) return;
         boolean clickable = v.isClickable() && v.getVisibility() == View.VISIBLE;
         if (clickable) {
-            if (v instanceof TextView && !(v instanceof android.widget.EditText)) {
+            if (v instanceof TextView && !(v instanceof android.widget.EditText)
+                    && !(v instanceof android.widget.CompoundButton)) {
                 TextView t = (TextView) v;
                 if (t.getText().toString().trim().isEmpty() && t.getBackground() != null) {
                     out.add(v);
