@@ -45,8 +45,12 @@ public class HomeTest {
         assertFalse("لسه فيه زرار كل الأقسام", hasText(home, "كل الأقسام"));
 
         // شريط الأقسام: خمسة عناصر بسطر واحد
-        String[] strip = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة", "المزيد"};
-        for (String s : strip) assertTrue("شريط الأقسام ناقص: " + s, hasText(home, s));
+        String[] grid = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي", "الخلفيات",
+                "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
+                "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل"};
+        for (String s : grid) assertTrue("خلية ناقصة في الشبكة: " + s, hasText(home, s));
+        assertFalse("لسه فيه المزيد", hasText(home, "المزيد"));
+        assertFalse("فهرس القرآن لسه في الشبكة", hasText(home, "فهرس القرآن"));
 
         // الخمس صلوات في سطر (الشروق مش صلاة)
         String[] five = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
@@ -56,7 +60,10 @@ public class HomeTest {
         // التاريخ الهجري محسوب بتقويم أم القرى
         java.time.chrono.HijrahDate h = java.time.chrono.HijrahDate.now();
         String day = Ui.arabicDigits(String.valueOf(h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)));
-        assertTrue("التاريخ الهجري مش محسوب", hasText(home, day + " "));
+        String dateLine = a.homeDateTextForTests();
+        assertFalse("سطر التاريخ فاضي", dateLine.isEmpty());
+        assertTrue("اليوم الهجري غلط: «" + dateLine + "»", dateLine.startsWith(day));
+        assertTrue("مفيش هجري في السطر: «" + dateLine + "»", dateLine.contains("هـ"));
 
         // آية اليوم من الحزمة المتحققة
         String raw = QuranReader.ayahOfTheDay(a);

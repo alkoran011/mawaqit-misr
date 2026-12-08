@@ -309,6 +309,15 @@ public class MainActivity extends Activity {
         TextView title = Ui.text(this, getString(R.string.app_name), 24, Ui.GOLD, Ui.display(this));
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        ImageView search = new ImageView(this);
+        search.setImageResource(R.drawable.ic_tab_search);
+        search.setColorFilter(Ui.GOLD);
+        search.setContentDescription("بحث");
+        search.setOnClickListener(v -> showPage(16));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22));
+        slp.setMarginEnd(Ui.dp(this, 10));
+        top.addView(search, slp);
+
         TextView chip = Ui.text(this, cityName + " ▾", 12, Ui.TEXT, Ui.body(this));
         chip.setGravity(Gravity.CENTER);
         chip.setBackground(Ui.rounded(this, Ui.CARD, 30, Ui.BORDER, 1));
@@ -397,46 +406,49 @@ public class MainActivity extends Activity {
         homeDate.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 12));
         body.addView(homeDate);
 
-        // ٤) شريط واحد متصل، صغير، في نص الشاشة، فيه الأيقونات الناقصة
-        LinearLayout strip = new LinearLayout(this);
-        strip.setOrientation(LinearLayout.HORIZONTAL);
-        strip.setGravity(Gravity.CENTER);
-        strip.setBackground(Ui.rounded(this, Color.parseColor("#070B14"), 18, Ui.BORDER, 1));
-        strip.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
-        Ui.rtl(strip);
+        // ٤) شبكة الأقسام: ٣ صفوف × ٥، أيقونة صغيرة وسطر اسم واحد، من غير إطارات
+        String[] gridNames = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي", "الخلفيات",
+                "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
+                "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل"};
+        int[] gridIcons = {MiniIcon.BEADS, MiniIcon.STAR, MiniIcon.HEART, MiniIcon.CHECK,
+                MiniIcon.IMAGE, MiniIcon.COIN, MiniIcon.BOOK, MiniIcon.HADITH, MiniIcon.STORIES,
+                MiniIcon.MUTTON, MiniIcon.CALENDAR, MiniIcon.QURANDUA, MiniIcon.SALAWAT,
+                MiniIcon.INFO, MiniIcon.CHAT};
+        int[] gridTargets = {5, 19, 9, 19, 19, 7, 12, 13, 17, 11, 19, 19, 14, 8, 15};
 
-        String[] stripNames = {"فهرس القرآن", "وردك اليومي", "الأدعية", "أسماء الله", "السبحة", "المزيد"};
-        int[] stripIcons = {MiniIcon.BOOK, MiniIcon.CHECK, MiniIcon.HEART, MiniIcon.STAR,
-                MiniIcon.BEADS, MiniIcon.MORE};
-        int[] stripTargets = {19, 19, 9, 19, 5, 19};
-        for (int k = 0; k < stripNames.length; k++) {
-            if (k > 0) {
-                View sep = new View(this);
-                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                        Math.max(1, Ui.dp(this, 0.5f)), Ui.dp(this, 20));
-                sep.setBackgroundColor(Ui.BORDER);
-                strip.addView(sep, sp);
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        for (int r = 0; r < 3; r++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            Ui.rtl(line);
+            for (int c = 0; c < 5; c++) {
+                int i = r * 5 + c;
+                final int target = gridTargets[i];
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER);
+                cell.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
+                cell.addView(new MiniIcon(this, gridIcons[i]),
+                        new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
+                TextView label = Ui.text(this, gridNames[i], 9, Ui.MUTED, Ui.body(this));
+                label.setGravity(Gravity.CENTER);
+                label.setMaxLines(1);
+                label.setPadding(0, Ui.dp(this, 5), 0, 0);
+                cell.addView(label);
+                cell.setOnClickListener(v -> showPage(target));
+                line.addView(cell, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
-            final int target = stripTargets[k];
-            LinearLayout cell = new LinearLayout(this);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);
-            cell.setPadding(Ui.dp(this, 5), 0, Ui.dp(this, 5), 0);
-            cell.addView(new MiniIcon(this, stripIcons[k]),
-                    new LinearLayout.LayoutParams(Ui.dp(this, 17), Ui.dp(this, 17)));
-            TextView label = Ui.text(this, stripNames[k], 9, Ui.MUTED, Ui.body(this));
-            label.setGravity(Gravity.CENTER);
-            label.setMaxLines(1);
-            label.setPadding(0, Ui.dp(this, 4), 0, 0);
-            cell.addView(label);
-            cell.setOnClickListener(v -> showPage(target));
-            strip.addView(cell, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (r > 0) llp.topMargin = Ui.dp(this, 4);
+            grid.addView(line, llp);
         }
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.gravity = Gravity.CENTER_HORIZONTAL;
-        body.addView(strip, slp);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        glp.topMargin = Ui.dp(this, 6);
+        body.addView(grid, glp);
 
         // ٥) آية اليوم: بتاخد الفراغ الباقي كله، والنص بيتقرأ من الحزمة بكود
         LinearLayout ayahCard = new LinearLayout(this);
@@ -465,6 +477,11 @@ public class MainActivity extends Activity {
         page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return page;
+    }
+
+    /** للاختبارات: نص سطر التاريخ اللي على الرئيسية. */
+    String homeDateTextForTests() {
+        return homeDate == null ? "" : homeDate.getText().toString();
     }
 
     private android.graphics.Typeface quranTypeface() {

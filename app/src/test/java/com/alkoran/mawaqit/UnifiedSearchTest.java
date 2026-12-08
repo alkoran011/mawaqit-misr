@@ -86,17 +86,29 @@ public class UnifiedSearchTest {
     }
 
     @Test
-    public void homeCellOpensTheSearchPage() {
+    public void theSearchIconInTheTopBarOpensTheSearchPage() {
         MainActivity a = (MainActivity) activity();
         View decor = a.getWindow().getDecorView();
-        TextView cell = findText(decor, "بحث");
-        assertNotNull("خلية البحث مش موجودة في الرئيسية", cell);
-        View target = clickableAncestor(cell);
-        assertNotNull("خلية البحث مش بتتضغط", target);
+        View icon = findByDescription(decor, "بحث");
+        assertNotNull("أيقونة البحث مش موجودة في الشريط العلوي", icon);
+        View target = clickableAncestor(icon);
+        assertNotNull("أيقونة البحث مش بتتضغط", target);
         target.performClick();
         TextView title = findText(decor, "بحث موحّد");
         assertNotNull("صفحة البحث مش موجودة", title);
         assertTrue("صفحة البحث مش ظاهرة بعد الضغط", title.isShown());
+    }
+
+    private static View findByDescription(View v, String desc) {
+        if (desc.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View found = findByDescription(g.getChildAt(i), desc);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static View clickableAncestor(View v) {

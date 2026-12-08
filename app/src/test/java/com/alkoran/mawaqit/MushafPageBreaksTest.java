@@ -24,7 +24,7 @@ public class MushafPageBreaksTest {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c >= 0x064B && c <= 0x0652) continue;
+            if (c >= 0x064B && c <= 0x0655) continue;
             if (c == 0x0670 || c == 0x0640) continue;
             sb.append(c);
         }

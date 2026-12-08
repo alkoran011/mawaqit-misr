@@ -84,9 +84,12 @@ public class CountdownRing extends View {
         canvas.drawArc(oval, -90f, 360f * fraction, false, progress);
 
         if (compact) {
-            cdPaint.setTextSize(19 * d);
-            canvas.drawText(countdown, cx, cy + 7 * d, cdPaint);
+            namePaint.setTextSize(11 * d);
+            cdPaint.setTextSize(17 * d);
+            canvas.drawText(countdown, cx, cy + 3 * d, cdPaint);
+            canvas.drawText("فاضل", cx, cy + 26 * d, namePaint);
         } else {
+            namePaint.setTextSize(15 * d);
             cdPaint.setTextSize(16 * d);
             canvas.drawText(name, cx, cy - 26 * d, namePaint);
             canvas.drawText(time, cx, cy + 18 * d, timePaint);

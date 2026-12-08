@@ -46,16 +46,16 @@ public class ResilienceTest {
 
     /** ترتيب خلايا الرئيسية ورقم الشاشة اللي المفروض تفتح. */
     private static final String[] CELLS = {
-            "المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "بحث",
-            "القصص", "الأذكار", "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك",
-            "من نحن", "الصلاة على النبي", "التفاعل"};
-    private static final int[] TARGETS = {1, 2, 4, 11, 12, 13, 16, 17, 3, 9, 5, 7, 6, 10, 8, 14, 15};
+            "السبحة", "أسماء الله", "الأدعية", "وردك اليومي", "الخلفيات",
+            "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
+            "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل"};
+    private static final int[] TARGETS = {5, 19, 9, 19, 19, 7, 12, 13, 17, 11, 19, 19, 14, 8, 15};
 
     /** صور الأقسام في جولة الصمود. */
     private static final String[] SHOTS = {
-            "", "", "", "", "", "resilience-hadith.png", "", "resilience-stories.png",
-            "", "", "", "", "resilience-settings.png", "", "resilience-about.png",
-            "resilience-salawat.png", "resilience-posts.png"};
+            "", "", "", "", "", "resilience-zakat.png", "resilience-fiqh.png",
+            "resilience-hadith.png", "resilience-stories.png", "", "",
+            "", "resilience-salawat.png", "resilience-about.png", "resilience-posts.png"};
 
     private Activity activity() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
