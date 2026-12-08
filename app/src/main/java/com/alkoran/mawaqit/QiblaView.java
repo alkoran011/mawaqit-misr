@@ -43,16 +43,16 @@ public class QiblaView extends View implements SensorEventListener {
 
         ringPaint.setStyle(Paint.Style.STROKE);
         ringPaint.setStrokeWidth(4f);
-        ringPaint.setColor(Color.parseColor("#2A3A55"));
+        ringPaint.setColor(Ui.BORDER);
 
         tickPaint.setStrokeWidth(3f);
-        tickPaint.setColor(Color.parseColor("#3E5578"));
+        tickPaint.setColor(Ui.MUTED);
 
         needlePaint.setStyle(Paint.Style.FILL);
-        needlePaint.setColor(Color.parseColor("#E8C46A"));
+        needlePaint.setColor(Ui.GOLD);
 
         northPaint.setStyle(Paint.Style.FILL);
-        northPaint.setColor(Color.parseColor("#4ADE80"));
+        northPaint.setColor(Ui.GREEN);
 
         kaabaFront.setStyle(Paint.Style.FILL);
         kaabaFront.setColor(Color.parseColor("#15161A"));
@@ -65,7 +65,7 @@ public class QiblaView extends View implements SensorEventListener {
         kaabaShadow.setStyle(Paint.Style.FILL);
         kaabaShadow.setColor(Color.parseColor("#66000000"));
 
-        textPaint.setColor(Color.parseColor("#8FA0B8"));
+        textPaint.setColor(Ui.MUTED);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTextSize(34f);
     }
@@ -161,10 +161,10 @@ public class QiblaView extends View implements SensorEventListener {
 
         needlePaint.setStrokeWidth(6f);
         needlePaint.setStyle(Paint.Style.STROKE);
-        needlePaint.setColor(aligned ? Color.parseColor("#4ADE80") : Color.parseColor("#E8C46A"));
+        needlePaint.setColor(aligned ? Ui.GREEN : Ui.GOLD);
         canvas.drawLine(cx, cy, kx, ky, needlePaint);
         needlePaint.setStyle(Paint.Style.FILL);
-        needlePaint.setColor(Color.parseColor("#E8C46A"));
+        needlePaint.setColor(Ui.GOLD);
 
         drawKaaba(canvas, kx2, ky2, cube);
 

@@ -36,6 +36,36 @@ public final class Ui {
     public static int GOLD_DEEP = Color.parseColor("#C9A24A");
     public static int GREEN = Color.parseColor("#4ADE80");
 
+    // ---------------------------------------------------------------- مقياس واحد للخطوط
+    // كل الشاشات بتاخد أحجامها من السلّم ده، فمفيش حجم شاذ في شاشة لوحدها.
+    public static final float[] TEXT_SCALE = {9f, 11f, 12f, 13f, 15f, 17f, 20f, 21f, 24f};
+
+    /** يقرّب أي حجم لأقرب درجة في السلّم. الأحجام الخاصة (عدّاد التسبيح، آية المصحف) بتفضل زي ما هي. */
+    public static float snapText(float size) {
+        if (size < 8f || size > 26f) return size;
+        float best = TEXT_SCALE[0];
+        for (float v : TEXT_SCALE) if (Math.abs(size - v) < Math.abs(size - best)) best = v;
+        return best;
+    }
+
+    // ---------------------------------------------------------------- شبكة المسافات والأقطار
+    public static final int R_CHIP = 12, R_CARD = 16, R_SHEET = 20, R_BIG = 24, R_PILL = 30;
+
+    /** أقطار الزوايا كلها من خمس درجات. */
+    public static float snapRadius(float r) {
+        if (r <= 0f) return 0f;
+        if (r <= 13f) return R_CHIP;
+        if (r <= 17f) return R_CARD;
+        if (r <= 21f) return R_SHEET;
+        if (r <= 26f) return R_BIG;
+        return R_PILL;
+    }
+
+    /** مسافة على شبكة ٤: sp(c, 3) = ١٢dp. */
+    public static int sp(Context c, int units) {
+        return dp(c, units * 4);
+    }
+
     // ---------------------------------------------------------------- الاتجاهات
     public static final int THEME_CURRENT = 0;   // الكحلي الحالي
     public static final int THEME_A = 1;         // كحلي أدفأ + نقش هندسي خفيف
@@ -303,7 +333,7 @@ public final class Ui {
     public static GradientDrawable rounded(Context c, int color, float radiusDp, int strokeColor, float strokeDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
-        g.setCornerRadius(dp(c, radiusDp));
+        g.setCornerRadius(dp(c, snapRadius(radiusDp)));
         if (strokeDp > 0) g.setStroke(dp(c, strokeDp), strokeColor);
         return g;
     }
@@ -341,7 +371,7 @@ public final class Ui {
     public static TextView text(Context c, CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(c);
         t.setText(arabicDigits(s == null ? null : s.toString()));
-        t.setTextSize(sp);
+        t.setTextSize(snapText(sp));
         t.setTextColor(color);
         if (tf != null) t.setTypeface(tf);
         return t;
@@ -358,10 +388,29 @@ public final class Ui {
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(accent
-                ? rounded(c, CARD_ALT, 20, GOLD_DEEP, 1)
-                : rounded(c, CARD, 18, BORDER, 1));
-        card.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
+                ? rounded(c, CARD_ALT, R_CARD, GOLD_DEEP, 1)
+                : rounded(c, CARD, R_CARD, BORDER, 1));
+        card.setPadding(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
         return card;
+    }
+
+    /** حالة فاضي واحدة على مستوى التطبيق: عنوان + سطر توضيحي، بدل شاشة بيضا. */
+    public static LinearLayout emptyState(Context c, String title, String sub) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER);
+        box.setPadding(dp(c, 20), dp(c, 28), dp(c, 20), dp(c, 28));
+        box.setBackground(rounded(c, CARD, R_CARD, BORDER, 1));
+        TextView t = text(c, title, 17, TEXT, display(c));
+        t.setGravity(android.view.Gravity.CENTER);
+        box.addView(t);
+        if (sub != null && !sub.isEmpty()) {
+            TextView s2 = text(c, sub, 12, MUTED, body(c));
+            s2.setGravity(android.view.Gravity.CENTER);
+            s2.setPadding(0, dp(c, 6), 0, 0);
+            box.addView(s2);
+        }
+        return box;
     }
 
     public static LinearLayout.LayoutParams cardLp(Context c, float bottomDp) {

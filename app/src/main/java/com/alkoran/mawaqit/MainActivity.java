@@ -609,7 +609,7 @@ public class MainActivity extends Activity {
         LinearLayout strip = new LinearLayout(this);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setGravity(Gravity.CENTER);
-        strip.setBackground(Ui.rounded(this, Color.parseColor("#070B14"), 18, Ui.BORDER, 1));
+        strip.setBackground(Ui.rounded(this, Ui.CARD_ALT, Ui.R_SHEET, Ui.BORDER, 1));
         strip.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
         Ui.rtl(strip);
 
@@ -774,6 +774,13 @@ public class MainActivity extends Activity {
     }
 
     void showPage(int which) {
+        if (which != currentPage && which >= 0 && which < pages.length && pages[which] != null) {
+            // انتقال ناعم: الصفحة بتظهر بتلاشي بسيط مع حركة ٨dp، من غير وميض
+            View next = pages[which];
+            next.setAlpha(0f);
+            next.setTranslationY(Ui.dp(this, 8));
+            next.animate().alpha(1f).translationY(0f).setDuration(180).start();
+        }
         currentPage = which;
         for (int i = 0; i < pages.length; i++) {
             if (pages[i] == null) continue;
