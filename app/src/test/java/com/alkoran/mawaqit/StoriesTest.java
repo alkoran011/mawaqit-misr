@@ -266,6 +266,38 @@ public class StoriesTest {
         shot(sf, "sahaba-salman.png");
     }
 
+    /** الأحداث: بدر وأُحُد والخندق والحديبية بنصها من «البداية والنهاية». */
+    @Test
+    public void eventsHaveTheirBattlesWithSources() throws Exception {
+        Activity a = activity();
+        JSONArray sections = ContentUi.array(ContentUi.storiesSections(a), "sections");
+        JSONObject events = null;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject sec = sections.optJSONObject(i);
+            if ("events".contentEquals(sec.optString("id"))) events = sec;
+        }
+        assertNotNull("قسم الأحداث مش موجود", events);
+        JSONArray list = ContentUi.array(events, "stories");
+        assertTrue("الأحداث قليلة: " + list.length(), list.length() >= 6);
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject st = list.optJSONObject(i);
+            ids.add(st.optString("id"));
+            assertTrue("حدث من غير نص: " + st.optString("title"), st.optString("text").length() > 1000);
+            assertTrue("حدث من غير مصدر: " + st.optString("title"), st.optString("source").contains("البداية والنهاية"));
+        }
+        for (String id : new String[]{"badr", "uhud", "khandaq", "hudaybiya"}) {
+            assertTrue("حدث ناقص: " + id, ids.contains(id));
+        }
+        View sp = ContentScreens.storyTextPage(a, list.optJSONObject(list.length() - 1));
+        FrameLayout sf = new FrameLayout(a);
+        sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(sf);
+        assertNotNull("مصدر البداية والنهاية مش ظاهر", findContaining(sf, "البداية والنهاية"));
+        shot(sf, "event-hudaybiya.png");
+    }
+
     private static ScrollView findScroller(View v) {
         if (v instanceof ScrollView) return (ScrollView) v;
         if (v instanceof ViewGroup) {
