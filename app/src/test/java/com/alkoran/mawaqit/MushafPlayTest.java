@@ -121,6 +121,9 @@ public class MushafPlayTest {
         assertTrue("الصفحة المكبّرة مش بتتحرك مع الآية (من " + low + " لـ " + high + ")",
                 Math.abs(low - high) > 50);
         assertTrue("الآية الأخيرة مش بتظهر في وسط الشاشة", low < 0);
+        v.focusAyah("1:7");
+        assertTrue("الآية مش متوسّطة أفقيًا على التكبير (panX=" + v.panXForTests() + ")",
+                Math.abs(v.panXForTests()) > 50);
         assertEquals("على الحجم العادي مفيش زحزحة", 0f, flat, 0.01f);
 
         File dir = new File("build/screenshots");

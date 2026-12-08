@@ -151,13 +151,16 @@ public class MushafView extends View {
         collectRuns(key, runs);
         if (runs.isEmpty()) return;
         float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+        float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
         for (float[] r : runs) {
             top = Math.min(top, r[1]);
             bottom = Math.max(bottom, r[3]);
+            left = Math.min(left, r[0]);
+            right = Math.max(right, r[2]);
         }
-        float mid = (top + bottom) / 2f;
-        panY = getHeight() / 2f - mid * zoom;
-        panX = 0f;
+        // بنوسّط الآية أفقيًا كمان، عشان على التكبير تبان كاملة مش مقصوصة
+        panY = getHeight() / 2f - ((top + bottom) / 2f) * zoom;
+        panX = getWidth() / 2f - ((left + right) / 2f) * zoom;
         clampPan();
         invalidate();
     }
@@ -165,6 +168,10 @@ public class MushafView extends View {
     /** إزاحة الصفحة المكبّرة (للاختبارات). */
     float panYForTests() {
         return panY;
+    }
+
+    float panXForTests() {
+        return panX;
     }
 
     public String playing() {
