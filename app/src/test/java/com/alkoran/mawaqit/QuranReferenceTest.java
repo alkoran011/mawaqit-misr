@@ -159,17 +159,5 @@ public class QuranReferenceTest {
         assertEquals("أول حرف في المقطع لازم يكون واو", '\u0648', ayah.charAt(0));
         assertTrue("تاني حرف واو كمان — يبقى في واو مكررة", ayah.charAt(1) != '\u0648');
 
-        // ٣) الكود بوينتس للنص المعروض، مطبوعة في لوج البناء
-        StringBuilder cp = new StringBuilder();
-        int waws = 0;
-        for (int i = 0; i < ayah.length(); i++) {
-            char c = ayah.charAt(i);
-            if (c == '\u0648') waws++;
-            cp.append(String.format(Locale.US, "U+%04X ", (int) c));
-        }
-        System.out.println("AYAH-SHOWN: " + ayah);
-        System.out.println("AYAH-CODEPOINTS: " + cp);
-        System.out.println("AYAH-SKELETON: " + skeleton(ayah));
-        System.out.println("AYAH-WAW-COUNT: " + waws);
     }
 }
