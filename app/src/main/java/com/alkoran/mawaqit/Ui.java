@@ -75,7 +75,7 @@ public final class Ui {
 
     /** بيقرا الاختيار المحفوظ ويطبّقه. لازم يتنادى قبل بناء أي شاشة. */
     public static void applySaved(Context c) {
-        wallpaper = prefs(c).getInt("ui_wallpaper", 0);
+        wallpaper = clampWallpaper(prefs(c).getInt("ui_wallpaper", -1));
         int mode = savedMode(c);
         boolean isDark = mode == MODE_LIGHT ? false : mode == MODE_DARK || systemIsDark(c);
         applyTheme(c, savedTheme(c), isDark);
@@ -195,26 +195,52 @@ public final class Ui {
     /** خلفية الشاشة: لون أو تدرّج، وفوقه النقش لو الاتجاه فيه نقش. */
     /** خلفيات التطبيق: ألوان وتدرجات من هوية التطبيق بس، من غير أي صور. */
     public static final int[][] WALLPAPERS = {
-            {0xFF0A0F1C, 0xFF131C2E},
+            {0xFF08101F, 0xFF0E2233},
             {0xFF08101F, 0xFF0E2A2E},
             {0xFF0B0F14, 0xFF1A1420},
-            {0xFF0C1220, 0xFF06090F},
+            {0xFF0A0F1C, 0xFF2A2118},
             {0xFF101418, 0xFF1B2430},
-            {0xFF0A0F1C, 0xFF22304A},
+            {0xFF0C1018, 0xFF2A1620},
+    };
+    /** نفس الستة بس من عيلة الكريمي والذهبي، للوضع الفاتح — عشان النص يفضل مقروء. */
+    public static final int[][] WALLPAPERS_LIGHT = {
+            {0xFFFFFDF7, 0xFFE7EFF7},
+            {0xFFFFFDF7, 0xFFE7F2EA},
+            {0xFFFFFDF7, 0xFFF2E8F4},
+            {0xFFFFFDF7, 0xFFF8EACB},
+            {0xFFFDFCF8, 0xFFEDF0F4},
+            {0xFFFFFDF7, 0xFFF8E7EC},
     };
     public static final String[] WALLPAPER_NAMES = {
-            "كحلي", "أزرق مخضر", "بنفسجي داكن", "ليل", "رمادي فحمي", "كحلي فاتح"
+            "أزرق", "أخضر", "بنفسجي", "ذهبي", "رمادي", "وردي"
     };
-    public static int wallpaper = 0;
+    /** -1 يعني خلفية الاتجاه نفسها (بدون خلفية مختارة). */
+    public static int wallpaper = -1;
+
+    public static int clampWallpaper(int index) {
+        return Math.max(-1, Math.min(WALLPAPERS.length - 1, index));
+    }
+
+    /** هل خلفية الاتجاه الحالية فاتحة؟ بنقيسها من لون الخلفية نفسه مش من إعداد الوضع. */
+    public static boolean lightBackground() {
+        double l = (0.2126 * Color.red(BG) + 0.7152 * Color.green(BG) + 0.0722 * Color.blue(BG)) / 255.0;
+        return l > 0.5;
+    }
+
+    /** الزوج اللي بيتطبّق فعلًا: نسخة غامقة على اتجاه غامق، ونسخة فاتحة على اتجاه فاتح. */
+    public static int[] wallpaperPair(int index) {
+        if (index < 0 || index >= WALLPAPERS.length) return new int[]{BG, BG2};
+        return (lightBackground() ? WALLPAPERS_LIGHT : WALLPAPERS)[index];
+    }
 
     public static void applyWallpaper(android.content.Context c, int index) {
-        wallpaper = Math.max(0, Math.min(WALLPAPERS.length - 1, index));
+        wallpaper = clampWallpaper(index);
         prefs(c).edit().putInt("ui_wallpaper", wallpaper).apply();
     }
 
     public static void paintBackground(View v) {
-        if (wallpaper > 0 && wallpaper < WALLPAPERS.length) {
-            int[] pair = WALLPAPERS[wallpaper];
+        if (wallpaper >= 0 && wallpaper < WALLPAPERS.length) {
+            int[] pair = wallpaperPair(wallpaper);
             v.setBackground(new ThemeBg(pair[0], pair[1], true, patternColor, patternAlpha,
                     v.getResources().getDisplayMetrics().density * 96f));
             return;
