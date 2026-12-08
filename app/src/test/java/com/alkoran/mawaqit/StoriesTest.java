@@ -232,6 +232,40 @@ public class StoriesTest {
         shot(sf, "seerah-azwaj-source.png");
     }
 
+    /** الصحابة والتابعين: تراجم بنصها من «سير أعلام النبلاء»، كل واحدة بمصدرها وترخيصها. */
+    @Test
+    public void sahabaAndTabiinHaveTheirBiographiesWithSources() throws Exception {
+        Activity a = activity();
+        JSONArray sections = ContentUi.array(ContentUi.storiesSections(a), "sections");
+        int sahaba = -1, tabiin = -1;
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject sec = sections.optJSONObject(i);
+            String id = sec.optString("id");
+            if ("sahaba".contentEquals(id)) sahaba = ContentUi.array(sec, "stories").length();
+            if ("tabiin".contentEquals(id)) tabiin = ContentUi.array(sec, "stories").length();
+            if (!"sahaba".contentEquals(id) && !"tabiin".contentEquals(id)) continue;
+            JSONArray list = ContentUi.array(sec, "stories");
+            for (int k = 0; k < list.length(); k++) {
+                JSONObject st = list.optJSONObject(k);
+                assertTrue("ترجمة من غير نص: " + st.optString("title"), st.optString("text").length() > 300);
+                assertTrue("ترجمة من غير مصدر: " + st.optString("title"), st.optString("source").contains("سير أعلام النبلاء"));
+                assertTrue("رابط ناقص: " + st.optString("title"),
+                        st.optString("source_url").startsWith("https://ar.wikisource.org/wiki/"));
+                assertTrue("ترخيص ناقص: " + st.optString("title"), st.optString("licence").length() > 10);
+            }
+        }
+        assertTrue("الصحابة قليلين: " + sahaba, sahaba >= 13);
+        assertTrue("التابعين قليلين: " + tabiin, tabiin >= 7);
+        JSONObject first = ContentUi.array(sections.optJSONObject(2), "stories").optJSONObject(1);
+        View sp = ContentScreens.storyTextPage(a, first);
+        FrameLayout sf = new FrameLayout(a);
+        sf.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        layout(sf);
+        assertNotNull("نص الترجمة مش ظاهر", findContaining(sf, "سلمان"));
+        shot(sf, "sahaba-salman.png");
+    }
+
     private static ScrollView findScroller(View v) {
         if (v instanceof ScrollView) return (ScrollView) v;
         if (v instanceof ViewGroup) {
