@@ -17,18 +17,17 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34)
 public class RenameTest {
 
-    private Activity activity() {
-        return Robolectric.buildActivity(MainActivity.class).setup().get();
-    }
+    /** الآية كما هي حرفيًا في quran.json (فصلت ١٢). */
+    static final String AYAH_PART = "وَزَيَّنَّا ٱلسَّمَآءَ ٱلدُّنْيَا بِمَصَـٰبِيحَ";
 
     @Test
     public void theVisibleNameIsMasabihiEverywhere() {
-        Activity a = activity();
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         assertEquals("اسم اللابل تحت الأيقونة", "مصابيحي", a.getString(R.string.app_name));
-        assertTrue("جملة «عن التطبيق» لسه بالاسم القديم", AboutScreen.T_FREE.startsWith("مصابيحي"));
-        assertTrue("جملة الاسم مش موجودة", AboutScreen.T_NAME.contains("مصابيحي"));
-        assertTrue("الآية مش مذكورة", AboutScreen.T_NAME.contains("بِمَصَٰبِيحَ"));
-        assertTrue("مرجع الآية مش مذكور", AboutScreen.T_NAME.contains("فصلت"));
+        assertTrue("جملة عن التطبيق لسه بالاسم القديم", AboutScreen.T_FREE.startsWith("مصابيحي"));
+        assertTrue("سطر معنى الاسم مش موجود", AboutScreen.T_NAME.contains("مصابيحي"));
+        assertTrue("الآية مش منقولة حرفيًا من quran.json", AboutScreen.T_NAME.contains(AYAH_PART));
+        assertTrue("مرجع الآية مش مذكور", AboutScreen.T_NAME.contains("سورة فصلت"));
         assertFalse("لسه فيه الاسم القديم", AboutScreen.T_FREE.contains("مواقيتي"));
     }
 }
