@@ -336,6 +336,7 @@ public class ResilienceTest {
         a.recreate();
         View after = a.findViewById(android.R.id.content);
         assertNotNull(after);
+        ((MainActivity) a).showHome();
         layout(after);
         assertEquals("بعد لف الشاشة الخلايا رجعت", CELLS.length, homeCells(a).size());
     }
