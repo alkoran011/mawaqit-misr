@@ -224,17 +224,45 @@ public class DuaTest {
                         it.optString("reference").trim().isEmpty());
                 if (it.optString("reference").contains("رقم الحديث في")) numbered++;
             }
-            View page = DuaScreen.categoryPage(a, c, new FrameLayout(a));
-            for (TextView t : texts(page)) {
+            FrameLayout frame = new FrameLayout(a);
+            frame.addView(DuaScreen.categoryPage(a, c, new FrameLayout(a)),
+                    new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT));
+            for (TextView t : texts(frame)) {
                 String text = t.getText() == null ? "" : t.getText().toString();
                 assertFalse("أرقام إنجليزية في «" + c.optString("title") + "»: " + text,
                         hasLatinDigit(text));
             }
-            if (first == null && "الرزق".equals(c.optString("title"))) first = page;
+            if (first == null && "الرزق".equals(c.optString("title"))) first = frame;
         }
         assertTrue("عدد الأدعية اللي معاها رقم حديث قليل: " + numbered, numbered >= 20);
         assertNotNull("قسم الرزق مش موجود", first);
-        shot(first, "duas-sanad.png");
+        Bitmap bmp = shot2(first, "duas-sanad.png");
+        assertTrue("شاشة القسم طلعت فاضية", darkPixels(bmp) > 5000);
+    }
+
+    private Bitmap shot2(View v, String name) throws Exception {
+        layout(v);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        return bmp;
+    }
+
+    private static int darkPixels(Bitmap bmp) {
+        int count = 0;
+        for (int y = 0; y < bmp.getHeight(); y += 3) {
+            for (int x = 0; x < bmp.getWidth(); x += 3) {
+                int px = bmp.getPixel(x, y);
+                int r = (px >> 16) & 0xff, g = (px >> 8) & 0xff, b = px & 0xff;
+                if (r + g + b < 3 * 150) count++;
+            }
+        }
+        return count;
     }
 
     private static boolean hasLatinDigit(String s) {
