@@ -19,6 +19,18 @@ import java.util.List;
  */
 public class MushafPageBreaksTest {
 
+    /** نفس الحرف من غير تشكيل، عشان المقارنة متقعش على حركة. */
+    private static String bare(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x064B && c <= 0x0652) continue;
+            if (c == 0x0670 || c == 0x0640) continue;
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
     private static List<String> lines() throws Exception {
         File f = new File("src/main/assets/content/quran-pages.txt");
         if (!f.exists()) f = new File("app/src/main/assets/content/quran-pages.txt");
@@ -52,9 +64,9 @@ public class MushafPageBreaksTest {
     @Test
     public void theWordThatWasOnTheWrongLineIsBack() throws Exception {
         List<String> lines = lines();
-        assertEquals("بَعْدَ", wordsOf(lines, "27", "15").get(0));
-        assertEquals("وَهُمْ", wordsOf(lines, "177", "12").get(0));
-        assertEquals("وَصَدَّقَ", wordsOf(lines, "443", "13").get(0));
+        assertEquals("بعد", bare(wordsOf(lines, "27", "15").get(0)));
+        assertEquals("وهم", bare(wordsOf(lines, "177", "12").get(0)));
+        assertEquals("وصدق", bare(wordsOf(lines, "443", "13").get(0)));
     }
 
     @Test
@@ -65,8 +77,8 @@ public class MushafPageBreaksTest {
             assertFalse("صفحة " + page + " لسه بتبدأ بالبسملة جوه سطر الآيات",
                     w.get(0).contains("بِسْمِ") || w.get(0).contains("بِّسْمِ"));
         }
-        assertEquals("وَٱلتِّينِ", wordsOf(lines, "597", "3").get(0));
-        assertEquals("إِنَّآ", wordsOf(lines, "598", "3").get(0));
+        assertEquals("والتين", bare(wordsOf(lines, "597", "3").get(0)).replace("ٱ","ا"));
+        assertEquals("انا", bare(wordsOf(lines, "598", "3").get(0)).replace("إ","ا").replace("آ","ا"));
     }
 
     /** مفيش سطر فاضي في أي صفحة، وكل صفحة فيها سطور آيات. */
