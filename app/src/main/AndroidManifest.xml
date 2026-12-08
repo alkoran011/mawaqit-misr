@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- الإنترنت بيتستخدم في حاجتين بس: تنزيل صوت التلاوة (وبيتحفظ بعد كده)، وقسم التفاعل.
+         كل المحتوى التاني (القرآن والتفسير والأحاديث والفقه والأذكار والأدعية والقصص والمتون) جوه التطبيق. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:allowBackup="true"
