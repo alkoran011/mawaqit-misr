@@ -99,6 +99,7 @@ public class MainActivity extends Activity {
         Ui.applySaved(this);
         setTheme(Ui.dark ? R.style.AppTheme : R.style.AppTheme_Light);
         applySystemBars();
+        applyEdgeToEdge();
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         lat = Double.longBitsToDouble(prefs.getLong("lat", Double.doubleToLongBits(30.0444)));
         lon = Double.longBitsToDouble(prefs.getLong("lon", Double.doubleToLongBits(31.2357)));
@@ -936,6 +937,24 @@ public class MainActivity extends Activity {
     }
 
     /** شريط الحالة وشريط التنقل بلون الخلفية، وأيقوناتهم تبان على فاتح أو غامق. */
+    /**
+     * من أندرويد 15 (والتطبيقات اللي بتستهدف API 35+) النظام بيمدّد الشاشة تحت أشرطة
+     * الحالة والتنقل، فبنحط مساحة الأشرطة حشوة للجذر عشان مفيش عنوان يتغطى.
+     */
+    private void applyEdgeToEdge() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        View content = findViewById(android.R.id.content);
+        if (content == null) return;
+        getWindow().setDecorFitsSystemWindows(false);
+        content.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars()
+                            | android.view.WindowInsets.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+    }
+
     private void applySystemBars() {
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
