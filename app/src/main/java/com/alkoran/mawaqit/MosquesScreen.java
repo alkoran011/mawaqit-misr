@@ -163,9 +163,12 @@ public final class MosquesScreen {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setPadding(0, Ui.dp(a, 8), 0, 0);
                 TextView edit = Ui.text(a, "تعديل الإقامة", 12, Ui.GOLD, Ui.body(a));
-                edit.setPadding(0, Ui.dp(a, 4), Ui.dp(a, 14), Ui.dp(a, 4));
+                edit.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
                 edit.setOnClickListener(v -> askMosque(a, body, at));
-                row.addView(edit);
+                LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                editLp.setMarginEnd(Ui.dp(a, 18));
+                row.addView(edit, editLp);
                 TextView del = Ui.text(a, "مسح", 12, Ui.MUTED, Ui.body(a));
                 del.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
                 del.setOnClickListener(v -> {
