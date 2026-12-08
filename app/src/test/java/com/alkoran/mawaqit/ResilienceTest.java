@@ -46,9 +46,16 @@ public class ResilienceTest {
 
     /** ترتيب خلايا الرئيسية ورقم الشاشة اللي المفروض تفتح. */
     private static final String[] CELLS = {
-            "المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأذكار",
-            "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك"};
-    private static final int[] TARGETS = {1, 2, 4, 11, 12, 3, 9, 5, 7, 6, 10};
+            "المواقيت", "القبلة", "القرآن", "المتون", "الفقه", "الأحاديث", "بحث",
+            "القصص", "الأذكار", "الأدعية", "المسبحة", "الزكاة", "الإعدادات", "رأيك",
+            "من نحن", "الصلاة على النبي", "التفاعل"};
+    private static final int[] TARGETS = {1, 2, 4, 11, 12, 13, 16, 17, 3, 9, 5, 7, 6, 10, 8, 14, 15};
+
+    /** صور الأقسام في جولة الصمود. */
+    private static final String[] SHOTS = {
+            "", "", "", "", "", "resilience-hadith.png", "", "resilience-stories.png",
+            "", "", "", "", "", "", "resilience-about.png", "resilience-salawat.png",
+            "resilience-posts.png"};
 
     private Activity activity() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
@@ -126,6 +133,93 @@ public class ResilienceTest {
             assertEquals("الرجوع للرئيسية", 0, ((MainActivity) a).currentPageForTests());
         }
         shot(root, "resilience-home.png");
+    }
+
+
+    private void collectText(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectText(g.getChildAt(i), out);
+        }
+    }
+
+    /** أزرار من غير كلام: مستطيل بيتضغط ومفيهوش نص ولا صورة. */
+    private void collectEmptyButtons(View v, List<View> out) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            if (t.isClickable() && t.getVisibility() == View.VISIBLE
+                    && t.getText().toString().trim().isEmpty()) {
+                out.add(v);
+            }
+        } else if (v instanceof ViewGroup && v.isClickable()) {
+            ViewGroup g = (ViewGroup) v;
+            boolean hasText = false, hasImage = false;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View kid = g.getChildAt(i);
+                if (kid instanceof TextView
+                        && !((TextView) kid).getText().toString().trim().isEmpty()) hasText = true;
+                if (kid instanceof ImageView) hasImage = true;
+            }
+            if (!hasText && !hasImage) out.add(v);
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectEmptyButtons(g.getChildAt(i), out);
+        }
+    }
+
+    private int colorCount(Bitmap bmp) {
+        Bitmap small = Bitmap.createScaledBitmap(bmp, 90, 180, false);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int y = 0; y < 180; y++) for (int x = 0; x < 90; x++) seen.add(small.getPixel(x, y));
+        return seen.size();
+    }
+
+    @Test
+    public void everySectionShowsRealContentAndNoEmptyButtons() throws Exception {
+        Activity a = activity();
+        View root = a.findViewById(android.R.id.content);
+        List<View> cells = homeCells(a);
+        assertEquals("عدد خلايا الرئيسية", CELLS.length, cells.size());
+
+        for (int i = 0; i < cells.size(); i++) {
+            String label = CELLS[i];
+            cells.get(i).performClick();
+            assertEquals("خلية «" + label + "» مفتحتش", TARGETS[i],
+                    ((MainActivity) a).currentPageForTests());
+            layout(root);
+
+            List<TextView> texts = new ArrayList<>();
+            collectText(root, texts);
+            int filled = 0;
+            for (TextView t : texts) {
+                if (t.getVisibility() == View.VISIBLE && !t.getText().toString().trim().isEmpty()) filled++;
+            }
+            assertTrue("قسم «" + label + "» شكله فاضي (نصوص ظاهرة: " + filled + ")", filled >= 5);
+
+            List<View> empties = new ArrayList<>();
+            collectEmptyButtons(root, empties);
+            assertTrue("قسم «" + label + "» فيه زرار من غير كلام (" + empties.size() + ")",
+                    empties.isEmpty());
+
+            Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+            root.draw(new Canvas(bmp));
+            assertTrue("قسم «" + label + "» طلع شاشة بيضا", colorCount(bmp) > 8);
+
+            if (!SHOTS[i].isEmpty()) {
+                File dir = new File("build/screenshots");
+                assertTrue(dir.exists() || dir.mkdirs());
+                FileOutputStream out = new FileOutputStream(new File(dir, SHOTS[i]));
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+                out.close();
+                assertTrue(new File(dir, SHOTS[i]).length() > 5000);
+            }
+
+            ((MainActivity) a).showHome();
+            assertEquals("الرجوع للرئيسية من «" + label + "»", 0,
+                    ((MainActivity) a).currentPageForTests());
+        }
     }
 
     @Test
