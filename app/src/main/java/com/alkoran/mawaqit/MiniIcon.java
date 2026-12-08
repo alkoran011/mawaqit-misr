@@ -5,10 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-import android.view.View;
 
 /** أيقونات شبكة الرئيسية: مرسومة بالإيد بنفس ستايل التطبيق، من غير صور ولا خطوط أيقونات. */
-public class MiniIcon extends View {
+public class MiniIcon extends android.widget.ImageView {
 
     public static final int BEADS = 0, STAR = 1, HEART = 2, CHECK = 3, IMAGE = 4,
             COIN = 5, BOOK = 6, HADITH = 7, STORIES = 8, MUTTON = 9,

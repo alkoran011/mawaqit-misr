@@ -59,7 +59,7 @@ public class HomeTest {
 
         // التاريخ الهجري محسوب بتقويم أم القرى
         java.time.chrono.HijrahDate h = java.time.chrono.HijrahDate.now();
-        String day = Ui.arabicDigits(String.valueOf(h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)));
+        String day = Ui.arabicNumber(String.valueOf(h.get(java.time.temporal.ChronoField.DAY_OF_MONTH)));
         String dateLine = a.homeDateTextForTests();
         assertFalse("سطر التاريخ فاضي", dateLine.isEmpty());
         assertTrue("اليوم الهجري غلط: «" + dateLine + "»", dateLine.startsWith(day));
