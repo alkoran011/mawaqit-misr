@@ -871,7 +871,9 @@ public class MainActivity extends Activity {
 
         body.addView(Ui.section(this, "عن التطبيق"));
         TextView about = Ui.text(this,
-                "مواقيت الصلاة — كل الحسابات بتتم على الجهاز، والتطبيق مش بيحتاج إنترنت ولا حساب.",
+                "مواقيتي — كل المحتوى جوه التطبيق وبيشتغل من غير إنترنت، والحسابات كلها على الجهاز. "
+                        + "الإنترنت بيُستخدم في حاجتين بس: تنزيل صوت التلاوة، وقسم التفاعل. "
+                        + "مفيش إعلانات ولا تتبع ولا حساب.",
                 12, Ui.MUTED, Ui.body(this));
         about.setLineSpacing(Ui.dp(this, 3), 1f);
         body.addView(about);
@@ -1177,7 +1179,7 @@ public class MainActivity extends Activity {
             if (timeViews[i] != null) timeViews[i].setText(Ui.arabicDigits(PrayerCalc.hhmm(t[i])));
         }
         if (timesNote != null) {
-            timesNote.setText("الحساب: " + PrayerScheduler.methodName(this) + " — بدون إنترنت");
+            timesNote.setText("الحساب: " + PrayerScheduler.methodName(this) + " — بيتم على الجهاز");
         }
         refreshBells();
         updateCountdown();
