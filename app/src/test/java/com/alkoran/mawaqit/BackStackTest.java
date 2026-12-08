@@ -62,7 +62,7 @@ public class BackStackTest {
     @Test
     public void theQuranSectionIsTheMushafOnly() {
         MainActivity a = activity();
-        a.showPageForTests(4);
+        a.openMushafForTests(1);
         View page = a.visiblePageForTests();
         assertFalse("قسم القرآن لسه فيه تاب أحاديث", hasText(page, "الأحاديث"));
         assertFalse("قسم القرآن لسه فيه تاب قصص", hasText(page, "القصص"));

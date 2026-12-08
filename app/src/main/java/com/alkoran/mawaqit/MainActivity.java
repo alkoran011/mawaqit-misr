@@ -261,6 +261,14 @@ public class MainActivity extends Activity {
         showPage(which);
     }
 
+    /** للاختبارات: يفتح المصحف على صفحة من جوه تاب القرآن (الفهرس أول شاشة). */
+    void openMushafForTests(int page) {
+        showPage(4);
+        if (pages[4] instanceof FrameLayout) {
+            QuranHub.openMushaf(this, (FrameLayout) pages[4], page);
+        }
+    }
+
     public void showSettings() {
         showPage(6);
     }
