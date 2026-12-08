@@ -118,13 +118,19 @@ public class NotificationReliabilityTest {
     }
 
     @Test
-    public void theAdhanChannelExistsWithSoundAfterScheduling() {
+    public void thePrayerChannelHasSoundAndFajrAlsoVibrates() {
         PrayerScheduler.initChannel(app);
         PrayerScheduler.schedule(app);
         NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
-        NotificationChannel ch = nm.getNotificationChannel(PrayerScheduler.CHANNEL_ADHAN);
-        assertNotNull("قناة الأذان مش موجودة", ch);
-        assertNotNull("قناة الأذان من غير صوت", ch.getSound());
-        assertTrue("قناة الأذان مش مهمة", ch.getImportance() >= NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ch = nm.getNotificationChannel(
+                PrayerScheduler.channelFor(app, PrayerCalc.ASR));
+        assertNotNull("قناة تنبيه الصلاة مش موجودة", ch);
+        assertNotNull("قناة تنبيه الصلاة من غير صوت", ch.getSound());
+        assertTrue("قناة تنبيه الصلاة مش مهمة", ch.getImportance() >= NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel fajr = nm.getNotificationChannel(
+                PrayerScheduler.channelFor(app, PrayerCalc.FAJR));
+        assertNotNull("قناة الفجر مش موجودة", fajr);
+        assertTrue("قناة الفجر من غير اهتزاز", fajr.shouldVibrate());
+        assertNotNull("قناة الفجر من غير صوت", fajr.getSound());
     }
 }
