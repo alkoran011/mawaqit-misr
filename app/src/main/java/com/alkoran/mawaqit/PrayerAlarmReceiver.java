@@ -14,11 +14,16 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
         int preMin = intent.getIntExtra(PrayerScheduler.EXTRA_PRE_MIN, 0);
         if (index >= 0 && index < 6 && PrayerScheduler.masterOn(context)
                 && PrayerScheduler.prayerOn(context, index)) {
-            // الأذان بيتشغّل من التطبيق نفسه (خدمة في المقدمة) عشان يكمّل لآخره ويطلع على مسار
-            // المنبه. لو النظام رفض تشغيل الخدمة، بنرجع للإشعار العادي بصوته.
-            boolean started = !pre && AdhanService.start(context, index, false, preMin, false);
-            if (!started) {
-                PrayerScheduler.showNow(context, index, pre, preMin);
+            if (index == PrayerCalc.SUNRISE) {
+                // الشروق مش صلاة: تنبيه بنغمة عادية، مفيش أذان
+                PrayerScheduler.showSunrise(context);
+            } else {
+                // الأذان بيتشغّل من التطبيق نفسه (خدمة في المقدمة) عشان يكمّل لآخره ويطلع على
+                // مسار المنبه. لو النظام رفض تشغيل الخدمة، بنرجع للإشعار العادي بصوته.
+                boolean started = !pre && AdhanService.start(context, index, false, preMin, false);
+                if (!started) {
+                    PrayerScheduler.showNow(context, index, pre, preMin);
+                }
             }
         }
         PrayerScheduler.schedule(context);

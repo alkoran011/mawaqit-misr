@@ -36,10 +36,12 @@ public final class PrayerScheduler {
     public static final String CHANNEL = "prayer_times_v2";
     public static final String CHANNEL_FAJR = "prayer_fajr_v2";
     public static final String CHANNEL_NEXT = "next_prayer_v2";
+    /** قناة الشروق: تنبيه عادي بنغمة الجهاز، من غير أذان. */
+    public static final String CHANNEL_SUNRISE = "sunrise_v2";
     /** قناة صامتة: إشعار الأذان اللي بيشغّل الصوت بنفسه. */
     public static final String CHANNEL_ADHAN = "adhan_playing";
     private static final String[] LEGACY_CHANNELS = {
-            "prayer_times", "prayer_fajr", "next_prayer", "adhan_playing"
+            "prayer_times", "prayer_fajr", "next_prayer", "adhan_playing", "sunrise"
     };
     private static final String KEY_CHANNEL_VERSION = "channel_version";
     private static final String KEY_CHANNEL_GEN = "channel_gen";
@@ -86,8 +88,9 @@ public final class PrayerScheduler {
         return prefs(ctx).getBoolean(KEY_MASTER, false);
     }
 
+    /** كل الصلوات مفعّلة افتراضيًا ما عدا الشروق: هو تنبيه اختياري مش صلاة. */
     public static boolean prayerOn(Context ctx, int index) {
-        return prefs(ctx).getBoolean("notif_" + index, true);
+        return prefs(ctx).getBoolean("notif_" + index, index != PrayerCalc.SUNRISE);
     }
 
     public static void setPrayerOn(Context ctx, int index, boolean on) {
@@ -211,6 +214,7 @@ public final class PrayerScheduler {
     }
 
     public static String channelFor(Context ctx, int index) {
+        if (index == PrayerCalc.SUNRISE) return channelId(ctx, CHANNEL_SUNRISE);
         return index == PrayerCalc.FAJR ? channelId(ctx, CHANNEL_FAJR) : channelId(ctx, CHANNEL);
     }
 
@@ -222,7 +226,7 @@ public final class PrayerScheduler {
         int gen = prefs(ctx).getInt(KEY_CHANNEL_GEN, 0);
         for (int g = 0; g <= gen; g++) {
             String suffix = g == 0 ? "" : "_g" + g;
-            for (String base : new String[]{CHANNEL, CHANNEL_FAJR, CHANNEL_NEXT}) {
+            for (String base : new String[]{CHANNEL, CHANNEL_FAJR, CHANNEL_NEXT, CHANNEL_SUNRISE}) {
                 try { nm.deleteNotificationChannel(base + suffix); } catch (Exception ignored) { }
             }
         }
@@ -264,6 +268,21 @@ public final class PrayerScheduler {
         next.enableVibration(false);
         next.setShowBadge(false);
         nm.createNotificationChannel(next);
+
+        // الشروق مش صلاة ومفيش أذان ليه: تنبيه عادي بنغمة الإشعارات
+        Uri tone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        if (tone == null) tone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        NotificationChannel sunrise = new NotificationChannel(channelId(ctx, CHANNEL_SUNRISE), "الشروق",
+                NotificationManager.IMPORTANCE_HIGH);
+        sunrise.setDescription("تنبيه بطلوع الشمس (انتهى وقت الفجر) — من غير أذان");
+        sunrise.setSound(tone, new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
+        sunrise.enableVibration(true);
+        sunrise.setShowBadge(true);
+        sunrise.setBypassDnd(bypass);
+        nm.createNotificationChannel(sunrise);
 
         // قناة الأذان اللي بيشغّل الصوت بنفسه: صامتة، عشان الصوت يطلع مرة واحدة بس من المشغّل
         NotificationChannel adhan = new NotificationChannel(CHANNEL_ADHAN, "الأذان (شغّال)",
@@ -325,7 +344,7 @@ public final class PrayerScheduler {
             long startMs = start.getTimeInMillis();
 
             for (int i = 0; i < 6; i++) {
-                if (i == PrayerCalc.SUNRISE) continue;      // sunrise is not a prayer
+                // الشروق مش صلاة، بس المستخدم ممكن يفعّل تنبيه بيه (افتراضيًا مقفول)
                 if (!prayerOn(ctx, i)) continue;
 
                 long at = startMs + Math.round(t[i] * 60000.0);
@@ -528,6 +547,36 @@ public final class PrayerScheduler {
             b.setFullScreenIntent(content, true);
         }
         return b.build();
+    }
+
+    public static final int ID_SUNRISE = 210;
+
+    /**
+     * تنبيه الشروق: إشعار بنغمة عادية (مفيش أذان للشروق، الشروق مش صلاة).
+     * بيقول للمستخدم إن وقت الفجر خلص.
+     */
+    public static void showSunrise(Context ctx) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        initChannels(ctx);
+
+        Intent open = new Intent(ctx, MainActivity.class);
+        PendingIntent content = PendingIntent.getActivity(ctx, 402, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String time = PrayerCalc.hhmm(timesFor(ctx, System.currentTimeMillis())[PrayerCalc.SUNRISE]);
+
+        Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
+                ? new Notification.Builder(ctx, channelFor(ctx, PrayerCalc.SUNRISE))
+                : new Notification.Builder(ctx);
+        b.setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(Ui.arabicDigits("طلعت الشمس — انتهى وقت صلاة الفجر"))
+                .setContentText(Ui.arabicDigits(time + " • " + city(ctx)))
+                .setContentIntent(content)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setPriority(Notification.PRIORITY_HIGH)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.notify(ID_SUNRISE, b.build());
     }
 
     /** Posts a sample notification for the next prayer, so the user can hear the chosen sound. */

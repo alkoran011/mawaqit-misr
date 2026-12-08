@@ -111,6 +111,15 @@ def main():
     check("الأذان مش محتاج نت", "HttpURLConnection" not in adhan and "http" not in adhan.lower(),
           "المشغّل بيفتح ملف محلي بس")
 
+    # --- الرجوع في أندرويد ١٦ --------------------------------------------------------
+    check("الرجوع التنبؤي متعامل معاه", "registerOnBackInvokedCallback" in main_act
+          and "OnBackInvokedDispatcher.PRIORITY_DEFAULT" in main_act,
+          "callback مسجّل عند النظام، مش onBackPressed بس")
+
+    # --- الشروق -------------------------------------------------------------------
+    check("تنبيه الشروق في الجدولة", "CHANNEL_SUNRISE" in sched and "showSunrise" in recv,
+          "الشروق ليه قناته وتنبيهه، ومش بيعمل أذان")
+
     # --- فحص الأذان للمستخدم --------------------------------------------------------
     check("فحص الأذان في الإعدادات", "فحص الأذان" in main_act and "AdhanCheck" in main_act,
           "قسم بيقرأ حالة النظام الحقيقية")

@@ -21,6 +21,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -48,7 +50,9 @@ public class MainActivity extends Activity {
     private static final int REQ_RINGTONE = 10;
     private static final String PREFS = "mawaqit";
     private static final String[] PRAYERS = {"الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"};
-    private static final int[] PRAYER_INDEXES = {0, 2, 3, 4, 5};
+    private static final int[] PRAYER_INDEXES = {0, 1, 2, 3, 4, 5};
+    /** التنبيه قبل الصلاة: الشروق مش صلاة، فمالوش «قبل الصلاة». */
+    private static final int[] PRE_INDEXES = {0, 2, 3, 4, 5};
     private static final String[] NAV_LABELS = {"المواقيت", "القبلة", "الأذكار", "القرآن", "الإعدادات"};
     private static final int[] NAV_ICONS = {
             R.drawable.ic_tab_times, R.drawable.ic_tab_qibla, R.drawable.ic_tab_adhkar,
@@ -82,6 +86,8 @@ public class MainActivity extends Activity {
     private LinearLayout adhanCheckBox;
     private Button reciterButton;
     private boolean pendingEnable = false;
+    private OnBackInvokedCallback backCallback;
+    private boolean backCallbackInstalled = false;
 
     private QiblaView qiblaView;
     private TextView qiblaInfo;
@@ -107,6 +113,7 @@ public class MainActivity extends Activity {
         cityName = prefs.getString("city", "القاهرة");
 
         setContentView(buildUi());
+        installBackCallback();
         PrayerScheduler.initChannels(this);
         if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
         refreshTimes();
@@ -242,12 +249,35 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (popNested()) return;
-        if (currentPage != 0) {
-            showPage(0);
-            return;
+        handleBackPressed();
+    }
+
+    /**
+     * المسار الوحيد للرجوع: زرار الرجوع القديم والرجوع التنبؤي بيروحوا هنا.
+     *
+     * من أندرويد ١٥ (targetSdk 35 وفوق) الرجوع التنبؤي بقى مفعّل افتراضيًا، والنظام
+     * بيسيب onBackPressed خالص وبيستدعي OnBackInvokedCallback. التطبيق كان معتمد على
+     * onBackPressed بس، فزرار الرجوع ما كانش بيعمل حاجة (أو بيقفل التطبيق من أي شاشة).
+     */
+    void handleBackPressed() {
+        goBack();
+    }
+
+    private void installBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        try {
+            backCallback = this::handleBackPressed;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+            backCallbackInstalled = true;
+        } catch (Throwable t) {
+            backCallbackInstalled = false;
         }
-        super.onBackPressed();
+    }
+
+    /** للاختبارات: هل النظام فعلاً عليه callback للرجوع؟ */
+    boolean backCallbackInstalledForTests() {
+        return backCallbackInstalled;
     }
 
     /** Home: every section on one screen, one word each, one icon family. */
@@ -518,11 +548,7 @@ public class MainActivity extends Activity {
             TextView time = Ui.text(this, "--:--", 18, Ui.TEXT, Ui.numbers(this));
             row.addView(time);
 
-            if (i == PrayerCalc.SUNRISE) {
-                bell.setVisibility(View.INVISIBLE);
-            } else {
-                bell.setOnClickListener(v -> togglePrayer(index));
-            }
+            bell.setOnClickListener(v -> togglePrayer(index));
 
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -566,7 +592,7 @@ public class MainActivity extends Activity {
 
     private void refreshBells() {
         for (int i = 0; i < 6; i++) {
-            if (bells[i] == null || i == PrayerCalc.SUNRISE) continue;
+            if (bells[i] == null) continue;
             boolean on = PrayerScheduler.prayerOn(this, i);
             bells[i].setImageResource(on ? R.drawable.ic_bell_on : R.drawable.ic_bell_off);
             bells[i].setColorFilter(on ? Ui.GOLD : Ui.MUTED);
@@ -679,7 +705,9 @@ public class MainActivity extends Activity {
 
         for (final int index : PRAYER_INDEXES) {
             Switch s = new Switch(this);
-            s.setText(PRAYERS[index]);
+            s.setText(index == PrayerCalc.SUNRISE
+                    ? "الشروق (تنبيه بطلوع الشمس، من غير أذان)"
+                    : PRAYERS[index]);
             s.setTextColor(Ui.TEXT);
             s.setTextSize(15);
             s.setChecked(PrayerScheduler.prayerOn(this, index));
@@ -705,7 +733,7 @@ public class MainActivity extends Activity {
         body.addView(nextSwitch);
 
         body.addView(Ui.section(this, "تنبيه قبل الصلاة"));
-        for (final int index : PRAYER_INDEXES) {
+        for (final int index : PRE_INDEXES) {
             LinearLayout row = Ui.row(this);
             TextView name = Ui.text(this, PRAYERS[index], 15, Ui.TEXT, Ui.body(this));
             row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -1547,6 +1575,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            try {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            } catch (Throwable ignored) {
+            }
+            backCallback = null;
+        }
         super.onDestroy();
         handler.removeCallbacks(ticker);
     }
