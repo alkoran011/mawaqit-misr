@@ -765,7 +765,7 @@ public class MainActivity extends Activity {
         return currentPage;
     }
 
-    private void showPage(int which) {
+    void showPage(int which) {
         currentPage = which;
         for (int i = 0; i < pages.length; i++) {
             if (pages[i] == null) continue;
