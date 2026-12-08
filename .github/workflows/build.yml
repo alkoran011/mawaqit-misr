@@ -80,5 +80,5 @@ jobs:
             "/tmp/mawaqity-${V}.apk" \
             app/build/outputs/bundle/release/*.aab \
             alarm-report.md \
-            --title "مواقيتي $V — بيتا" \
+            --title "مصابيحي $V — بيتا" \
             --notes-file CHANGELOG.md

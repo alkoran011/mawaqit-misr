@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Alarm regression checks for مواقيتي.
+"""Alarm regression checks for مصابيحي.
 
 These are static checks over the app sources and the manifest. They cannot prove that a phone
 wakes up and plays the adhan; they prove that nothing in the build quietly removed the pieces
@@ -137,7 +137,7 @@ def main():
           "البناء بيوقّع بمفتاح الـupload المحفوظ في الأسرار")
 
     failed = [c for c in CHECKS if not c[1]]
-    lines = ["# تقرير اختبار انحدار التنبيهات — مواقيتي", "",
+    lines = ["# تقرير اختبار انحدار التنبيهات — مصابيحي", "",
              "الفحوصات دي بتشتغل على الكود والمانيفست، مش على جهاز. أي حاجة محتاجة موبايل "
              "مكتوب عنها NOT RUN في آخر التقرير.", "",
              "| # | الفحص | النتيجة | التفصيل |", "|---|---|---|---|"]
