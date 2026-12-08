@@ -258,6 +258,17 @@ public final class Ui {
 
     private static final char[] AR_DIGITS = {'٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'};
 
+    /** تحويل الأرقام لعربية مهما كان النص — للأرقام اللي لوحدها زي الوقت. */
+    public static String arabicNumber(String s) {
+        if (s == null || s.isEmpty()) return s;
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            b.append(ch >= '0' && ch <= '9' ? AR_DIGITS[ch - '0'] : ch);
+        }
+        return b.toString();
+    }
+
     /** النص العربي بيتكتب بأرقام عربية: أي رقم إنجليزي جوه نص فيه حروف عربية بيتحوّل. */
     public static String arabicDigits(String s) {
         if (s == null || s.isEmpty()) return s;

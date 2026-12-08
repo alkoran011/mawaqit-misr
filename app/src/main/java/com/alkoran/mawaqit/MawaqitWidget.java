@@ -60,7 +60,7 @@ public class MawaqitWidget extends AppWidgetProvider {
             label = PrayerScheduler.PRAYERS[next];
             time = PrayerCalc.hhmm(t[next]);
         }
-        return new String[]{label, Ui.arabicDigits(time), left(nextMs - now)};
+        return new String[]{label, Ui.arabicNumber(time), left(nextMs - now)};
     }
 
     /** «باقي ٢ س ١٥ د» — أرقام عربية دايمًا. */
@@ -68,9 +68,9 @@ public class MawaqitWidget extends AppWidgetProvider {
         long minutes = Math.max(0, millis / 60000L);
         long h = minutes / 60;
         long m = minutes % 60;
-        if (h <= 0) return "باقي " + Ui.arabicDigits(String.valueOf(m)) + " د";
-        return "باقي " + Ui.arabicDigits(String.valueOf(h)) + " س "
-                + Ui.arabicDigits(String.valueOf(m)) + " د";
+        if (h <= 0) return "باقي " + Ui.arabicNumber(String.valueOf(m)) + " د";
+        return "باقي " + Ui.arabicNumber(String.valueOf(h)) + " س "
+                + Ui.arabicNumber(String.valueOf(m)) + " د";
     }
 
     private static void onUpdateStatic(Context ctx, AppWidgetManager manager, int[] ids) {
@@ -85,7 +85,7 @@ public class MawaqitWidget extends AppWidgetProvider {
             views.setTextViewText(R.id.widget_next, "الصلاة القادمة: " + texts[0]);
             views.setTextViewText(R.id.widget_time, texts[1]);
             views.setTextViewText(R.id.widget_left, texts[2]);
-            views.setTextViewText(R.id.widget_city, Ui.arabicDigits(PrayerScheduler.city(ctx)));
+            views.setTextViewText(R.id.widget_city, Ui.arabicNumber(PrayerScheduler.city(ctx)));
             views.setOnClickPendingIntent(R.id.widget_root, pi);
             manager.updateAppWidget(id, views);
         }

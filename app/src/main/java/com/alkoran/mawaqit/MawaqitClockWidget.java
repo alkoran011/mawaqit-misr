@@ -35,7 +35,7 @@ public class MawaqitClockWidget extends AppWidgetProvider {
         for (int id : ids) {
             RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_clock);
             views.setTextViewText(R.id.widget_clock_next, texts[0] + " " + texts[1]);
-            views.setTextViewText(R.id.widget_clock_city, Ui.arabicDigits(PrayerScheduler.city(ctx)));
+            views.setTextViewText(R.id.widget_clock_city, Ui.arabicNumber(PrayerScheduler.city(ctx)));
             views.setOnClickPendingIntent(R.id.widget_clock_root, pi);
             manager.updateAppWidget(id, views);
         }
