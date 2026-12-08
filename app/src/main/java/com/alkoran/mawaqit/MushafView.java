@@ -98,11 +98,13 @@ public class MushafView extends View {
         applyColors();
         if (quranFont == null) {
             try {
-                // خط مجمع الملك فهد لعثماني حفص — نفسه المستخدم في المصحف المطبوع
-                quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs.ttf");
+                // خط «أميري قرآن»: بيغطي كل علامات النص العثماني. خط المجمع
+                // (UthmanicHafs) عنده ثلاث علامات (۟ ۣ ۫) مركّبة على شكل غلط،
+                // فبتطلع دايرة سودا كبيرة جوه الكلمة — فمش بنستخدمه للصفحة.
+                quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
             } catch (Exception e) {
                 try {
-                    quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
+                    quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs.ttf");
                 } catch (Exception e2) {
                     quranFont = Ui.body(c);
                 }
@@ -370,7 +372,11 @@ public class MushafView extends View {
             row.natural = ink.measureText(row.text);
             boolean lastOfSection = i == rows.size() - 1 || rows.get(i + 1).kind != WORD;
             // كل سطر ممتد من الهامش لليهامش زي المطبوع، ما عدا آخر سطر في السورة/الصفحة
-            if (row.kind == BISMILLAH || lastOfSection) {
+            if (row.kind == BISMILLAH) {
+                // البسملة في نص الصفحة زي المطبوع، وبعرضها الطبيعي
+                row.scaleX = row.natural > avail ? avail / row.natural : 1f;
+                row.right = pageW / 2f + row.natural * row.scaleX / 2f;
+            } else if (lastOfSection) {
                 row.scaleX = row.natural > avail ? avail / row.natural : 1f;
             } else {
                 row.scaleX = row.natural > 0f ? avail / row.natural : 1f;
