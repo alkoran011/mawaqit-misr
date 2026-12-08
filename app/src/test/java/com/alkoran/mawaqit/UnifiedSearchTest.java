@@ -69,7 +69,9 @@ public class UnifiedSearchTest {
         }
         assertNotNull("زرار مشاركة مش موجود", findText(page, "مشاركة"));
         assertNotNull("زرار فتح الباب مش موجود", findText(page, "افتح الباب"));
-        shot(page, "unified-search.png");
+        Bitmap bmp = shot(page, "unified-search.png");
+        assertTrue("نص مربع البحث مش باين على الشاشة",
+                darkPixels(bmp, page, box) > 20);
 
         // مقارنة: مربع بحث الأدعية اللي شغال في التطبيق من زمان، بنفس الاختبار
         View duas = DuaScreen.create(a);
@@ -106,7 +108,31 @@ public class UnifiedSearchTest {
         return null;
     }
 
-    private void shot(View v, String name) throws Exception {
+    /** عدد البكسلات الغامقة جوه مربع معيّن، عشان نتأكد إن النص فعلاً مرسوم مش بس موجود في الكود. */
+    private static int darkPixels(Bitmap bmp, View root, View target) {
+        int x = 0, y = 0;
+        View cur = target;
+        while (cur != null && cur != root) {
+            x += cur.getLeft();
+            y += cur.getTop();
+            android.view.ViewParent par = cur.getParent();
+            cur = par instanceof View ? (View) par : null;
+        }
+        int x0 = Math.max(0, x), y0 = Math.max(0, y);
+        int x1 = Math.min(bmp.getWidth(), x + target.getWidth());
+        int y1 = Math.min(bmp.getHeight(), y + target.getHeight());
+        int count = 0;
+        for (int yy = y0; yy < y1; yy++) {
+            for (int xx = x0; xx < x1; xx++) {
+                int px = bmp.getPixel(xx, yy);
+                int r = (px >> 16) & 0xff, g = (px >> 8) & 0xff, b = px & 0xff;
+                if (r + g + b < 3 * 150) count++;
+            }
+        }
+        return count;
+    }
+
+    private Bitmap shot(View v, String name) throws Exception {
         v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, W, H);
@@ -117,6 +143,7 @@ public class UnifiedSearchTest {
         FileOutputStream out = new FileOutputStream(new File(dir, name));
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
+        return bmp;
     }
 
     private static TextView findText(View v, String text) {

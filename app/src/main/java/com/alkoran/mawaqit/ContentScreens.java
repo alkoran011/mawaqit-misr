@@ -1178,17 +1178,8 @@ public final class ContentScreens {
         box.setTextSize(15);
         box.setTextColor(Ui.TEXT);
         box.setHintTextColor(Ui.MUTED);
-        box.setSingleLine(true);
-        box.setBackground(null);
-        box.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        box.setMinHeight(Ui.dp(a, 44));
-        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 8), Ui.dp(a, 12), Ui.dp(a, 8));
-        box.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
-
-        LinearLayout boxWrap = new LinearLayout(a);
-        boxWrap.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
-        boxWrap.addView(box, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+        box.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
 
         final LinearLayout results = new LinearLayout(a);
         results.setOrientation(LinearLayout.VERTICAL);
@@ -1204,7 +1195,7 @@ public final class ContentScreens {
         });
 
         LinearLayout row = Ui.row(a);
-        row.addView(boxWrap, new LinearLayout.LayoutParams(0,
+        row.addView(box, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
