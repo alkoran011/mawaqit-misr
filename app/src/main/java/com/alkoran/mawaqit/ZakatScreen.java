@@ -323,6 +323,60 @@ public final class ZakatScreen {
                     + "\nاضغط «احسب» لتحديثه بالأرقام الحالية.");
         }
 
+        // ---- أصل القاعدة: النص اللي القاعدة الحسابية مبنية عليه، منقول حرفيًا
+        LinearLayout srcCard = Ui.card(a, false);
+        srcCard.addView(Ui.text(a, "أصل القاعدة", 15, Ui.GOLD, Ui.display(a)));
+        try {
+            final org.json.JSONObject zs = new org.json.JSONObject(
+                    ContentUi.read(a, "content/zakat-source.json"));
+            org.json.JSONArray qs = zs.optJSONArray("quotes");
+            for (int i = 0; qs != null && i < qs.length(); i++) {
+                org.json.JSONObject q = qs.optJSONObject(i);
+                if (q == null) continue;
+                TextView head = Ui.text(a, q.optString("head"), 12, Ui.GOLD_DEEP, Ui.body(a));
+                head.setPadding(0, Ui.dp(a, 8), 0, 0);
+                srcCard.addView(head);
+                TextView quote = Ui.text(a, "«" + q.optString("text") + "»", 12, Ui.TEXT, Ui.body(a));
+                quote.setGravity(Gravity.RIGHT);
+                quote.setLineSpacing(Ui.dp(a, 3), 1f);
+                quote.setPadding(0, Ui.dp(a, 2), 0, 0);
+                srcCard.addView(quote);
+            }
+            TextView srcNote = Ui.text(a, zs.optString("note"), 11.5f, Ui.MUTED, Ui.body(a));
+            srcNote.setGravity(Gravity.RIGHT);
+            srcNote.setLineSpacing(Ui.dp(a, 3), 1f);
+            srcNote.setPadding(0, Ui.dp(a, 10), 0, 0);
+            srcCard.addView(srcNote);
+            org.json.JSONObject src = zs.optJSONObject("source");
+            if (src != null) {
+                TextView line = Ui.text(a, src.optString("name") + " — " + src.optString("section")
+                        + "\n" + src.optString("licence"), 11, Ui.MUTED, Ui.body(a));
+                line.setGravity(Gravity.RIGHT);
+                line.setLineSpacing(Ui.dp(a, 2), 1f);
+                line.setPadding(0, Ui.dp(a, 10), 0, 0);
+                srcCard.addView(line);
+                final String url = src.optString("url");
+                TextView open = Ui.text(a, "افتح المصدر", 12, Ui.GOLD, Ui.body(a));
+                open.setGravity(Gravity.CENTER);
+                open.setPadding(0, Ui.dp(a, 10), 0, 0);
+                open.setOnClickListener(v -> {
+                    try {
+                        android.content.Intent it = new android.content.Intent(
+                                android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                        it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        a.startActivity(it);
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(a, "مش قادر أفتح المتصفح من هنا",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+                srcCard.addView(open);
+            }
+        } catch (Exception e) {
+            srcCard.addView(Ui.text(a, "النص مش متاح", 12, Ui.MUTED, Ui.body(a)));
+        }
+        body.addView(srcCard, Ui.cardLp(a, 10));
+
         scroll.addView(body);
         page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));

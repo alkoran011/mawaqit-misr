@@ -601,6 +601,11 @@ public final class ContentScreens {
             card.addView(Ui.text(a, b.optString("title"), 17, Ui.TEXT, Ui.display(a)));
             card.addView(Ui.text(a, b.optString("author"), 12, Ui.MUTED, Ui.body(a)));
             card.addView(Ui.text(a, "المتن: " + b.optString("matn"), 12, Ui.MUTED, Ui.body(a)));
+            if (!b.optString("matn_note").isEmpty()) {
+                TextView mn = Ui.text(a, b.optString("matn_note"), 11, Ui.GOLD_DEEP, Ui.body(a));
+                mn.setPadding(0, Ui.dp(a, 4), 0, 0);
+                card.addView(mn);
+            }
             card.addView(Ui.text(a, DuaScreen.arabic(ContentUi.array(b, "sections").length()) + " باب",
                     12, Ui.GOLD, Ui.body(a)));
             card.setOnClickListener(v -> host.addView(sharhBookPage(a, b)));
