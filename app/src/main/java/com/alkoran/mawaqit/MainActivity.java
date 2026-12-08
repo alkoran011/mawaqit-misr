@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[20];
+    private final View[] pages = new View[21];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -164,6 +164,7 @@ public class MainActivity extends Activity {
         pages[17] = ContentScreens.storiesSectionsPage(this);
         pages[18] = MosquesScreen.create(this);
         pages[19] = buildSectionsPage();
+        pages[20] = AsmaScreen.create(this);
         for (View p : pages) content.addView(p);
 
         Ui.tintInteractive(root);
@@ -414,7 +415,7 @@ public class MainActivity extends Activity {
                 MiniIcon.IMAGE, MiniIcon.COIN, MiniIcon.BOOK, MiniIcon.HADITH, MiniIcon.STORIES,
                 MiniIcon.MUTTON, MiniIcon.CALENDAR, MiniIcon.QURANDUA, MiniIcon.SALAWAT,
                 MiniIcon.INFO, MiniIcon.CHAT};
-        int[] gridTargets = {5, 19, 9, 19, 19, 7, 12, 13, 17, 11, 19, 19, 14, 8, 15};
+        int[] gridTargets = {5, 20, 9, 19, 19, 7, 12, 13, 17, 11, 19, 19, 14, 8, 15};
 
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
