@@ -137,7 +137,7 @@ public class SharhTest {
 
         View books = frame(a, ContentScreens.sharhBooksPage(a));
         assertNotNull("اسم كتاب الشرح مش ظاهر", findContaining(books, "شرح ابن عقيل على ألفية ابن مالك"));
-        assertNotNull("ترخيص الشرح مش ظاهر", findContaining(books, "المؤلف في الملك العام"));
+        assertNotNull("المتن اللي الشرح بيشرحه مش ظاهر", findContaining(books, "ألفية ابن مالك"));
         shot(books, "sharh-books.png");
 
         JSONObject book = ContentUi.array(ContentUi.sharhMatns(a), "books").optJSONObject(0);
@@ -153,6 +153,7 @@ public class SharhTest {
         assertNotNull("أبيات المتن مش ظاهرة", findContaining(page, "كلامنا لفظ مفيد كاستقم"));
         assertNotNull("كلام الشارح مش ظاهر", findContaining(page, "المصدر: شرح ابن عقيل"));
         assertNotNull("رابط المصدر مش ظاهر", findContaining(page, "ar.wikisource.org"));
+        assertNotNull("ترخيص الشرح مش ظاهر", findContaining(page, "المؤلف في الملك العام"));
         shot(page, "sharh-section.png");
     }
 
