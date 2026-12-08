@@ -48,16 +48,17 @@ public class SectionsShotsTest {
         }
     }
 
-    /** الرئيسية بكل خلفية: بنصوّرها عشان نتأكد بالعين إن الكروت والنصوص لسه مقروءة. */
+    /** الرئيسية بكل خلفية: نشيل الأكتيفيتي ونبني واحد جديد لكل خلفية،
+     *  لأن الخلفية بتترسم وقت بناء الشاشة نفسها. */
     @Test
     public void homeWithEveryWallpaper() throws Exception {
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        a.showPageForTests(0);
+        android.app.Application app = org.robolectric.RuntimeEnvironment.getApplication();
         int[] list = {-1, 0, 1, 2, 3, 4, 5};
         for (int w : list) {
-            Ui.applyWallpaper(a, w);
+            Ui.applyWallpaper(app, w);
+            MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+            a.showPageForTests(0);
             View decor = a.getWindow().getDecorView();
-            Ui.paintBackground(decor);
             decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
             decor.layout(0, 0, W, H);
@@ -72,6 +73,27 @@ public class SectionsShotsTest {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
             out.close();
             assertTrue(name, new File(dir, name).length() > 5000);
+            a.finish();
         }
+        assertShotsDiffer(new File("build/screenshots"),
+                new String[]{"wp-none.png", "wp-0.png", "wp-1.png", "wp-2.png",
+                        "wp-3.png", "wp-4.png", "wp-5.png"});
+        Ui.applyWallpaper(app, -1);
+    }
+
+    /** حماية من نفس الغلطة: لو كل الصور طلعت متطابقة يبقى الخلفية مش بتتطبق. */
+    private static void assertShotsDiffer(File dir, String[] names) throws Exception {
+        java.util.Set<String> hashes = new java.util.HashSet<>();
+        for (String n : names) {
+            File f = new File(dir, n);
+            assertTrue(n, f.length() > 5000);
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+            byte[] d = md.digest(java.nio.file.Files.readAllBytes(f.toPath()));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b));
+            hashes.add(sb.toString());
+        }
+        assertTrue("الخلفيات كلها طلعت نفس الصورة — الخلفية مش بتتطبق على الرئيسية",
+                hashes.size() >= names.length - 1);
     }
 }

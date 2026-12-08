@@ -51,9 +51,28 @@ public class DarkWallpaperShotsTest {
                 out.close();
                 assertTrue(name, new File(dir, name).length() > 5000);
             }
+            assertShotsDiffer(new File("build/screenshots"),
+                    new String[]{"dark-wp-none.png", "dark-wp-0.png", "dark-wp-1.png",
+                            "dark-wp-2.png", "dark-wp-3.png", "dark-wp-4.png", "dark-wp-5.png"});
         } finally {
             Ui.applyWallpaper(app, -1);
             Ui.setMode(app, Ui.MODE_AUTO);
         }
+    }
+
+    /** حماية من نفس الغلطة: لو كل الصور طلعت متطابقة يبقى الخلفية مش بتتطبق. */
+    private static void assertShotsDiffer(File dir, String[] names) throws Exception {
+        java.util.Set<String> hashes = new java.util.HashSet<>();
+        for (String n : names) {
+            File f = new File(dir, n);
+            assertTrue(n, f.length() > 5000);
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+            byte[] d = md.digest(java.nio.file.Files.readAllBytes(f.toPath()));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b));
+            hashes.add(sb.toString());
+        }
+        assertTrue("الخلفيات كلها طلعت نفس الصورة — الخلفية مش بتتطبق على الرئيسية",
+                hashes.size() >= names.length - 1);
     }
 }
