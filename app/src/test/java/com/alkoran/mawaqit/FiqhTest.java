@@ -177,6 +177,13 @@ public class FiqhTest {
             assertTrue(b.optString("id") + " مسائل قليلة", items >= 20);
         }
 
+        Set<String> womenTitles = new HashSet<>();
+        JSONArray wchs = ContentUi.array(women, "chapters");
+        for (int c = 0; c < wchs.length(); c++) womenTitles.add(wchs.optJSONObject(c).optString("title"));
+        assertTrue("باب صيام الحامل مش موجود", womenTitles.contains("صيام الحامل والمرضع"));
+        assertTrue("باب حج المرأة مش موجود", womenTitles.contains("حج المرأة"));
+        assertTrue("أبواب فقه المرأة قليلة: " + womenTitles.size(), womenTitles.size() >= 10);
+
         shot(layout(ContentScreens.fiqhPage(a)), "fiqh-books-women.png");
         shot(layout(ContentScreens.bookPage(a, women)), "fiqh-women-chapters.png");
         JSONArray chs = ContentUi.array(women, "chapters");
