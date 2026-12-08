@@ -72,11 +72,10 @@ public class QuranReferenceTest {
 
     /** النص اللي بين علامتي التنصيص التانية والثالثة في سطر معنى الاسم. */
     static String quotedAyah(String line) {
-        int first = line.indexOf('\u00AB');
-        int second = line.indexOf('\u00AB', first + 1);
-        int close = line.indexOf('\u00BB', second + 1);
-        assertTrue("علامات التنصيص حوالين الآية مش موجودة", first >= 0 && second > first && close > second);
-        return line.substring(second + 1, close);
+        int open = line.indexOf('\uFD3F');
+        int close = line.indexOf('\uFD3E', open + 1);
+        assertTrue("أقواس الآية ﴿﴾ مش موجودة", open >= 0 && close > open);
+        return line.substring(open + 1, close);
     }
 
     private static void collect(View v, List<TextView> out) {
