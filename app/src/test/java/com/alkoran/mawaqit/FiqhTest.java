@@ -169,7 +169,8 @@ public class FiqhTest {
                     assertTrue("مسألة فاضية", text.length() > 30);
                     assertTrue("رقم إنجليزي في النص", !hasLatinDigit(text));
                     assertTrue("مسألة من غير نسبة للمصدر في أولها", 
-                            k > 0 || text.contains("ar.wikisource.org") || text.contains("ويكي مصدر"));
+                            k > 0 || text.contains("ar.wikisource.org") || text.contains("ويكي مصدر")
+                                    || text.contains("binbaz.org.sa") || text.contains("alifta.gov.sa"));
                     items++;
                 }
             }
