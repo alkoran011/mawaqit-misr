@@ -80,6 +80,10 @@ public final class QuranHub {
         body.addView(bigCard(a, "آية من القرآن", "آية عشوائية بنصها ومرجعها", MiniIcon.STAR,
                 v -> hostPush(a, host, randomAyah(a, host))), Ui.cardLp(a, 10));
 
+        // العلامات
+        body.addView(bigCard(a, "العلامات", "الآيات اللي علّمتها في المصحف", MiniIcon.CHECK,
+                v -> hostPush(a, host, marksPage(a, host))), Ui.cardLp(a, 10));
+
         // التسبيح
         body.addView(bigCard(a, "التسبيح", "نفس السبحة اللي على الرئيسية", MiniIcon.BEADS,
                 v -> {
@@ -210,6 +214,72 @@ public final class QuranHub {
             if (seen >= 30) break;
         }
         return listPage(a, host, "عرض الجزء", labels, pages);
+    }
+
+    /** العلامات: الآية اللي علّمها المستخدم من جوه المصحف. */
+    static View marksPage(final Activity a, final FrameLayout host) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        Ui.rtl(page);
+
+        LinearLayout head = new LinearLayout(a);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 6));
+        Ui.rtl(head);
+        TextView back = Ui.text(a, "رجوع", 12, Ui.GOLD, Ui.body(a));
+        back.setPadding(Ui.dp(a, 10), Ui.dp(a, 6), Ui.dp(a, 10), Ui.dp(a, 6));
+        back.setBackground(Ui.rounded(a, Ui.CARD, 20, Ui.BORDER, 1));
+        back.setOnClickListener(v -> hostPush(a, host, create(a, host)));
+        head.addView(back);
+        TextView t = Ui.text(a, "العلامات", 18, Ui.GOLD, Ui.display(a));
+        t.setGravity(Gravity.END);
+        head.addView(t, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        page.addView(head);
+
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(Ui.dp(a, 16), Ui.dp(a, 8), Ui.dp(a, 16), Ui.dp(a, 20));
+
+        String mark = QuranReader.mark(a);
+        if (mark == null) {
+            LinearLayout empty = Ui.card(a, false);
+            empty.addView(Ui.text(a, "مفيش علامات لسه", 15, Ui.TEXT, Ui.display(a)));
+            TextView hint = Ui.text(a, "علّم آية من جوه المصحف وهتلاقيها هنا",
+                    11, Ui.MUTED, Ui.body(a));
+            hint.setPadding(0, Ui.dp(a, 6), 0, 0);
+            empty.addView(hint);
+            body.addView(empty, Ui.cardLp(a, 10));
+        } else {
+            final int pageNo = QuranReader.markPage(a);
+            LinearLayout card = Ui.card(a, true);
+            TextView label = Ui.text(a, QuranReader.markLabel(a), 18, Ui.GOLD, Ui.display(a));
+            card.addView(label);
+            String text = QuranReader.ayahText(a, mark);
+            if (text != null && !text.isEmpty()) {
+                android.graphics.Typeface quran;
+                try {
+                    quran = android.graphics.Typeface.createFromAsset(a.getAssets(), "fonts/AmiriQuran.ttf");
+                } catch (Throwable e) {
+                    quran = Ui.display(a);
+                }
+                TextView ay = Ui.text(a, text, 18, Ui.TEXT, quran);
+                ay.setPadding(0, Ui.dp(a, 10), 0, 0);
+                ay.setLineSpacing(Ui.dp(a, 7), 1f);
+                card.addView(ay);
+            }
+            TextView open = Ui.text(a, "افتح صفحة " + Mushaf.arabic(pageNo), 12, Ui.TEXT, Ui.body(a));
+            open.setGravity(Gravity.CENTER);
+            open.setPadding(0, Ui.dp(a, 12), 0, 0);
+            card.addView(open);
+            card.setOnClickListener(v -> openMushaf(a, host, pageNo));
+            body.addView(card, Ui.cardLp(a, 10));
+        }
+
+        page.addView(body, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return page;
     }
 
     static View randomAyah(Activity a, FrameLayout host) {

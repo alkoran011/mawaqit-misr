@@ -86,6 +86,7 @@ public class NewSectionsTest {
         assertTrue("أدعية من القرآن مش موجودة", hasText(page, "أدعية من القرآن"));
         assertTrue("آية من القرآن مش موجودة", hasText(page, "آية من القرآن"));
         assertTrue("التسبيح مش موجود", hasText(page, "التسبيح"));
+        assertTrue("العلامات مش موجودة", hasText(page, "العلامات"));
 
         QuranReader.setLastPage(a, 42);
         MainActivity b = activity();
