@@ -206,7 +206,7 @@ public class MushafLayoutTest {
     @Test
     public void threePagesFromDifferentPlaces() throws Exception {
         Activity a = activity();
-        for (int page : new int[]{42, 293, 604}) {
+        for (int page : new int[]{1, 2, 3, 42, 293, 604}) {
             MushafView v = render(a, page);
             shot(v, "mushaf-" + page + "-page.png");
         }
