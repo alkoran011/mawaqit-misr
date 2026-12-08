@@ -76,7 +76,8 @@ public class MushafPagingTest {
         assertEquals("السحب لفوق ما راحش للصفحة اللي بعدها", 3, v.pageNumber());
         assertTrue("بعد السحب الصفحة مش مالية الشاشة: آخر سطر عند "
                         + v.bottomOfLastLineForTests() + " من " + v.pageHeightForTests(),
-                v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.92f);
+                v.pageHeightForTests() > v.getHeight() * 0.92f
+                        && v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
         shotScreen(a, "paging-3.png");
 
         swipe(v, H * 0.25f, H * 0.75f);          // سحب لتحت
@@ -227,6 +228,7 @@ public class MushafPagingTest {
                 v.getHeight() > H * 0.55f);
         assertTrue("آخر سطر واقف عند " + v.bottomOfLastLineForTests()
                         + " والمساحة " + v.getHeight(),
-                v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.92f);
+                v.pageHeightForTests() > v.getHeight() * 0.92f
+                        && v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
     }
 }

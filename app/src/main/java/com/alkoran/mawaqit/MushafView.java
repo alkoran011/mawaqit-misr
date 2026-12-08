@@ -264,9 +264,8 @@ public class MushafView extends View {
 
         float margin = Ui.dp(getContext(), 8);
         pageW = w - 2 * margin;
-        // الصفحة بعرض الشاشة وبنسخة المصحف المطبوعة (الطول للعرض)، ومتوسّطة رأسياً.
-        // الطول مش بيتمدّد على قد الشاشة عشان السطور تفضل قريبة من بعضها زي المطبوع
-        pageH = Math.min(h - 2 * margin, pageW * 1.62f);
+        // الصفحة بتاخد الشاشة كلها زي ورقة المصحف، والسطور جواها متلاصقة زي المطبوع
+        pageH = Math.max(pageW * PAGE_RATIO, h - 2 * margin);
 
         padH = Ui.dp(getContext(), 11);
         headH = Math.max(Ui.dp(getContext(), 20), pageH * 0.042f);
@@ -304,10 +303,11 @@ public class MushafView extends View {
         titleSize = Math.min(textSize * 0.92f, headH * 0.78f);
         bismSize = textSize * 0.92f;
 
-        // سطور الصفحة مالية المساحة كلها من تحت الترويسة للتذييل. الصفحة اللي فيها سطور
-        // أقل (زي أول البقرة) بتتفرش على نفس المساحة زي المطبوع بالظبط
-        lineH = linesArea / Math.max(1, page.lines.size());
-        float blockTop = headH;
+        // السطور متلاصقة زي المطبوع (تباعد ثابت مع حجم الخط)، والمساحة الزايدة تروح
+        // هوامش فوق وتحت جوه الورقة، والصفحة اللي فيها سطور أقل بتتفرش على المساحة كلها
+        int nLines = Math.max(1, page.lines.size());
+        lineH = Math.min(textSize * 1.58f, linesArea / nLines);
+        float blockTop = headH + Math.max(0f, (linesArea - lineH * nLines) / 2f);
 
         Paint.FontMetrics fm = ink.getFontMetrics();
         float inkHeight = fm.descent - fm.ascent;

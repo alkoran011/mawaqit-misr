@@ -96,9 +96,11 @@ public class MushafLayoutTest {
             MushafView v = render(a, page);
             int lines = Mushaf.page(a, page).lines.size();
             assertEquals("عدد سطور صفحة " + page, lines, v.lineCountForTests());
-            assertTrue("سطور صفحة " + page + " مش مالية الصفحة: "
-                            + v.bottomOfLastLineForTests() + " من " + v.pageHeightForTests(),
-                    v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.92f);
+            assertTrue("صفحة " + page + " مش مالية الشاشة: "
+                            + v.pageHeightForTests() + " من " + H,
+                    v.pageHeightForTests() > H * 0.92f);
+            assertTrue("نص صفحة " + page + " متكدس فوق: " + v.bottomOfLastLineForTests(),
+                    v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
         }
     }
 
@@ -180,8 +182,10 @@ public class MushafLayoutTest {
             MushafView v = render(a, page);
             int lines = Mushaf.page(a, page).lines.size();
             assertEquals("عدد سطور صفحة " + page, lines, v.lineCountForTests());
-            assertTrue("سطور صفحة " + page + " مش مالية الصفحة: " + v.bottomOfLastLineForTests(),
-                    v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.92f);
+            assertTrue("صفحة " + page + " مش مالية الشاشة: " + v.pageHeightForTests(),
+                    v.pageHeightForTests() > H * 0.92f);
+            assertTrue("نص صفحة " + page + " متكدس فوق: " + v.bottomOfLastLineForTests(),
+                    v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
             float[] fill = v.lineFillForTests();
             for (float f : fill) {
                 if (f <= 0f) continue;
