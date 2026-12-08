@@ -269,8 +269,9 @@ public class MushafView extends View {
 
         float margin = Ui.dp(getContext(), 8);
         pageW = w - 2 * margin;
-        // الصفحة بتاخد الشاشة كلها زي ورقة المصحف، والسطور جواها متلاصقة زي المطبوع
-        pageH = Math.max(pageW * PAGE_RATIO, h - 2 * margin);
+        // الورقة بتاخد قد السطور بالظبط (بنسبة المصحف المطبوع كحد أدنى)، والباقي من
+        // الشاشة يبقى حوالين الورقة، فمفيش فراغ كبير جوه الصفحة ولا سطور متباعدة
+        pageH = Math.min(h - 2 * margin, Math.max(pageW * PAGE_RATIO, h * 0.80f));
 
         padH = Ui.dp(getContext(), 11);
         headH = Math.max(Ui.dp(getContext(), 20), pageH * 0.042f);
