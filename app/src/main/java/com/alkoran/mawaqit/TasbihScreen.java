@@ -121,6 +121,8 @@ public final class TasbihScreen {
         final int[] current = {Math.max(0, indexOf(kinds, PrayerScheduler.prefs(a)
                 .getString("tasbih_kind", kinds.get(0).id)))};
         final int[] target = {PrayerScheduler.prefs(a).getInt("tasbih_target", 33)};
+        final int[] targets = {33, 99, 100};
+        final List<TextView> targetChips = new ArrayList<>();
 
         final TextView label = Ui.text(a, "", 13, Ui.GOLD, Ui.display(a));
         label.setGravity(Gravity.CENTER);
@@ -211,8 +213,6 @@ public final class TasbihScreen {
         for (int j = 0; j < chips.size(); j++) styleChip(chips.get(j), j == current[0]);
 
         // الهدف
-        final int[] targets = {33, 99, 100};
-        final List<TextView> targetChips = new ArrayList<>();
         LinearLayout pick = new LinearLayout(a);
         pick.setOrientation(LinearLayout.HORIZONTAL);
         pick.setGravity(Gravity.CENTER);
