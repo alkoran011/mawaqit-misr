@@ -83,6 +83,9 @@ public class MainActivity extends Activity {
     // الرئيسية الجديدة: كارت الصلاة، الخمس صلوات في سطر، التاريخ، شريط الأقسام، آية اليوم
     private CountdownRing homeRing;
     private TextView homeNextName, homeNextTime, homeDate, homeAyah, homeAyahSource;
+    private final ImageView[] navIcons = new ImageView[5];
+    private final TextView[] navLabels = new TextView[5];
+    private static final int[] NAV_TARGETS = {0, 2, 3, 4, 6};
     private final TextView[] homePrayerNames = new TextView[5];
     private final TextView[] homePrayerTimes = new TextView[5];
     private android.graphics.Typeface quranTf;
@@ -167,6 +170,7 @@ public class MainActivity extends Activity {
         pages[20] = AsmaScreen.create(this);
         for (View p : pages) content.addView(p);
 
+        root.addView(buildBottomNav());
         Ui.tintInteractive(root);
         showPage(0);
         return root;
@@ -293,6 +297,44 @@ public class MainActivity extends Activity {
         return backCallbackInstalled;
     }
 
+    /** الشريط السفلي: خمس شاشات دايماً في المتناول، والحالية بلون الدهب. */
+    private View buildBottomNav() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackground(Ui.rounded(this, Ui.CARD, 0));
+        bar.setPadding(0, Ui.dp(this, 7), 0, Ui.dp(this, 7));
+        Ui.rtl(bar);
+        for (int i = 0; i < NAV_LABELS.length; i++) {
+            final int target = NAV_TARGETS[i];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(NAV_ICONS[i]);
+            cell.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+            TextView label = Ui.text(this, NAV_LABELS[i], 10, Ui.MUTED, Ui.body(this));
+            label.setGravity(Gravity.CENTER);
+            label.setPadding(0, Ui.dp(this, 3), 0, 0);
+            cell.addView(label);
+            cell.setOnClickListener(v -> showPage(target));
+            navIcons[i] = icon;
+            navLabels[i] = label;
+            bar.addView(cell, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        paintNav();
+        return bar;
+    }
+
+    private void paintNav() {
+        for (int i = 0; i < NAV_TARGETS.length; i++) {
+            if (navIcons[i] == null) continue;
+            boolean on = currentPage == NAV_TARGETS[i];
+            navIcons[i].setColorFilter(on ? Ui.GOLD : Ui.MUTED);
+            navLabels[i].setTextColor(on ? Ui.GOLD : Ui.MUTED);
+        }
+    }
+
     /**
      * الرئيسية: كارت الصلاة بالدايرة، الخمس صلوات في سطر، التاريخ، شريط الأقسام، آية اليوم.
      * المحتوى بيتوزّع على طول الشاشة: الفراغ كله بيروح لكارت الآية اللي في الآخر.
@@ -340,12 +382,12 @@ public class MainActivity extends Activity {
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setBackground(Ui.rounded(this, Ui.CARD, 24, Ui.GOLD_DEEP, 1));
-        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
+        card.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
         Ui.rtl(card);
 
         homeRing = new CountdownRing(this);
         homeRing.setCompact(true);
-        card.addView(homeRing, new LinearLayout.LayoutParams(Ui.dp(this, 104), Ui.dp(this, 104)));
+        card.addView(homeRing, new LinearLayout.LayoutParams(Ui.dp(this, 88), Ui.dp(this, 88)));
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
@@ -358,10 +400,10 @@ public class MainActivity extends Activity {
         TextView cap = Ui.text(this, "الصلاة الجاية", 12, Ui.MUTED, Ui.body(this));
         cap.setGravity(Gravity.END);
         info.addView(cap);
-        homeNextName = Ui.text(this, "—", 34, Ui.GOLD, Ui.display(this));
+        homeNextName = Ui.text(this, "—", 28, Ui.GOLD, Ui.display(this));
         homeNextName.setGravity(Gravity.END);
         info.addView(homeNextName);
-        homeNextTime = Ui.text(this, "--:--", 20, Ui.TEXT, Ui.numbers(this));
+        homeNextTime = Ui.text(this, "--:--", 17, Ui.TEXT, Ui.numbers(this));
         homeNextTime.setGravity(Gravity.END);
         info.addView(homeNextTime);
 
@@ -429,7 +471,7 @@ public class MainActivity extends Activity {
                 LinearLayout cell = new LinearLayout(this);
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER);
-                cell.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
+                cell.setPadding(Ui.dp(this, 2), Ui.dp(this, 3), Ui.dp(this, 2), Ui.dp(this, 3));
                 cell.addView(new MiniIcon(this, gridIcons[i]),
                         new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
                 TextView label = Ui.text(this, gridNames[i], 9, Ui.MUTED, Ui.body(this));
@@ -443,7 +485,7 @@ public class MainActivity extends Activity {
             }
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (r > 0) llp.topMargin = Ui.dp(this, 4);
+            if (r > 0) llp.topMargin = Ui.dp(this, 2);
             grid.addView(line, llp);
         }
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(
@@ -456,11 +498,11 @@ public class MainActivity extends Activity {
         ayahCard.setOrientation(LinearLayout.VERTICAL);
         ayahCard.setGravity(Gravity.CENTER);
         ayahCard.setBackground(Ui.rounded(this, Ui.CARD, 20, Ui.BORDER, 1));
-        ayahCard.setPadding(Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18), Ui.dp(this, 18));
+        ayahCard.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
 
-        homeAyah = Ui.text(this, "", 20, Ui.TEXT, quranTypeface());
+        homeAyah = Ui.text(this, "", 18, Ui.TEXT, quranTypeface());
         homeAyah.setGravity(Gravity.CENTER);
-        homeAyah.setLineSpacing(Ui.dp(this, 9), 1f);
+        homeAyah.setLineSpacing(Ui.dp(this, 5), 1f);
         ayahCard.addView(homeAyah);
 
         homeAyahSource = Ui.text(this, "", 11, Ui.GOLD_DEEP, Ui.body(this));
@@ -469,9 +511,12 @@ public class MainActivity extends Activity {
         ayahCard.addView(homeAyahSource);
 
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        alp.topMargin = Ui.dp(this, 12);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = Ui.dp(this, 10);
         body.addView(ayahCard, alp);
+        View filler = new View(this);
+        body.addView(filler, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         scroll.addView(body, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -724,6 +769,7 @@ public class MainActivity extends Activity {
         }
         if (which == 2) updateQibla();
         if (which == 1) updateCountdown();
+        paintNav();
     }
 
     private View header(String title) {
