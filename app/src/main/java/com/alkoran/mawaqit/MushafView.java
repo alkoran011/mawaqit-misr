@@ -264,8 +264,9 @@ public class MushafView extends View {
 
         float margin = Ui.dp(getContext(), 8);
         pageW = w - 2 * margin;
-        // الصفحة بتاخد الشاشة كلها: عرضها عرض الشاشة، وطولها طول الشاشة
-        pageH = Math.max(pageW * PAGE_RATIO, h - 2 * margin);
+        // الصفحة بعرض الشاشة وبنسخة المصحف المطبوعة (الطول للعرض)، ومتوسّطة رأسياً.
+        // الطول مش بيتمدّد على قد الشاشة عشان السطور تفضل قريبة من بعضها زي المطبوع
+        pageH = Math.min(h - 2 * margin, pageW * 1.62f);
 
         padH = Ui.dp(getContext(), 11);
         headH = Math.max(Ui.dp(getContext(), 20), pageH * 0.042f);
