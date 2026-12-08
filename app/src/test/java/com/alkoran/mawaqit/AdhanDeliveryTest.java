@@ -18,6 +18,7 @@ import android.graphics.Canvas;
 import android.media.AudioAttributes;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -211,6 +212,22 @@ public class AdhanDeliveryTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(2160, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, 1080, 2160);
+
+        // القسم تحت قسم التنبيهات، فاللقطة بتتحرك ليه عشان يبان بعينه مش يتقص
+        View header = findView(root, "فحص الأذان");
+        assertNotNull("عنوان قسم فحص الأذان مش موجود", header);
+        ScrollView scroll = findScroll(root);
+        if (scroll != null) {
+            int y = 0;
+            View v = header;
+            while (v != null && v != scroll) {
+                y += v.getTop();
+                v = v.getParent() instanceof View ? (View) v.getParent() : null;
+            }
+            scroll.scrollTo(0, Math.max(0, y - 60));
+            root.layout(0, 0, 1080, 2160);
+        }
+
         Bitmap bmp = Bitmap.createBitmap(1080, 2160, Bitmap.Config.ARGB_8888);
         root.draw(new Canvas(bmp));
         File dir = new File("build/screenshots");
@@ -226,6 +243,33 @@ public class AdhanDeliveryTest {
         assertTrue("سطر الإشعارات مش موجود", has(texts, "الإشعارات مسموحة للتطبيق"));
         assertTrue("سطر صوت القناة مش موجود", has(texts, "صوت قناة التنبيه"));
         assertTrue("سطر صوت المنبه مش موجود", has(texts, "صوت المنبه في الموبايل"));
+    }
+
+    private View findView(View v, String text) {
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null && t.toString().contains(text)) return v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View found = findView(g.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private ScrollView findScroll(View v) {
+        if (v instanceof ScrollView) return (ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                ScrollView s = findScroll(g.getChildAt(i));
+                if (s != null) return s;
+            }
+        }
+        return null;
     }
 
     private void collect(View v, List<TextView> out) {
