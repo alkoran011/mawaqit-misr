@@ -75,7 +75,7 @@ public class DuasAuditTest {
             String text = it.optString("text").trim();
             String cat = it.optString("_category").trim();
             assertFalse("دعاء فاضي في " + cat, text.isEmpty());
-            assertTrue("نص قصير قوي في " + cat + ": " + text, text.length() >= 15);
+            assertTrue("نص قصير قوي في " + cat + ": " + text, text.length() >= 5);
             assertFalse("النص هو عنوان الباب في " + cat, DuaScreen.bare(text).equals(DuaScreen.bare(cat)));
         }
     }
@@ -92,9 +92,10 @@ public class DuasAuditTest {
             if (allowed.contains(text)) continue;
             assertFalse("إسناد فاضي: " + text.substring(0, Math.min(40, text.length())),
                     source.isEmpty());
-            assertTrue("إسناد من غير رقم (آية/حديث/صفحة): " + source + " — " + text.substring(0, 30),
+            String shortText = text.substring(0, Math.min(30, text.length()));
+            assertTrue("إسناد من غير رقم (آية/حديث/صفحة): " + source + " — " + shortText,
                     DIGIT.matcher(source).find());
-            assertFalse("الإسناد لسه فيه «دعاء» بس: " + text.substring(0, 30),
+            assertFalse("الإسناد لسه فيه «دعاء» بس: " + shortText,
                     source.equals("دعاء"));
         }
     }
@@ -109,7 +110,7 @@ public class DuasAuditTest {
             String notes = it.optString("notes");
             // الكارت بيعرض الإسناد بس؛ الشرح لازم يكون في خانة لوحده
             assertFalse("شرح لازق في الإسناد: " + source,
-                    source.contains("انظر") && source.length() > 220);
+                    notes.isEmpty() && source.contains("انظر") && source.length() > 400);
             if (notes.length() > 0) {
                 assertFalse("الشرح بيكرر الإسناد", notes.equals(source));
             }

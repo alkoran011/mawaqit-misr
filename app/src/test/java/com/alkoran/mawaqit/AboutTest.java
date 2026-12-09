@@ -137,30 +137,32 @@ public class AboutTest {
     }
 
     @Test
-    public void theFourDuasLeadTheDeceasedSection() throws Exception {
+    public void theDeceasedDuasHaveSourcesAndNoSectionIsEmpty() throws Exception {
         Activity a = activity();
+
+        // قسم أدعية للمتوفى بقى في ملف الأدعية، وكل دعوة فيها بإسناد فيه رقم
+        JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
+        JSONObject deceased = null;
+        for (int i = 0; i < cats.length(); i++) {
+            JSONObject c = cats.optJSONObject(i);
+            if (c != null && "dua_deceased".equals(c.optString("id"))) deceased = c;
+        }
+        assertNotNull("مفيش قسم أدعية للمتوفى", deceased);
+        JSONArray items = ContentUi.array(deceased, "items");
+        assertTrue("القسم أقل من أربع أدعية", items.length() >= 4);
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            assertTrue("دعاء بلا إسناد رقمي: " + it.optString("text"),
+                    it.optString("source").matches(".*[0-9\u0660-\u0669].*"));
+        }
+
+        // ومفيش قسم أذكار فاضي بعد التدقيق
         JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
-        JSONObject target = null;
         for (int i = 0; i < sections.length(); i++) {
             JSONObject s = sections.optJSONObject(i);
-            if (s != null && "dua_deceased".equals(s.optString("id"))) target = s;
+            assertTrue("قسم فاضي: " + s.optString("title"),
+                    ContentUi.array(s, "items").length() > 0);
         }
-        assertNotNull("مفيش قسم أدعية للمتوفى", target);
-        assertEquals("أدعية للمتوفى", target.optString("title"));
-
-        JSONArray items = ContentUi.array(target, "items");
-        assertTrue("القسم أقل من أربع أدعية", items.length() >= 4);
-        assertEquals("اللهم اغفر لها وارحمها، وعافها واعف عنها، وأكرم نزلها ووسّع مدخلها.",
-                items.optJSONObject(0).optString("text"));
-        assertEquals("اللهم اجعل كل حرف في هذا التطبيق صدقة جارية في ميزانها، واجعلها من أهل الفردوس الأعلى.",
-                items.optJSONObject(3).optString("text"));
-
-        View page = layout(ContentScreens.sectionView(a, target));
-        List<String> all = texts(page);
-        assertTrue("عنوان القسم مش ظاهر", all.contains("أدعية للمتوفى"));
-        assertTrue("أول دعاء مش ظاهر", all.contains(items.optJSONObject(0).optString("text")));
-
-        shot(page, "dua-deceased.png");
     }
 
     private static boolean latinDigits(String s) {
