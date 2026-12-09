@@ -298,23 +298,6 @@ public class ThemeTest {
         }
     }
 
-    /** نسبة التباين بين لونين (WCAG). */
-    private static double contrast(int a, int b) {
-        double la = lum(a), lb = lum(b);
-        double hi = Math.max(la, lb), lo = Math.min(la, lb);
-        return (hi + 0.05) / (lo + 0.05);
-    }
-
-    private static double lum(int c) {
-        double[] ch = new double[3];
-        int[] v = {(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF};
-        for (int i = 0; i < 3; i++) {
-            double s = v[i] / 255.0;
-            ch[i] = s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-        }
-        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-    }
-
     @Test
     public void theCurrentLookStaysAvailable() throws Exception { pair(Ui.THEME_CURRENT, "current-home", false); }
 
