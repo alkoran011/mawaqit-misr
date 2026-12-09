@@ -197,12 +197,27 @@ public class MushafTest {
     }
 
     @Test
-    public void thePageIsWhiteInDayMode() throws Exception {
+    public void thePageIsOneCreamSheetInDayMode() throws Exception {
         MushafView day = render(2, null);
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         day.draw(new Canvas(bmp));
-        int corner = bmp.getPixel(2, H - 2);
-        assertEquals("صفحة النهار لازم تكون بيضا", 0xFFFFFFFF, corner);
+        // ورقة كريمية واحدة من الحرف للحرف: نفس اللون في الأربع كورنر
+        int c1 = bmp.getPixel(2, H - 2), c2 = bmp.getPixel(W - 3, H - 2);
+        int c3 = bmp.getPixel(2, 2), c4 = bmp.getPixel(W - 3, 2);
+        assertEquals("الورقة مش لون واحد (تحت يمين)", c1, c2);
+        assertEquals("الورقة مش لون واحد (فوق يمين)", c1, c3);
+        assertEquals("الورقة مش لون واحد (فوق شمال)", c1, c4);
+        assertEquals("لون الورقة النهار مش كريمي", 0xFFF1E6C9, c1);
+        // الحبر لازم يبان على الورقة: أغمق بكتير من لونها
+        int ink = 0;
+        for (int y = H / 3; y < 2 * H / 3; y += 3) {
+            for (int x = W / 4; x < 3 * W / 4; x += 3) {
+                int p = bmp.getPixel(x, y);
+                int lum = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
+                if (lum < 120) ink++;
+            }
+        }
+        assertTrue("الصفحة مفيهاش حبر كفاية: " + ink, ink > 200);
     }
 
     @Test
