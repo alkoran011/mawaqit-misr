@@ -86,7 +86,7 @@ public final class DuaScreen {
         TextView label = Ui.text(a, "دعاء اليوم", 12, Ui.GOLD, Ui.body(a));
         top.addView(label, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView num = Ui.text(a, arabic(pick.index + 1) + " / " + arabic(pick.total),
+        TextView num = Ui.text(a, arabic(pick.index + 1) + " من " + arabic(pick.total),
                 11, Ui.MUTED, Ui.body(a));
         top.addView(num);
         card.addView(top);
