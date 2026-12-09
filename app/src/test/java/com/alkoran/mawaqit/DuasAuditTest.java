@@ -117,6 +117,38 @@ public class DuasAuditTest {
         }
     }
 
+    /** قاعدة صارمة: ممنوع رقم حديث في الإسناد من غير لينك تحقق من sunnah.com. */
+    @Test
+    public void everyHadithNumberHasAVerifyLink() throws Exception {
+        Activity a = activity();
+        Pattern hadithNumber = Pattern.compile("(برقم|رقم الحديث|حديث)\\s*[:]?\\s*[0-9\\u0660-\\u0669]+");
+        for (String file : new String[]{"content/duas.json", "content/adhkar.json"}) {
+            JSONObject root = new JSONObject(ContentUi.read(a, file));
+            List<String> bad = new ArrayList<>();
+            checkNumbers(root, hadithNumber, bad);
+            assertTrue("رقم حديث من غير لينك تحقق في " + file + ": " + bad, bad.isEmpty());
+        }
+    }
+
+    private void checkNumbers(Object node, Pattern hadithNumber, List<String> bad) {
+        if (node instanceof JSONObject) {
+            JSONObject o = (JSONObject) node;
+            String source = o.optString("source");
+            if (!source.isEmpty() && hadithNumber.matcher(source).find()) {
+                String url = o.optString("verify_url");
+                if (!url.startsWith("https://sunnah.com/")) {
+                    bad.add(source.substring(0, Math.min(50, source.length())));
+                }
+            }
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                checkNumbers(o.opt(it.next()), hadithNumber, bad);
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray arr = (JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) checkNumbers(arr.opt(i), hadithNumber, bad);
+        }
+    }
+
     @Test
     public void noDuaMixesFeminineAndMasculineAddress() throws Exception {
         Activity a = activity();
