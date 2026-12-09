@@ -102,12 +102,12 @@ public class DuaShareTest {
         DuaShare.Pick p = DuaShare.ofDay(a, 20_000L);
         Bitmap bmp = DuaShare.card(a, p.title, p.text, p.reference);
         assertEquals(DuaShare.CARD_W, bmp.getWidth());
-        assertEquals(DuaShare.CARD_H, bmp.getHeight());
+        assertTrue("الكارت قصير قوي: " + bmp.getHeight(), bmp.getHeight() >= DuaShare.MIN_H);
 
         // الخلفية كريمية والكلام مكتوب بجوه الإطار
         assertEquals("خلفية الكارت", DuaShare.bgColor(), bmp.getPixel(10, 10));
         int ink = 0;
-        for (int y = 300; y < DuaShare.CARD_H - 260; y += 3) {
+        for (int y = 300; y < bmp.getHeight() - 260; y += 3) {
             for (int x = 120; x < DuaShare.CARD_W - 120; x += 3) {
                 if (Color.luminance(bmp.getPixel(x, y)) < 0.35f) ink++;
             }
@@ -120,6 +120,41 @@ public class DuaShareTest {
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
         assertTrue(new File(dir, "dua-card.png").length() > 5000);
+    }
+
+    @Test
+    public void theCardGrowsWithTheLongestDuaAndNothingIsCut() throws Exception {
+        Activity a = activity();
+        List<DuaShare.Pick> all = DuaShare.all(a);
+        DuaShare.Pick shortest = all.get(0), longest = all.get(0);
+        for (DuaShare.Pick p : all) {
+            if (p.text.length() < shortest.text.length()) shortest = p;
+            if (p.text.length() > longest.text.length()) longest = p;
+        }
+        Bitmap small = DuaShare.card(a, shortest.title, shortest.text, shortest.reference);
+        Bitmap big = DuaShare.card(a, longest.title, longest.text, longest.reference);
+        assertTrue("الكارت مش بيطول مع الدعاء الطويل", big.getHeight() > small.getHeight());
+
+        // آخر سطر من الدعاء لازم يكون فوق سطر المرجع، مش مدفون تحته
+        int lastInk = 0;
+        for (int y = big.getHeight() - 1; y > 0; y--) {
+            boolean row = false;
+            for (int x = 120; x < DuaShare.CARD_W - 120; x += 2) {
+                if (android.graphics.Color.luminance(big.getPixel(x, y)) < 0.45f) { row = true; break; }
+            }
+            if (row) { lastInk = y; break; }
+        }
+        assertTrue("مفيش نص في الكارت الطويل", lastInk > 0);
+        assertTrue("الكارت الطويل مقصوص: " + lastInk + " من " + big.getHeight(),
+                lastInk < big.getHeight() - 60);
+
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "dua-card-long.png"));
+        big.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        System.out.println("CARD LONG: " + big.getWidth() + "x" + big.getHeight()
+                + " text " + longest.text.length());
     }
 
     @Test

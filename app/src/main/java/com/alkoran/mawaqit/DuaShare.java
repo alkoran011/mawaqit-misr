@@ -32,7 +32,7 @@ import java.util.List;
 public final class DuaShare {
 
     public static final int CARD_W = 1080;
-    public static final int CARD_H = 1350;
+    public static final int MIN_H = 900;
 
     private static final int BG = 0xFFF6EFDD;
     private static final int INK = 0xFF221C12;
@@ -99,7 +99,23 @@ public final class DuaShare {
 
     /** الصورة نفسها: ورقة كريمية، إطار ذهبي، الدعاء في النص، والمرجع تحته. */
     public static Bitmap card(Context c, String title, String text, String reference) {
-        Bitmap bmp = Bitmap.createBitmap(CARD_W, CARD_H, Bitmap.Config.ARGB_8888);
+        // نقيس النص الأول عشان الكارت يطول ويقصر مع الدعاء، من غير فراغ كبير
+        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        tp.setTypeface(quran(c));
+        tp.setColor(INK);
+        tp.setTextSize(52);
+        String body = text == null ? "" : text;
+        StaticLayout layout = StaticLayout.Builder
+                .obtain(body, 0, body.length(), tp, CARD_W - 220)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setLineSpacing(22f, 1f)
+                .setIncludePad(false)
+                .build();
+
+        int textTop = 300;
+        int height = Math.max(MIN_H, textTop + layout.getHeight() + 300);
+
+        Bitmap bmp = Bitmap.createBitmap(CARD_W, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         canvas.drawColor(BG);
 
@@ -107,54 +123,39 @@ public final class DuaShare {
         frame.setStyle(Paint.Style.STROKE);
         frame.setStrokeWidth(4f);
         frame.setColor(GOLD);
-        canvas.drawRoundRect(new RectF(36, 36, CARD_W - 36, CARD_H - 36), 28, 28, frame);
+        canvas.drawRoundRect(new RectF(36, 36, CARD_W - 36, height - 36), 28, 28, frame);
         frame.setStrokeWidth(1.5f);
         frame.setColor(0x66B8952F);
-        canvas.drawRoundRect(new RectF(52, 52, CARD_W - 52, CARD_H - 52), 22, 22, frame);
+        canvas.drawRoundRect(new RectF(52, 52, CARD_W - 52, height - 52), 22, 22, frame);
 
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(body(c));
 
         float y = 150;
         if (title != null && !title.isEmpty()) {
-            p.setTypeface(body(c));
             p.setColor(MUTED);
             p.setTextSize(34);
             canvas.drawText(title, CARD_W / 2f, y, p);
-            y += 40;
         }
         p.setColor(GOLD);
         p.setTextSize(30);
-        p.setTypeface(body(c));
-        canvas.drawText("دعاء", CARD_W / 2f, y + 20, p);
+        canvas.drawText("دعاء", CARD_W / 2f, y + 52, p);
 
-        // نص الدعاء: يتلف لوحده على عرض الكارت، ومحاذاة يمين لأنه عربي
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        tp.setTypeface(quran(c));
-        tp.setColor(INK);
-        tp.setTextSize(52);
-        int width = CARD_W - 220;
-        StaticLayout layout = StaticLayout.Builder
-                .obtain(text == null ? "" : text, 0, text == null ? 0 : text.length(), tp, width)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setLineSpacing(22f, 1f)
-                .setIncludePad(false)
-                .build();
         canvas.save();
-        canvas.translate(110, 330);
+        canvas.translate(110, textTop);
         layout.draw(canvas);
         canvas.restore();
 
         // المرجع تحت، وفي الآخر اسم التطبيق
-        p.setTypeface(body(c));
         p.setColor(GOLD);
         p.setTextSize(32);
         String ref = Ui.arabicDigits(reference == null ? "" : reference);
-        canvas.drawText(ref, CARD_W / 2f, CARD_H - 190, p);
+        canvas.drawText(ref, CARD_W / 2f, height - 190, p);
 
         p.setColor(MUTED);
         p.setTextSize(28);
-        canvas.drawText("مواقيتي", CARD_W / 2f, CARD_H - 110, p);
+        canvas.drawText("مواقيتي", CARD_W / 2f, height - 110, p);
         return bmp;
     }
 
