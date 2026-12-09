@@ -25,8 +25,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 
 /**
- * تقليب المصحف: السحب لفوق = الصفحة اللي بعدها، لتحت = اللي قبلها،
- * وزرار «التالي» و«السابق» بيعملوا نفس الحاجة بالظبط.
+ * المصحف بيتنقل بين الصفحات بطريقتين: سحب متصل (الصفحة اللي بعدها بتطلع تحت الحالية
+ * والسحب بيكمّل فيها)، وزرار «التالي» و«السابق» بيقلبوا على طول.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "xxhdpi")
@@ -72,16 +72,10 @@ public class MushafPagingTest {
         assertEquals(2, v.pageNumber());
 
         shotScreen(a, "paging-before.png");
-        swipe(v, H * 0.75f, H * 0.25f);          // سحب لفوق
-        assertEquals("السحب لفوق ما راحش للصفحة اللي بعدها", 3, v.pageNumber());
-        assertTrue("بعد السحب الصفحة مش مالية الشاشة: آخر سطر عند "
+        assertTrue("الصفحة مش مالية الشاشة: آخر سطر عند "
                         + v.bottomOfLastLineForTests() + " من " + v.pageHeightForTests(),
                 v.pageHeightForTests() > v.getHeight() * 0.70f
                         && v.bottomOfLastLineForTests() > v.pageHeightForTests() * 0.55f);
-        shotScreen(a, "paging-3.png");
-
-        swipe(v, H * 0.25f, H * 0.75f);          // سحب لتحت
-        assertEquals("السحب لتحت ما رجعش للصفحة اللي قبلها", 2, v.pageNumber());
 
         TextView next = findText(a.visiblePageForTests(), "التالي");
         TextView prev = findText(a.visiblePageForTests(), "السابق");
@@ -94,6 +88,35 @@ public class MushafPagingTest {
         assertTrue(prev.performClick());
         assertEquals("زرار السابق ما نفعش", 2, v.pageNumber());
         shotScreen(a, "paging-2.png");
+    }
+
+    /**
+     * السكرول المتصل: اللي بعدها بتطلع تحت الحالية، والسحب بيكمّل فيها، والرقم بيتغيّر
+     * لما نعدّي حد الصفحة بالظبط (مش لما نبدأ نسحب).
+     */
+    @Test
+    public void theSwipeIsContinuousAcrossPages() {
+        MainActivity a = open(2);
+        MushafView v = find(a.visiblePageForTests(), MushafView.class);
+        assertNotNull("المصحف مش ظاهر", v);
+        assertEquals(2, v.pageNumber());
+        assertEquals("السكرول لازم يجهز الصفحة واللي قبلها واللي بعدها", 3, v.sheetCountForTests());
+        assertEquals("الصفحة اللي بعدها لازم تبقى بعيدة بصفحة كاملة",
+                v.pageHeightForTests(), v.nextSheetTopForTests(), 2f);
+
+        // نص صفحة: لسه في الصفحة ٢، بس أول الصفحة ٣ بقى ظاهر تحت
+        v.scrollByForTests(v.pageHeightForTests() * 0.5f);
+        assertEquals("الصفحة اتقلبت بدري", 2, v.pageNumber());
+        assertTrue("السحب ما زحزحش الصفحة", v.scrollYForTests() > v.pageHeightForTests() * 0.4f);
+        shotScreen(a, "paging-between.png");
+
+        // نكمل لحد ما نعدّي حد الصفحة
+        v.scrollByForTests(v.pageHeightForTests() * 0.7f);
+        assertEquals("السحب ما كمّلش للصفحة اللي بعدها", 3, v.pageNumber());
+
+        // ونرجع لورا بالسحب
+        v.scrollByForTests(-v.pageHeightForTests() * 1.3f);
+        assertEquals("السحب لتحت ما رجعش للصفحة اللي قبلها", 2, v.pageNumber());
     }
 
     @Test

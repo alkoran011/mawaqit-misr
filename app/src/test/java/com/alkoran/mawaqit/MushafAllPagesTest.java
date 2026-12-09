@@ -41,6 +41,8 @@ public class MushafAllPagesTest {
         parent.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         parent.layout(0, 0, W, H);
+        // الاختبار ده بيقيس صفحة واحدة، فبنقفل السكرول المتصل عشان يبقى سريع
+        v.setContinuousForTests(false);
         return v;
     }
 

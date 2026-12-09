@@ -185,9 +185,9 @@ public final class MushafScreen {
 
         final Runnable[] paint = new Runnable[1];
         // رقم الصفحة والجزء واسم السورة بيتحدّثوا من نفس بيانات الصفحة اللي بتترسم
-        paint[0] = () -> {
+        final Runnable[] header = new Runnable[1];
+        header[0] = () -> {
             Mushaf.Page shown = Mushaf.page(a, current[0]);
-            view.setPage(shown);
             String surah = shown.surahNames == null ? "" : shown.surahNames.trim();
             int hizb = Mushaf.hizbOf(a, shown);
             pageChip.setText(Mushaf.arabic(current[0]) + "/" + Mushaf.arabic(Mushaf.PAGES)
@@ -201,6 +201,10 @@ public final class MushafScreen {
             // في أول صفحة مفيش «السابق»، وفي آخر صفحة مفيش «التالي»
             prev.setAlpha(current[0] <= 1 ? 0.4f : 1f);
             next.setAlpha(current[0] >= Mushaf.PAGES ? 0.4f : 1f);
+        };
+        paint[0] = () -> {
+            view.setPage(Mushaf.page(a, current[0]));
+            header[0].run();
         };
 
         // مسار واحد للتقليب: السحب والزرارين بينادوا نفس الحاجة
@@ -221,6 +225,13 @@ public final class MushafScreen {
             }
             @Override public void onSwipe(boolean nextPage) {
                 go[0].accept(nextPage ? current[0] + 1 : current[0] - 1);
+            }
+            @Override public void onPageChanged(int page) {
+                // السحب المتصل عدّى حد الصفحة: نحدّث الرقم ونحفظ آخر صفحة من غير ما
+                // نعيد ضبط الصفحة (لو عملنا كده السكرول هيرجع لأوله)
+                current[0] = page;
+                QuranReader.setLastPage(a, page);
+                header[0].run();
             }
         });
 

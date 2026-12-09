@@ -120,8 +120,11 @@ public class MushafLayoutTest {
     public void scrollingMovesWhatYouSee() throws Exception {
         Activity a = activity();
         MushafView v = render(a, 42);
-        // على الحجم العادي الصفحة كلها ظاهرة، فمفيش حاجة تتنقل
-        assertEquals("مفيش زحزحة على الحجم العادي", 0f, v.maxScrollYForTests(), 1f);
+        // على الحجم العادي الصفحة مالية الشاشة، والسكرول المتصل بيدي مساحة صفحة
+        // كاملة للصفحة اللي بعدها
+        assertEquals("مساحة السكرول لازم تسمح بصفحة كاملة تحت الحالية",
+                H, v.maxScrollYForTests(), H * 0.05f);
+        assertEquals("الصفحة بتبدأ من فوق", 0f, v.scrollYForTests(), 1f);
 
         v.setZoom(1.8f);
         assertTrue("الصفحة المكبّرة لازم تبقى أطول من الشاشة: "

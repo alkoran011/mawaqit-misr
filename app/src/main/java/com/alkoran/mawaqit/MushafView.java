@@ -26,6 +26,8 @@ public class MushafView extends View {
     public interface Listener {
         void onAyah(String ayah);
         void onSwipe(boolean next);
+        /** الصفحة اتغيّرت بالسحب المتصل (مش بالزرار) — الشريط العلوي بيتحدّث بيها. */
+        default void onPageChanged(int page) {}
     }
 
     private static Typeface quranFont, titleFont;
@@ -70,8 +72,24 @@ public class MushafView extends View {
         final List<Mushaf.Word> markers = new ArrayList<>();
     }
 
-    private final List<Placed> placed = new ArrayList<>();
-    private final List<Row> rows = new ArrayList<>();
+    private List<Placed> placed = new ArrayList<>();
+    private List<Row> rows = new ArrayList<>();
+
+    /**
+     * صفحة واحدة جوه السكرول المتصل: الحالية، واللي قبلها، واللي بعدها. كل واحدة ليها
+     * سطورها وحدود كلماتها وحجم خطها، والفرق بينهم إزاحة بمقدار صفحة واحدة.
+     */
+    private static final class Sheet {
+        Mushaf.Page page;
+        List<Row> rows = new ArrayList<>();
+        List<Placed> placed = new ArrayList<>();
+        int offset;                  // -1 اللي فوق، 0 الحالية، +1 اللي تحت
+        float textSize, lineH, titleSize, bismSize;
+    }
+
+    private final List<Sheet> sheets = new ArrayList<>();
+    /** السكرول المتصل شغال دايمًا؛ الاختبارات بتقدر تقفله عشان تقيس صفحة واحدة. */
+    private boolean continuous = true;
     private final RectF box = new RectF();
     private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
     private Typeface markerFont;
@@ -275,7 +293,32 @@ public class MushafView extends View {
     }
 
     /** أقصى مسافة زحزحة رأسية متاحة (للاختبارات: بتبان إن الصفحة أطول من الشاشة). */
-    float maxScrollYForTests() { return Math.max(0f, pageH * zoom - getHeight()); }
+    float maxScrollYForTests() { return maxScrollY(); }
+
+    /** عدد الصفحات المجهزة حاليًا (٣ في السكرول المتصل: اللي قبل، الحالية، اللي بعد). */
+    int sheetCountForTests() { return sheets.size(); }
+
+    /** إزاحة أول صفحة تحت الحالية (لازم تبقى صفحة كاملة). */
+    float nextSheetTopForTests() {
+        Sheet s = sheetWithOffset(1);
+        return s == null ? -1f : s.offset * pageH;
+    }
+
+    /** نفس مسار السحب بالظبط من غير إيماءات (للاختبارات). */
+    void scrollByForTests(float dy) {
+        scrollY += dy;
+        clampScroll();
+        advanceIfNeeded();
+        invalidate();
+    }
+
+    void setContinuousForTests(boolean on) {
+        continuous = on;
+        layoutPage(getWidth(), getHeight());
+        scrollY = 0;
+        clampScroll();
+        invalidate();
+    }
 
     /** مكان الزحزحة الرأسية الحالي (للاختبارات: السحب لازم يغيّره). */
     float scrollYForTests() { return scrollY; }
@@ -373,8 +416,7 @@ public class MushafView extends View {
     private float contentH() { return pageH * zoom; }
 
     private void layoutPage(int viewW, int viewH) {
-        placed.clear();
-        rows.clear();
+        sheets.clear();
         if (page == null || viewW <= 0 || viewH <= 0) return;
         int w = viewW, h = viewH;
 
@@ -387,9 +429,64 @@ public class MushafView extends View {
         float avail = pageW - 2 * padH;
         float linesArea = pageH - headH - footH;
 
+        // الصفحة الحالية، ومعاها اللي قبلها واللي بعدها عشان السكرول يعدّي الحدود من غير
+        // ما الصفحة تقفز: المستخدم بيسحب فيلاقي الصفحة اللي بعدها بتطلع مكانها.
+        if (continuous && page.number > 1) {
+            sheets.add(buildSheet(Mushaf.page(getContext(), page.number - 1), -1,
+                    avail, linesArea));
+        }
+        sheets.add(buildSheet(page, 0, avail, linesArea));
+        if (continuous && page.number < Mushaf.PAGES) {
+            sheets.add(buildSheet(Mushaf.page(getContext(), page.number + 1), 1,
+                    avail, linesArea));
+        }
+        if (sheets.isEmpty()) {
+            laidW = viewW;
+            laidH = viewH;
+            return;
+        }
+        activate(activeSheet());
+        laidW = viewW;
+        laidH = viewH;
+        clampScroll();
+        invalidate();
+    }
+
+    /** الصفحة اللي في وسط السكرول (اللي رقمها هو رقم الصفحة الحالية). */
+    private Sheet activeSheet() {
+        for (Sheet s : sheets) if (s.offset == 0) return s;
+        return sheets.get(0);
+    }
+
+    private Sheet sheetWithOffset(int offset) {
+        for (Sheet s : sheets) if (s.offset == offset) return s;
+        return null;
+    }
+
+    /** بنخلي الحقول تشاور على صفحة معيّنة قبل رسمها أو قياسها. */
+    private void activate(Sheet s) {
+        if (s == null) return;
+        page = s.page;
+        rows = s.rows;
+        placed = s.placed;
+        textSize = s.textSize;
+        lineH = s.lineH;
+        titleSize = s.titleSize;
+        bismSize = s.bismSize;
+    }
+
+    /**
+     * يبني سطور صفحة واحدة ويظبط حجم خطها ويرصّها. نفس كود الصفحة القديم، بس بيشتغل
+     * على الصفحة اللي بتتبعتله عشان نقدر نجهّز أكتر من صفحة في نفس الوقت.
+     */
+    private Sheet buildSheet(Mushaf.Page pg, int offset, float avail, float linesArea) {
+        Sheet s = new Sheet();
+        s.page = pg;
+        s.offset = offset;
+
         // تقسيم السطور جاي من بيانات المصحف نفسها (سطر بسطر)، مش من تدفق الكلمات
         // على عرض الشاشة: كل سطر في البيانات = سطر واحد مرسوم كوحدة واحدة.
-        for (Mushaf.Line line : page.lines) {
+        for (Mushaf.Line line : pg.lines) {
             Row row = new Row();
             row.source = line;
             if (line.title != null) {
@@ -418,13 +515,9 @@ public class MushafView extends View {
             } else {
                 continue;
             }
-            rows.add(row);
+            s.rows.add(row);
         }
-        if (rows.isEmpty()) {
-            laidW = viewW;
-            laidH = viewH;
-            return;
-        }
+        if (s.rows.isEmpty()) return s;
 
         ink.setTypeface(quranFont);
         // أكبر حجم خط بتدخل بيه أطول سطر في الصفحة جوه الهامش
@@ -435,7 +528,7 @@ public class MushafView extends View {
             float mid = (lo + hi) / 2f;
             ink.setTextSize(mid);
             float widest = 0f;
-            for (Row row : rows) {
+            for (Row row : s.rows) {
                 if (row.kind == TITLE) continue;
                 widest = Math.max(widest, ink.measureText(row.text));
             }
@@ -446,27 +539,28 @@ public class MushafView extends View {
                 hi = mid;
             }
         }
-        textSize = best;
+        s.textSize = best;
 
-        lineH = linesArea / rows.size();
+        s.lineH = linesArea / s.rows.size();
+        ink.setTextSize(s.textSize);
         Paint.FontMetrics fm = ink.getFontMetrics();
         float inkHeight = fm.descent - fm.ascent;
-        if (inkHeight > lineH * 0.94f) {
-            textSize = textSize * (lineH * 0.94f) / inkHeight;
+        if (inkHeight > s.lineH * 0.94f) {
+            s.textSize = s.textSize * (s.lineH * 0.94f) / inkHeight;
         }
-        ink.setTextSize(textSize);
+        ink.setTextSize(s.textSize);
         fm = ink.getFontMetrics();
         inkHeight = fm.descent - fm.ascent;
-        float baseOffset = (lineH - inkHeight) / 2f - fm.ascent;
-        titleSize = Math.min(textSize * 0.9f, lineH * 0.62f);
-        bismSize = textSize;
+        float baseOffset = (s.lineH - inkHeight) / 2f - fm.ascent;
+        s.titleSize = Math.min(s.textSize * 0.9f, s.lineH * 0.62f);
+        s.bismSize = s.textSize;
 
         float rightEdge = pageW - padH;
-        for (int i = 0; i < rows.size(); i++) {
-            Row row = rows.get(i);
-            float top = headH + i * lineH;
+        for (int i = 0; i < s.rows.size(); i++) {
+            Row row = s.rows.get(i);
+            float top = headH + i * s.lineH;
             row.lineTop = top;
-            row.lineBottom = top + lineH;
+            row.lineBottom = top + s.lineH;
             row.baseline = top + baseOffset;
             row.right = rightEdge;
             if (row.kind == TITLE) {
@@ -478,13 +572,13 @@ public class MushafView extends View {
                 p.width = 0f;
                 p.baseline = row.baseline;
                 p.lineTop = top;
-                p.lineBottom = top + lineH;
-                placed.add(p);
+                p.lineBottom = top + s.lineH;
+                s.placed.add(p);
                 continue;
             }
-            ink.setTextSize(textSize);
+            ink.setTextSize(s.textSize);
             row.natural = ink.measureText(row.text);
-            boolean lastOfSection = i == rows.size() - 1 || rows.get(i + 1).kind != WORD;
+            boolean lastOfSection = i == s.rows.size() - 1 || s.rows.get(i + 1).kind != WORD;
             // كل سطر ممتد من الهامش لليهامش زي المطبوع، ما عدا آخر سطر في السورة/الصفحة
             if (row.kind == BISMILLAH) {
                 // البسملة في نص الصفحة زي المطبوع، وبعرضها الطبيعي
@@ -495,7 +589,7 @@ public class MushafView extends View {
             } else {
                 row.scaleX = row.natural > 0f ? avail / row.natural : 1f;
             }
-            addWordBoxes(row);
+            addWordBoxes(row, s.placed);
             if (row.kind == WORD && !row.markers.isEmpty()) {
                 StringBuilder before = new StringBuilder();
                 for (int sIdx = 0; sIdx < row.segments.size(); sIdx++) {
@@ -510,14 +604,11 @@ public class MushafView extends View {
                 }
             }
         }
-        laidW = viewW;
-        laidH = viewH;
-        clampScroll();
-        invalidate();
+        return s;
     }
 
     /** حدود كل كلمة جوه السطر المرسوم (للمس والتمييز)، محسوبة من نص السطر نفسه. */
-    private void addWordBoxes(Row row) {
+    private void addWordBoxes(Row row, List<Placed> out) {
         float sx = row.scaleX;
         if (row.source == null || row.source.words == null || row.source.words.isEmpty()) {
             Placed p = new Placed();
@@ -528,7 +619,7 @@ public class MushafView extends View {
             p.baseline = row.baseline;
             p.lineTop = row.lineTop;
             p.lineBottom = row.lineBottom;
-            placed.add(p);
+            out.add(p);
             return;
         }
         StringBuilder prefix = new StringBuilder();
@@ -546,7 +637,7 @@ public class MushafView extends View {
             p.baseline = row.baseline;
             p.lineTop = row.lineTop;
             p.lineBottom = row.lineBottom;
-            placed.add(p);
+            out.add(p);
         }
     }
 
@@ -594,10 +685,26 @@ public class MushafView extends View {
         canvas.save();
         float cw = contentW(), ch = contentH();
         float ox = cw < w ? (w - cw) / 2f : -scrollX;
-        float oy = ch < h ? (h - ch) / 2f : -scrollY;
+        float oy = (!continuous && ch < h) ? (h - ch) / 2f : -scrollY;
         canvas.translate(ox, oy + dragY);
         canvas.scale(zoom, zoom);
 
+        // كل صفحة في السكرول بتترسم في مكانها: الحالية عند الصفر، واللي بعدها تحتها
+        // بصفحة كاملة، واللي قبلها فوقها بصفحة كاملة
+        for (Sheet sheet : sheets) {
+            activate(sheet);
+            canvas.save();
+            canvas.translate(0, sheet.offset * pageH);
+            drawSheet(canvas, w);
+            canvas.restore();
+        }
+        activate(activeSheet());
+
+        canvas.restore();
+    }
+
+    /** صفحة واحدة: الورقة، الترويسة، أرقام الآيات، والسطور. */
+    private void drawSheet(Canvas canvas, int w) {
         // الورقة: مساحة واحدة متصلة، من غير إطار ولا كارت
         paper.setColor(pageColor);
         canvas.drawRect(0, 0, pageW, pageH, paper);
@@ -660,7 +767,6 @@ public class MushafView extends View {
             canvas.restore();
         }
         ink.setTextAlign(Paint.Align.LEFT);
-        canvas.restore();
     }
 
     /** ترويسة الجزء والسورة فوق، وتذييل رقم الصفحة تحت، زي صفحة المصحف المطبوعة. */
@@ -880,15 +986,57 @@ public class MushafView extends View {
         canvas.drawLine(left - Ui.dp(getContext(), 2), y, right + Ui.dp(getContext(), 2), y, hair);
     }
 
-    private boolean canScrollY() { return contentH() > getHeight() + 1f; }
+    /** أقل زحزحة: الصفحة اللي قبلها لو موجودة، بتتحسب بالسالب. */
+    private float minScrollY() {
+        if (!continuous) return 0f;
+        return sheetWithOffset(-1) != null ? -pageH * zoom : 0f;
+    }
+
+    /** أكبر زحزحة: آخر الصفحة اللي بعدها لو موجودة. */
+    private float maxScrollY() {
+        float pagePx = pageH * zoom;
+        float bottom = pagePx;
+        if (continuous && sheetWithOffset(1) != null) bottom += pagePx;
+        return Math.max(minScrollY(), bottom - getHeight());
+    }
+
+    private boolean canScrollY() { return maxScrollY() > 0.001f || minScrollY() < -0.001f; }
 
     private boolean canScrollX() { return contentW() > getWidth() + 1f; }
 
     private void clampScroll() {
         float maxX = Math.max(0f, contentW() - getWidth());
-        float maxY = Math.max(0f, contentH() - getHeight());
         scrollX = Math.max(0f, Math.min(maxX, scrollX));
-        scrollY = Math.max(0f, Math.min(maxY, scrollY));
+        scrollY = Math.max(minScrollY(), Math.min(maxScrollY(), scrollY));
+    }
+
+    /**
+     * لو السحب عدّى حد الصفحة، بنقدّم الصفحة ونكمّل من نفس المكان بالظبط، فالانتقال
+     * بين الصفحتين بيبان كأنه ورقة واحدة متصلة مش قفزة.
+     */
+    private boolean advanceIfNeeded() {
+        if (!continuous) return false;
+        float pagePx = pageH * zoom;
+        if (pagePx <= 1f) return false;
+        if (scrollY >= pagePx - 0.5f && sheetWithOffset(1) != null) {
+            showPageAt(page.number + 1, scrollY - pagePx);
+            return true;
+        }
+        if (scrollY <= -pagePx + 0.5f && sheetWithOffset(-1) != null) {
+            showPageAt(page.number - 1, scrollY + pagePx);
+            return true;
+        }
+        return false;
+    }
+
+    private void showPageAt(int number, float keep) {
+        int t = Math.max(1, Math.min(Mushaf.PAGES, number));
+        page = Mushaf.page(getContext(), t);
+        layoutPage(getWidth(), getHeight());
+        scrollY = keep;
+        clampScroll();
+        if (listener != null) listener.onPageChanged(t);
+        invalidate();
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -919,6 +1067,7 @@ public class MushafView extends View {
                     if (canScrollY()) scrollY -= dy;
                     if (canScrollX()) scrollX -= dx;
                     clampScroll();
+                    advanceIfNeeded();
                     invalidate();
                 } else {
                     float mdy = e.getY() - downY;
@@ -944,10 +1093,9 @@ public class MushafView extends View {
                     float vy = velocity.getYVelocity();
                     float vx = velocity.getXVelocity();
                     if (fling != null) {
-                        fling.fling(Math.round(scrollX), Math.round(scrollY),
-                                -Math.round(vx), -Math.round(vy), 0,
-                                Math.round(Math.max(0f, contentW() - getWidth())),
-                                0, Math.round(Math.max(0f, contentH() - getHeight())));
+                        flingVX = -vx;
+                        flingVY = -vy;
+                        startFling();
                         postInvalidateOnAnimation();
                     }
                     if (velocity != null) { velocity.recycle(); velocity = null; }
@@ -995,11 +1143,25 @@ public class MushafView extends View {
         });
     }
 
+    private float flingVX, flingVY;
+
+    private void startFling() {
+        fling.fling(Math.round(scrollX), Math.round(scrollY),
+                Math.round(flingVX), Math.round(flingVY), 0,
+                Math.round(Math.max(0f, contentW() - getWidth())),
+                Math.round(minScrollY()), Math.round(maxScrollY()));
+    }
+
     @Override public void computeScroll() {
         if (fling != null && fling.computeScrollOffset()) {
             scrollX = fling.getCurrX();
             scrollY = fling.getCurrY();
             clampScroll();
+            if (advanceIfNeeded() && (Math.abs(flingVX) > 200f || Math.abs(flingVY) > 200f)) {
+                // بنكمّل بنفس سرعة السحب من مكان الصفحة الجديدة
+                fling.forceFinished(true);
+                startFling();
+            }
             postInvalidateOnAnimation();
         }
     }
@@ -1007,18 +1169,22 @@ public class MushafView extends View {
     private Placed hitTest(float x, float y) {
         float cw = contentW(), ch = contentH();
         float ox = cw < getWidth() ? (getWidth() - cw) / 2f : -scrollX;
-        float oy = ch < getHeight() ? (getHeight() - ch) / 2f : -scrollY;
+        float oy = (!continuous && ch < getHeight()) ? (getHeight() - ch) / 2f : -scrollY;
         float px = (x - ox) / zoom;
         float py = (y - oy) / zoom;
         Placed best = null;
         float bestDist = Float.MAX_VALUE;
-        for (Placed p : placed) {
-            if (p.kind != WORD && p.kind != AYAH_MARK) continue;
-            if (p.ayah == null) continue;
-            if (py >= p.lineTop && py <= p.lineBottom && px >= p.x - Ui.dp(getContext(), 3)
-                    && px <= p.x + p.width + Ui.dp(getContext(), 3)) {
-                float d = Math.abs(px - (p.x + p.width / 2f));
-                if (d < bestDist) { bestDist = d; best = p; }
+        for (Sheet s : sheets) {
+            float shift = s.offset * pageH;
+            for (Placed p : s.placed) {
+                if (p.kind != WORD && p.kind != AYAH_MARK) continue;
+                if (p.ayah == null) continue;
+                float ly = py - shift;
+                if (ly >= p.lineTop && ly <= p.lineBottom && px >= p.x - Ui.dp(getContext(), 3)
+                        && px <= p.x + p.width + Ui.dp(getContext(), 3)) {
+                    float d = Math.abs(px - (p.x + p.width / 2f));
+                    if (d < bestDist) { bestDist = d; best = p; }
+                }
             }
         }
         return best;
