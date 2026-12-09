@@ -37,7 +37,7 @@ public class DuasAuditTest {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
-    private JSONArray items(Activity a) {
+    private JSONArray items(Activity a) throws Exception {
         JSONArray out = new JSONArray();
         JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
         for (int i = 0; i < cats.length(); i++) {
@@ -52,7 +52,7 @@ public class DuasAuditTest {
         return out;
     }
 
-    private List<String> allowlist(Activity a) {
+    private List<String> allowlist(Activity a) throws Exception {
         List<String> out = new ArrayList<>();
         JSONArray list = ContentUi.array(
                 new JSONObject(ContentUi.read(a, "content/duas-allowlist.json")), "exceptions");
@@ -66,7 +66,7 @@ public class DuasAuditTest {
     }
 
     @Test
-    public void everyDuaHasABodyThatIsNotTheCategoryTitle() {
+    public void everyDuaHasABodyThatIsNotTheCategoryTitle() throws Exception {
         Activity a = activity();
         JSONArray all = items(a);
         assertTrue("مفيش أدعية", all.length() > 300);
@@ -81,7 +81,7 @@ public class DuasAuditTest {
     }
 
     @Test
-    public void everyDuaHasASourceWithANumber() {
+    public void everyDuaHasASourceWithANumber() throws Exception {
         Activity a = activity();
         JSONArray all = items(a);
         List<String> allowed = allowlist(a);
@@ -100,7 +100,7 @@ public class DuasAuditTest {
     }
 
     @Test
-    public void theExplanationIsSeparateFromTheSource() {
+    public void theExplanationIsSeparateFromTheSource() throws Exception {
         Activity a = activity();
         JSONArray all = items(a);
         for (int i = 0; i < all.length(); i++) {
@@ -117,7 +117,7 @@ public class DuasAuditTest {
     }
 
     @Test
-    public void noDuaMixesFeminineAndMasculineAddress() {
+    public void noDuaMixesFeminineAndMasculineAddress() throws Exception {
         Activity a = activity();
         for (String file : new String[]{"content/duas.json", "content/adhkar.json"}) {
             JSONObject root = new JSONObject(ContentUi.read(a, file));
@@ -127,7 +127,7 @@ public class DuasAuditTest {
         }
     }
 
-    private void scan(Object node, List<String> bad) {
+    private void scan(Object node, List<String> bad) throws Exception {
         if (node instanceof JSONObject) {
             JSONObject o = (JSONObject) node;
             for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
@@ -145,7 +145,7 @@ public class DuasAuditTest {
     }
 
     @Test
-    public void noDuaMentionsTheProduct() {
+    public void noDuaMentionsTheProduct() throws Exception {
         Activity a = activity();
         for (String file : new String[]{"content/duas.json", "content/adhkar.json"}) {
             JSONObject root = new JSONObject(ContentUi.read(a, file));
@@ -155,7 +155,7 @@ public class DuasAuditTest {
         }
     }
 
-    private void scanProduct(Object node, List<String> bad) {
+    private void scanProduct(Object node, List<String> bad) throws Exception {
         if (node instanceof JSONObject) {
             JSONObject o = (JSONObject) node;
             for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
@@ -178,7 +178,7 @@ public class DuasAuditTest {
     }
 
     @Test
-    public void theCountsInTheAppMatchTheFile() {
+    public void theCountsInTheAppMatchTheFile() throws Exception {
         Activity a = activity();
         assertEquals("كل دعاء في الملف لازم يكون في الشاشة", items(a).length(),
                 DuaShare.all(a).size());
