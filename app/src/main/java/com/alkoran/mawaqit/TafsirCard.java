@@ -48,27 +48,24 @@ final class TafsirCard {
         src.setContentDescription("مصدر التفسير");
         card.addView(src);
 
-        LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        Ui.rtl(row);
-        TextView open = chip(a, "اقرأ في المصدر", true);
-        TextView other = chip(a, "غيّر المفسّر", false);
-        TextView outside = chip(a, "الميسر على الموقع", false);
-        LinearLayout.LayoutParams w = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        w.topMargin = Ui.dp(a, 10);
-        row.addView(open, w);
-        LinearLayout.LayoutParams w2 = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        w2.topMargin = Ui.dp(a, 10);
-        w2.setMarginStart(Ui.dp(a, 6));
-        row.addView(other, w2);
-        LinearLayout.LayoutParams w3 = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        w3.topMargin = Ui.dp(a, 10);
-        w3.setMarginStart(Ui.dp(a, 6));
-        row.addView(outside, w3);
-        card.addView(row);
+        // الأزرار تحت بعض بعرض الكارت، بنفس ستايل أزرار شيت الآية اللي بتظهر صح
+        LinearLayout open = chip(a, "اقرأ في المصدر", true);
+        LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        oLp.topMargin = Ui.dp(a, 10);
+        card.addView(open, oLp);
+
+        LinearLayout other = chip(a, "غيّر المفسّر", false);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rLp.topMargin = Ui.dp(a, 8);
+        card.addView(other, rLp);
+
+        LinearLayout outside = chip(a, "الميسر على الموقع", false);
+        LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        uLp.topMargin = Ui.dp(a, 8);
+        card.addView(outside, uLp);
 
         final TafsirSources.Source[] current = {initial};
         final Runnable[] load = new Runnable[1];
@@ -134,14 +131,16 @@ final class TafsirCard {
                 + "\n\n… باقي التفسير على موقع المصدر.";
     }
 
-    private static TextView chip(Activity a, String label, boolean primary) {
-        TextView t = Ui.text(a, label, 11, primary ? Ui.BG : Ui.GOLD,
-                primary ? Typeface.DEFAULT_BOLD : Ui.body(a));
+    private static LinearLayout chip(Activity a, String label, boolean primary) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackground(Ui.rounded(a, primary ? Ui.CARD_ALT : Ui.CARD, 30,
+                primary ? Ui.GOLD_DEEP : Ui.BORDER, 1));
+        box.setContentDescription(label);
+        TextView t = Ui.text(a, label, 12, primary ? Ui.GOLD : Ui.TEXT, Ui.body(a));
         t.setGravity(Gravity.CENTER);
-        t.setSingleLine(true);
-        t.setBackground(Ui.rounded(a, primary ? Ui.GOLD : Ui.CARD, Ui.R_CHIP,
-                primary ? Ui.GOLD : Ui.BORDER, 1));
-        t.setPadding(Ui.dp(a, 8), Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10));
-        return t;
+        box.addView(t);
+        return box;
     }
 }

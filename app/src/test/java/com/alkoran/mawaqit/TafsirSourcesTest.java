@@ -147,7 +147,12 @@ public class TafsirSourcesTest {
         assertNotNull("اسم المفسّر مش مكتوب",
                 findText(sheet, "المصدر: الحافظ ابن كثير"));
         assertNotNull("رابط المصدر مش مكتوب", findText(sheet, "tafsir.app"));
-        assertNotNull("زرار المصدر مش موجود", findText(sheet, "اقرأ في المصدر"));
+        View openChip = findByDescription(sheet, "اقرأ في المصدر");
+        assertNotNull("زرار المصدر مش موجود", openChip);
+        TextView chipLabel = (TextView) findText(openChip, "اقرأ في المصدر");
+        assertNotNull("نص زرار المصدر فاضي", chipLabel);
+        assertTrue("زرار المصدر متقصّص ومش باين فيه نص: " + chipLabel.getHeight() + "px",
+                chipLabel.getHeight() >= Ui.dp(ctx(), 14));
         assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
 
         tall(sheet, "quran-ayah-tafsir.png");
@@ -235,6 +240,21 @@ public class TafsirSourcesTest {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
         }
+    }
+
+
+    private static View findByDescription(View v, String description) {
+        if (description.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) {
+            return v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View found = findByDescription(g.getChildAt(i), description);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static View findText(View v, String needle) {
