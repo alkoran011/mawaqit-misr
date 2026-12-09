@@ -112,7 +112,7 @@ public final class TasbihScreen {
         body.setPadding(Ui.dp(a, 16), Ui.dp(a, 4), Ui.dp(a, 16), Ui.dp(a, 24));
 
         if (kinds.isEmpty()) {
-            body.addView(Ui.text(a, "مفيش أذكار متاحة", 16, Ui.TEXT, Ui.body(a)));
+            body.addView(Ui.emptyState(a, "مفيش أذكار متاحة", null), Ui.cardLp(a, 8));
             page.addView(body, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             return page;

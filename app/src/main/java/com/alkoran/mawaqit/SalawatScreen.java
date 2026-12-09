@@ -117,7 +117,7 @@ public final class SalawatScreen {
 
         List<JSONObject> items = items(a);
         if (items.isEmpty()) {
-            body.addView(Ui.text(a, "مفيش أذكار متاحة", 14, Ui.MUTED, Ui.body(a)));
+            body.addView(Ui.emptyState(a, "مفيش أذكار متاحة", null), Ui.cardLp(a, 8));
         }
         for (JSONObject it : items) {
             body.addView(card(a, it));

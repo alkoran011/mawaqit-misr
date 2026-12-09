@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- أندرويد ١٢ وفوق بيرسم شاشة بداية من النظام؛ نخلّيها بنفس هوية الأيقونة
+         بدل ما النظام يحط أيقونة على خلفية افتراضية. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_navy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">@color/accent_dark</item>
+        <item name="android:colorControlActivated">@color/accent_dark</item>
+        <item name="android:colorControlNormal">@color/control_normal_dark</item>
+        <item name="android:colorControlHighlight">@color/ripple_gold</item>
+        <item name="android:colorEdgeEffect">@color/accent_dark</item>
+    </style>
+
+    <style name="AppTheme.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_navy</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:statusBarColor">@color/bg_light</item>
+        <item name="android:navigationBarColor">@color/bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">@color/accent_light</item>
+        <item name="android:colorControlActivated">@color/accent_light</item>
+        <item name="android:colorControlNormal">@color/control_normal_light</item>
+        <item name="android:colorControlHighlight">@color/ripple_gold_light</item>
+        <item name="android:colorEdgeEffect">@color/accent_light</item>
+    </style>
+</resources>

@@ -123,6 +123,27 @@ public class SectionsShotsTest {
         assertTrue(new File(dir, "zakat-source.png").length() > 5000);
     }
 
+    /** حالة «فاضي»: المنشورات على جهاز جديد مفيهاش ولا منشور. */
+    @Test
+    public void emptyStateShot() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.showPageForTests(15);
+        View decor = a.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, W, H);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        decor.draw(canvas);
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "empty-posts.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, "empty-posts.png").length() > 5000);
+    }
+
     private static android.widget.ScrollView findScroll(View v) {
         if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
         if (v instanceof android.view.ViewGroup) {

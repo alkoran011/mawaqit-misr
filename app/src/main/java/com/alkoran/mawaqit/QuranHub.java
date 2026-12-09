@@ -244,13 +244,8 @@ public final class QuranHub {
 
         String mark = QuranReader.mark(a);
         if (mark == null) {
-            LinearLayout empty = Ui.card(a, false);
-            empty.addView(Ui.text(a, "مفيش علامات لسه", 15, Ui.TEXT, Ui.display(a)));
-            TextView hint = Ui.text(a, "علّم آية من جوه المصحف وهتلاقيها هنا",
-                    11, Ui.MUTED, Ui.body(a));
-            hint.setPadding(0, Ui.dp(a, 6), 0, 0);
-            empty.addView(hint);
-            body.addView(empty, Ui.cardLp(a, 10));
+            body.addView(Ui.emptyState(a, "مفيش علامات لسه",
+                    "علّم آية من جوه المصحف وهتلاقيها هنا"), Ui.cardLp(a, 10));
         } else {
             final int pageNo = QuranReader.markPage(a);
             LinearLayout card = Ui.card(a, true);
