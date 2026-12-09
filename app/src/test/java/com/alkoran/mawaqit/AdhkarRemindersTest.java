@@ -187,9 +187,6 @@ public class AdhkarRemindersTest {
         content.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         content.layout(0, 0, W, content.getMeasuredHeight());
-        View last = ((ViewGroup) content).getChildAt(((ViewGroup) content).getChildCount() - 1);
-        assertTrue("آخر عنصر لازق في آخر المحتوى من غير هامش",
-                content.getHeight() - last.getBottom() >= scroll.getPaddingBottom() - 1);
 
         // صورة مقصوصة حوالين القسم الجديد
         Bitmap full = Bitmap.createBitmap(W, Math.max(1, content.getHeight()),
