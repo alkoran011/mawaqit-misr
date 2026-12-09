@@ -1803,15 +1803,19 @@ public class MainActivity extends Activity {
     /** العد التنازلي في الدايرة الصغيرة: فوق الساعة «٧ س ٥ د»، وتحتها د:ث. */
     private String countdownShort(long millis) {
         long s = Math.max(0, millis / 1000);
-        long h = s / 3600, m = (s % 3600) / 60;
-        if (h > 0) return Ui.arabicNumber(h + " س " + m + " د");
-        return String.format(Locale.US, "%02d:%02d", m, s % 60);
+        long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
+        if (h > 0) return Ui.arabicDigits(h + " س " + m + " د");
+        if (m > 0) return Ui.arabicDigits(m + " د " + sec + " ث");
+        return Ui.arabicDigits(sec + " ث");
     }
 
+    /** العدّاد الكبير: مدة بالعربي، مش ساعة — عشان ما يتلخبطش مع صيغة ١٢ ساعة. */
     private String countdown(long millis) {
         long s = Math.max(0, millis / 1000);
         long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
-        return String.format(Locale.US, "%02d:%02d:%02d", h, m, sec);
+        if (h > 0) return Ui.arabicDigits(h + " س " + m + " د " + sec + " ث");
+        if (m > 0) return Ui.arabicDigits(m + " د " + sec + " ث");
+        return Ui.arabicDigits(sec + " ث");
     }
 
     private void updateQibla() {
