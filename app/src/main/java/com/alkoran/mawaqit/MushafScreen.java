@@ -109,6 +109,9 @@ public final class MushafScreen {
         // ---- page
         final MushafView view = new MushafView(a);
         view.setZoom(PrayerScheduler.prefs(a).getFloat("mushaf_zoom", 1f));
+        // شكل رقم الآية: وردة زي المطبوع (الافتراضي) أو قوسين — الاختيار بيتحفظ
+        view.setParensMarks("parens".equals(
+                PrayerScheduler.prefs(a).getString("mushaf_marks", "rosette")));
 
         final Runnable[] markSize = new Runnable[1];
         markSize[0] = () -> {
@@ -167,8 +170,17 @@ public final class MushafScreen {
         final TextView zoomBtn = chip(a, "تكبير", false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
+        final TextView marksBtn = chip(a, view.parensMarks() ? "الرقم: قوسين" : "الرقم: وردة", false);
+        marksBtn.setOnClickListener(v -> {
+            boolean on = !view.parensMarks();
+            view.setParensMarks(on);
+            PrayerScheduler.prefs(a).edit()
+                    .putString("mushaf_marks", on ? "parens" : "rosette").apply();
+            marksBtn.setText(on ? "الرقم: قوسين" : "الرقم: وردة");
+        });
         bar.addView(index, lp);
         bar.addView(zoomBtn, lp);
+        bar.addView(marksBtn, lp);
         root.addView(bar);
 
         final Runnable[] paint = new Runnable[1];

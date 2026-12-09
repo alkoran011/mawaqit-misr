@@ -72,6 +72,8 @@ public class MushafView extends View {
     private final RectF box = new RectF();
     private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
     private Typeface markerFont;
+    /** شكل رقم الآية: وردة زي المطبوع (الافتراضي) أو قوسين. */
+    private boolean parensMarks;
     private float pageW = 1f, pageH = 1f;
     private int laidW = -1, laidH = -1;
 
@@ -136,6 +138,14 @@ public class MushafView extends View {
     }
 
     public void setListener(Listener l) { this.listener = l; }
+
+    /** true = رقم الآية بين قوسين، false = وردة زي المصحف المطبوع. */
+    public void setParensMarks(boolean on) {
+        parensMarks = on;
+        invalidate();
+    }
+
+    public boolean parensMarks() { return parensMarks; }
 
     /** 1 = الصفحة على قد الشاشة، وأكتر = تقريب على نفس الصفحة. */
     public void setZoom(float z) {
@@ -512,19 +522,23 @@ public class MushafView extends View {
 
         // وردة الآية: خط أميري قرآن بيرسم الرقم لوحده من غير وردة، فالوردة بنرسمها
         // بإيدينا على ارتفاع السطر، والرقم جواها أصغر من وزن النص
-        // رقم الآية بين قوسين بعد آخر كلمة فيها، زي المصحف المطبوع
-        for (Placed p : placed) {
-            if (p.kind != AYAH_MARK) continue;
-            String num = digitsOf(p.text);
-            if (num.isEmpty()) continue;
-            ink.setTextAlign(Paint.Align.CENTER);
-            ink.setTypeface(markerFont);
-            ink.setTextSize(Math.min(textSize * 0.82f, lineH * 0.60f));
-            ink.setColor(inkColor);
-            Paint.FontMetrics nf = ink.getFontMetrics();
-            float cx = p.x + p.width / 2f;
-            float cy = (p.lineTop + p.lineBottom) / 2f;
-            canvas.drawText("(" + num + ")", cx, cy - (nf.ascent + nf.descent) / 2f, ink);
+        // رقم الآية: وردة مزخرفة زي المطبوع، أو قوسين لو المستخدم اختار كده
+        if (parensMarks) {
+            for (Placed p : placed) {
+                if (p.kind != AYAH_MARK) continue;
+                String num = digitsOf(p.text);
+                if (num.isEmpty()) continue;
+                ink.setTextAlign(Paint.Align.CENTER);
+                ink.setTypeface(markerFont);
+                ink.setTextSize(Math.min(textSize * 0.82f, lineH * 0.60f));
+                ink.setColor(inkColor);
+                Paint.FontMetrics nf = ink.getFontMetrics();
+                float cx = p.x + p.width / 2f;
+                float cy = (p.lineTop + p.lineBottom) / 2f;
+                canvas.drawText("(" + num + ")", cx, cy - (nf.ascent + nf.descent) / 2f, ink);
+            }
+        } else {
+            drawRosettes(canvas);
         }
         ink.setTextAlign(Paint.Align.RIGHT);
         ink.setTextSize(textSize);
@@ -602,6 +616,41 @@ public class MushafView extends View {
         gold.setStrokeWidth(Ui.dp(getContext(), 1));
         canvas.drawLine(padH * 0.6f, midY, pageW / 2f - textHalf, midY, gold);
         canvas.drawLine(pageW / 2f + textHalf, midY, pageW - padH * 0.6f, midY, gold);
+    }
+
+    /**
+     * وردة رقم الآية زي المصحف المطبوع: دايرة ذهبية بحجم السطر، والرقم في نصها
+     * بالظبط (المحاذاة الرأسية محسوبة على خط الأساس مش على الصندوق).
+     */
+    private void drawRosettes(Canvas canvas) {
+        float dp = getResources().getDisplayMetrics().density;
+        for (Placed p : placed) {
+            if (p.kind != AYAH_MARK) continue;
+            String num = digitsOf(p.text);
+            if (num.isEmpty()) continue;
+            float r = Math.min(p.width * 0.62f, Math.min(textSize * 0.42f, lineH * 0.34f));
+            float cx = p.x + p.width / 2f;
+            float cy = (p.lineTop + p.lineBottom) / 2f;
+            rosette.setStyle(Paint.Style.FILL);
+            rosette.setColor(night ? 0x33E8C46A : 0x1FE8C46A);
+            canvas.drawCircle(cx, cy, r, rosette);
+            rosette.setStyle(Paint.Style.STROKE);
+            rosette.setStrokeWidth(Math.max(1f, 0.9f * dp));
+            rosette.setColor(night ? 0xCCE8C46A : 0x99C9A24A);
+            canvas.drawCircle(cx, cy, r, rosette);
+            rosette.setStrokeWidth(Math.max(0.8f, 0.5f * dp));
+            rosette.setColor(night ? 0x88E8C46A : 0x66B8952F);
+            canvas.drawCircle(cx, cy, r * 0.78f, rosette);
+
+            ink.setTextAlign(Paint.Align.CENTER);
+            ink.setTypeface(markerFont);
+            ink.setTextSize(r * (num.length() > 2 ? 1.02f : 1.18f));
+            ink.setColor(inkColor);
+            Paint.FontMetrics fm = ink.getFontMetrics();
+            // نص الرقم في وسط الدايرة: منتصف الارتفاع المرئي للحروف
+            float baseline = cy - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(num, cx, baseline, ink);
+        }
     }
 
     /** علامة الآية: وردة مزخرفة وفيها رقمها بالعربي. */
