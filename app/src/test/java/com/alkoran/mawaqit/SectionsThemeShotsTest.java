@@ -30,7 +30,8 @@ public class SectionsThemeShotsTest {
         int[][] pages = {{12, 0}, {7, 0}, {20, 0}};
         String[] names = {"fiqh", "zakat", "asma"};
         for (boolean dark : new boolean[]{false, true}) {
-            Ui.applyTheme(RuntimeEnvironment.getApplication(), Ui.THEME_CURRENT, dark);
+            Ui.setMode(RuntimeEnvironment.getApplication(),
+                    dark ? Ui.MODE_DARK : Ui.MODE_LIGHT);
             MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
             for (int i = 0; i < pages.length; i++) {
                 a.showPageForTests(pages[i][0]);
@@ -51,6 +52,14 @@ public class SectionsThemeShotsTest {
                 assertTrue(name, new File(dir, name).length() > 5000);
             }
         }
-        Ui.applyTheme(RuntimeEnvironment.getApplication(), Ui.THEME_CURRENT, true);
+        // الصور لازم تختلف فعلًا، وإلا يبقى الثيم ما اتغيّرش والصور بتكدب
+        File dir = new File("build/screenshots");
+        for (String n : names) {
+            byte[] l = java.nio.file.Files.readAllBytes(new File(dir, n + "-light.png").toPath());
+            byte[] d = java.nio.file.Files.readAllBytes(new File(dir, n + "-dark.png").toPath());
+            assertTrue("صور " + n + " الفاتح والغامق متطابقة — الثيم ما اتطبّقش",
+                    !java.util.Arrays.equals(l, d));
+        }
+        Ui.setMode(RuntimeEnvironment.getApplication(), Ui.MODE_DARK);
     }
 }
