@@ -185,10 +185,13 @@ public final class Ui {
         if (root == null) return;
         if (root instanceof Switch) {
             Switch sw = (Switch) root;
-            sw.setThumbTintList(ColorStateList.valueOf(GOLD));
+            // المقفول رمادي والمفتوح ذهبي، والتراك بلون واضح في الوضعين
+            sw.setThumbTintList(new ColorStateList(
+                    new int[][]{{android.R.attr.state_checked}, {}},
+                    new int[]{GOLD, MUTED}));
             sw.setTrackTintList(new ColorStateList(
                     new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{(GOLD & 0x00FFFFFF) | 0x8C000000, (MUTED & 0x00FFFFFF) | 0x4D000000}));
+                    new int[]{(GOLD & 0x00FFFFFF) | 0x99000000, (BORDER & 0x00FFFFFF) | 0xE6000000}));
         } else if (root instanceof CompoundButton) {
             ((CompoundButton) root).setButtonTintList(ColorStateList.valueOf(GOLD));
         }
