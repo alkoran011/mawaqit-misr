@@ -98,7 +98,7 @@ public final class ContentScreens {
         Ui.paintBackground(page);
         page.addView(pageHeader(a, "الأذكار"));
 
-        final JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
+        final JSONArray sections = ContentUi.visibleSections(ContentUi.adhkar(a));
         ListView list = new ListView(a);
         list.setDivider(null);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
@@ -116,7 +116,8 @@ public final class ContentScreens {
                 TextView c = Ui.text(a, DuaScreen.arabic(count) + " ذكر", 12, Ui.GOLD, Ui.body(a));
                 c.setPadding(0, Ui.dp(a, 4), 0, 0);
                 card.addView(c);
-                card.setOnClickListener(v -> openSection(host, i));
+                final JSONObject picked = sec;
+                card.setOnClickListener(v -> openSection(host, picked));
                 card.setLayoutParams(Ui.cardLp(a, 8));
                 return card;
             }
@@ -127,9 +128,8 @@ public final class ContentScreens {
         return host;
     }
 
-    private static void openSection(FrameLayout host, int index) {
+    private static void openSection(FrameLayout host, JSONObject sec) {
         Activity a = (Activity) host.getContext();
-        JSONObject sec = ContentUi.array(ContentUi.adhkar(a), "sections").optJSONObject(index);
         if (sec == null) return;
         host.addView(sectionView(a, sec));
     }
@@ -147,13 +147,16 @@ public final class ContentScreens {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 16), Ui.dp(a, 20));
 
+        final Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+        body.removeAllViews();
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i);
             if (item == null) continue;
 
             LinearLayout card = Ui.card(a, false);
-            TextView text = Ui.text(a, item.optString("text"), 16, Ui.TEXT, Ui.body(a));
-            text.setLineSpacing(Ui.dp(a, 5), 1f);
+            TextView text = Ui.text(a, item.optString("text"), TextSize.sp(a, 16), Ui.TEXT, Ui.body(a));
+            text.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 5)), 1f);
             card.addView(text);
 
             LinearLayout row = Ui.row(a);
@@ -179,6 +182,9 @@ public final class ContentScreens {
 
             body.addView(card, Ui.cardLp(a, 8));
         }
+        };
+        page.addView(TextSize.chips(a, () -> fill[0].run()));
+        fill[0].run();
 
         page.addView(scroller(a, body), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -224,7 +230,7 @@ public final class ContentScreens {
             TextView v = Ui.text(a, isolateLatin(t), 13.5f, Ui.TEXT, Ui.body(a));
             v.setTextDirection(View.TEXT_DIRECTION_RTL);
             v.setGravity(Gravity.RIGHT | Gravity.TOP);
-            v.setLineSpacing(Ui.dp(a, 6), 1f);
+            v.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 6)), 1f);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = Ui.dp(a, 12);
@@ -380,7 +386,7 @@ public final class ContentScreens {
             if (v == null) continue;
             LinearLayout card = Ui.card(a, false);
             TextView t = Ui.text(a, v.optString("text"), 17, Ui.TEXT, Ui.body(a));
-            t.setLineSpacing(Ui.dp(a, 6), 1f);
+            t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 6)), 1f);
             card.addView(t);
             TextView ref = Ui.text(a, v.optString("ref"), 11, Ui.MUTED, Ui.body(a));
             ref.setPadding(0, Ui.dp(a, 6), 0, 0);
@@ -691,7 +697,7 @@ public final class ContentScreens {
                 String text = b.optString("t");
                 if (text.isEmpty()) continue;
                 TextView t = Ui.text(a, text, 15, Ui.TEXT, Ui.body(a));
-                t.setLineSpacing(Ui.dp(a, 6), 1f);
+                t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 6)), 1f);
                 t.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 6));
                 body.addView(t);
             }
@@ -866,7 +872,7 @@ public final class ContentScreens {
             card.addView(head);
 
             TextView t = Ui.text(a, it.optString("text"), 16, Ui.TEXT, Ui.body(a));
-            t.setLineSpacing(Ui.dp(a, 7), 1f);
+            t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 7)), 1f);
             t.setPadding(0, Ui.dp(a, 6), 0, 0);
             card.addView(t);
 
@@ -1185,7 +1191,7 @@ public final class ContentScreens {
                 LinearLayout card = Ui.card(a, false);
                 card.addView(Ui.text(a, "حديث " + digits(it.number), 12, Ui.GOLD, Ui.body(a)));
                 TextView t = Ui.text(a, it.text, TextSize.sp(a, 16), Ui.TEXT, Ui.body(a));
-                t.setLineSpacing(Ui.dp(a, 6), 1f);
+                t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 6)), 1f);
                 t.setPadding(0, Ui.dp(a, 6), 0, 0);
                 card.addView(t);
 
@@ -1249,7 +1255,7 @@ public final class ContentScreens {
             String p = para.trim();
             if (p.isEmpty()) continue;
             TextView t = Ui.text(a, p, 16, Ui.TEXT, Ui.body(a));
-            t.setLineSpacing(Ui.dp(a, 7), 1f);
+            t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 7)), 1f);
             body.addView(t, Ui.cardLp(a, 8));
         }
         page.addView(scroller(a, body), new LinearLayout.LayoutParams(
@@ -1292,7 +1298,7 @@ public final class ContentScreens {
                 card.addView(Ui.text(a, (col == null ? "" : col.optString("name")) + " — "
                         + (bk == null ? "" : bk.optString("name")), 12, Ui.GOLD, Ui.body(a)));
                 TextView t = Ui.text(a, it.text, 15, Ui.TEXT, Ui.body(a));
-                t.setLineSpacing(Ui.dp(a, 5), 1f);
+                t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 5)), 1f);
                 t.setPadding(0, Ui.dp(a, 4), 0, 0);
                 card.addView(t);
                 card.addView(Ui.text(a, "حديث " + digits(it.number), 11, Ui.MUTED, Ui.body(a)));
@@ -1405,7 +1411,7 @@ public final class ContentScreens {
         String text = h.text;
         if (text.length() > 700) text = text.substring(0, 700) + "…";
         TextView t = Ui.text(a, text, TextSize.sp(a, 15), Ui.TEXT, Ui.body(a));
-        t.setLineSpacing(Ui.dp(a, 5), 1f);
+        t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 5)), 1f);
         t.setPadding(0, Ui.dp(a, 6), 0, 0);
         card.addView(t);
         TextView src = Ui.text(a, "المصدر: " + h.source, 10, Ui.MUTED, Ui.body(a));
@@ -1562,7 +1568,7 @@ public final class ContentScreens {
         for (String para : st.optString("text").split("\n\n")) {
             if (para.trim().isEmpty()) continue;
             TextView t = Ui.text(a, para.trim(), TextSize.sp(a, 16), Ui.TEXT, Ui.body(a));
-            t.setLineSpacing(Ui.dp(a, 7), 1f);
+            t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 7)), 1f);
             t.setPadding(0, 0, 0, Ui.dp(a, 10));
             text.addView(t);
         }

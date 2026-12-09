@@ -290,6 +290,12 @@ public final class Ui {
     }
 
     public static void paintBackground(View v) {
+        // وضع القراءة: ورقة سادة، من غير نقش ولا تدرّج ولا خلفية
+        if (TextSize.reading(v.getContext())) {
+            v.setBackground(new ThemeBg(BG, BG2, false, 0, 0f,
+                    v.getResources().getDisplayMetrics().density * 96f));
+            return;
+        }
         if (wallpaper >= 0 && wallpaper < WALLPAPERS.length) {
             int[] pair = wallpaperPair(wallpaper);
             v.setBackground(new ThemeBg(pair[0], pair[1], true, patternColor, patternAlpha,

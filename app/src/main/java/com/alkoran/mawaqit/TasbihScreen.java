@@ -62,7 +62,7 @@ public final class TasbihScreen {
     static List<Kind> kinds(Activity a) {
         List<Kind> out = new ArrayList<>();
         List<JSONObject> items = new ArrayList<>();
-        JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
+        JSONArray sections = ContentUi.visibleSections(ContentUi.adhkar(a));
         for (int i = 0; i < sections.length(); i++) {
             JSONArray list = ContentUi.array(sections.optJSONObject(i), "items");
             for (int k = 0; k < list.length(); k++) {

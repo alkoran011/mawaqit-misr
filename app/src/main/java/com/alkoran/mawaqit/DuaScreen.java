@@ -97,7 +97,7 @@ public final class DuaScreen {
             card.addView(c);
         }
         TextView t = Ui.text(a, pick.text, TextSize.sp(a, 17), Ui.TEXT, Ui.body(a));
-        t.setLineSpacing(Ui.dp(a, 7), 1f);
+        t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 7)), 1f);
         card.addView(t);
 
         LinearLayout row = Ui.row(a);
@@ -194,7 +194,7 @@ public final class DuaScreen {
             card.addView(c);
         }
         TextView t = Ui.text(a, text, TextSize.sp(a, 17), Ui.TEXT, Ui.body(a));
-        t.setLineSpacing(Ui.dp(a, 7), 1f);
+        t.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 7)), 1f);
         card.addView(t);
 
         String notes = rawNotes == null ? "" : rawNotes.trim();

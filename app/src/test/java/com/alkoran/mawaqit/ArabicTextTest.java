@@ -111,7 +111,7 @@ public class ArabicTextTest {
         JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
         for (int i = 0; i < sections.length(); i++) {
             JSONObject sec = sections.optJSONObject(i);
-            if (sec == null) continue;
+            if (sec == null || sec.optBoolean("hidden", false)) continue;
             check("قسم " + sec.optString("id"), layout(ContentScreens.sectionView(a, sec)));
         }
 

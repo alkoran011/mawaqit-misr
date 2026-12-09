@@ -156,12 +156,26 @@ public class AboutTest {
                     it.optString("source").matches(".*[0-9\u0660-\u0669].*"));
         }
 
-        // ومفيش قسم أذكار فاضي بعد التدقيق
+        // ومفيش قسم أذكار ظاهر فاضي بعد التدقيق
         JSONArray sections = ContentUi.array(ContentUi.adhkar(a), "sections");
+        JSONObject deceasedAdhkar = null;
         for (int i = 0; i < sections.length(); i++) {
             JSONObject s = sections.optJSONObject(i);
+            if (s != null && "dua_deceased".equals(s.optString("id"))) deceasedAdhkar = s;
+            if (s == null || s.optBoolean("hidden", false)) continue;
             assertTrue("قسم فاضي: " + s.optString("title"),
                     ContentUi.array(s, "items").length() > 0);
+        }
+
+        // قسم أدعية المتوفى في الأذكار لسه في الملف، مخفي، وفاضي (طلب محمد)
+        assertNotNull("قسم أدعية المتوفى في الأذكار اتشال من الملف", deceasedAdhkar);
+        assertTrue("قسم أدعية المتوفى مش مخفي", deceasedAdhkar.optBoolean("hidden", false));
+        assertEquals("قسم أدعية المتوفى المخفي فيه نصوص",
+                0, ContentUi.array(deceasedAdhkar, "items").length());
+        JSONArray visible = ContentUi.visibleSections(ContentUi.adhkar(a));
+        for (int i = 0; i < visible.length(); i++) {
+            assertTrue("القسم المخفي ظاهر في الشاشة",
+                    !"dua_deceased".equals(visible.optJSONObject(i).optString("id")));
         }
     }
 

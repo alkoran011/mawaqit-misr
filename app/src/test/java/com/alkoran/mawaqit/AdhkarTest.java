@@ -70,6 +70,12 @@ public class AdhkarTest {
             assertTrue("معرّف مكرر " + id, ids.add(id));
             assertTrue("قسم من غير عنوان", sec.optString("title").length() > 0);
 
+            // الأقسام المستخفية (أدعية للمتوفى) بتفضل في الملف فاضية لحد ما دفعتُها تخلص
+            if (sec.optBoolean("hidden", false)) {
+                assertEquals(id + " مخفي وفيه نصوص", 0, ContentUi.array(sec, "items").length());
+                continue;
+            }
+
             JSONArray items = ContentUi.array(sec, "items");
             assertTrue(id + " فاضي", items.length() > 0);
             for (int j = 0; j < items.length(); j++) {

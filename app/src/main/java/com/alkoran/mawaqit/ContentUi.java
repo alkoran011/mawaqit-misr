@@ -55,6 +55,21 @@ public final class ContentUi {
         return quran;
     }
 
+    /**
+     * الأقسام الظاهرة من ملف: أي قسم معلَّم `hidden` بيتشال من الشاشات والبحث.
+     * مستخدم في «أدعية للمتوفى» في الأذكار: موجود في الملف، مستخفي لحد ما دفعتُه تخلص.
+     */
+    public static JSONArray visibleSections(JSONObject doc) {
+        JSONArray all = array(doc, "sections");
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject s = all.optJSONObject(i);
+            if (s == null || s.optBoolean("hidden", false)) continue;
+            out.put(s);
+        }
+        return out;
+    }
+
     public static synchronized JSONObject adhkar(Context c) {
         if (adhkar == null) adhkar = parse(read(c, "content/adhkar.json"));
         return adhkar;

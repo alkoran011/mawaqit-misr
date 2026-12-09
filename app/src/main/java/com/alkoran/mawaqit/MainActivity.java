@@ -1023,6 +1023,10 @@ public class MainActivity extends Activity {
         }
         body.addView(modesRow);
 
+        // النصوص: حجم الخط ووضع القراءة
+        body.addView(Ui.section(this, "حجم النص ووضع القراءة"));
+        body.addView(TextSize.chips(this, this::rebuild));
+
         // القارئ
         body.addView(Ui.section(this, "القارئ (الصوت)"));
         reciterButton = smallButton("القارئ: " + Reciters.name(this) + "  ▾");

@@ -14,6 +14,7 @@ import android.widget.TextView;
 public final class TextSize {
 
     private static final String KEY = "text_scale";
+    private static final String KEY_READING = "reading_mode";
 
     public static final float[] STEPS = {1f, 1.15f, 1.3f};
     public static final String[] LABELS = {"صغير", "متوسط", "كبير"};
@@ -27,6 +28,20 @@ public final class TextSize {
 
     public static void set(android.content.Context c, float value) {
         PrayerScheduler.prefs(c).edit().putFloat(KEY, value).apply();
+    }
+
+    /** وضع القراءة: خلفية سادة بلا نقش ولا تدرّج، وتباعد أوسع بين السطور. */
+    public static boolean reading(android.content.Context c) {
+        return PrayerScheduler.prefs(c).getBoolean(KEY_READING, false);
+    }
+
+    public static void setReading(android.content.Context c, boolean on) {
+        PrayerScheduler.prefs(c).edit().putBoolean(KEY_READING, on).apply();
+    }
+
+    /** زيادة تباعد السطور بالـdp: أوسع في وضع القراءة. */
+    public static float lineExtra(android.content.Context c, float normalDp) {
+        return reading(c) ? normalDp + 6f : normalDp;
     }
 
     /** مقاس النص بعد تطبيق الاختيار. */
@@ -47,6 +62,7 @@ public final class TextSize {
         row.addView(label);
 
         final TextView[] chips = new TextView[STEPS.length];
+        final TextView read = Ui.text(a, "وضع القراءة", 11, Ui.TEXT, Ui.body(a));
         final Runnable[] paint = new Runnable[1];
         paint[0] = () -> {
             float now = scale(a);
@@ -56,6 +72,10 @@ public final class TextSize {
                 chips[i].setBackground(Ui.rounded(a, on ? Ui.GOLD : Ui.CARD, 30,
                         on ? Ui.GOLD_DEEP : Ui.BORDER, 1));
             }
+            boolean mode = reading(a);
+            read.setTextColor(mode ? Ui.BG : Ui.TEXT);
+            read.setBackground(Ui.rounded(a, mode ? Ui.GOLD : Ui.CARD, 30,
+                    mode ? Ui.GOLD_DEEP : Ui.BORDER, 1));
         };
         for (int i = 0; i < STEPS.length; i++) {
             final float target = STEPS[i];
@@ -73,7 +93,34 @@ public final class TextSize {
             lp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
             row.addView(b, lp);
         }
+        read.setGravity(Gravity.CENTER);
+        read.setPadding(Ui.dp(a, 10), Ui.dp(a, 5), Ui.dp(a, 10), Ui.dp(a, 5));
+        read.setOnClickListener(v -> {
+            setReading(a, !reading(a));
+            paint[0].run();
+            repaintBackgrounds(a);
+            if (after != null) after.run();
+        });
+        LinearLayout.LayoutParams readLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        readLp.setMargins(Ui.dp(a, 3), 0, Ui.dp(a, 3), 0);
+        row.addView(read, readLp);
+
         paint[0].run();
         return row;
+    }
+
+    /** يعيد دهان خلفيات الشاشة كلها بعد ما وضع القراءة يتغيّر. */
+    static void repaintBackgrounds(Activity a) {
+        android.view.ViewGroup root = a.findViewById(android.R.id.content);
+        if (root != null) repaint(root);
+    }
+
+    private static void repaint(View v) {
+        if (v.getBackground() instanceof ThemeBg) Ui.paintBackground(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) repaint(g.getChildAt(i));
+        }
     }
 }
