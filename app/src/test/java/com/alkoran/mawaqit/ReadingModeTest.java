@@ -85,6 +85,32 @@ public class ReadingModeTest {
         save(busy, "reading-mode-off.png");
     }
 
+    /** الثيم الفاتح (الافتراضي): صورة قبل وبعد، وفرق تباعد السطور بالبكسل مطبوع في اللوج. */
+    @Test
+    public void theLightThemeShowsTheDifferenceByEye() throws Exception {
+        Activity a = activity();
+        Ui.setMode(a, Ui.MODE_LIGHT);
+        Ui.applyWallpaper(a, -1);
+        TextSize.set(a, 1f);
+
+        TextSize.setReading(a, false);
+        int[] off = measure(DuaScreen.duaCard(a, longDua(), "صحيح مسلم ٤/٢٠٨٨", "",
+                new FrameLayout(a)), 900);
+        save(render(page(a), 1080, 1920), "reading-light-off.png");
+
+        TextSize.setReading(a, true);
+        int[] on = measure(DuaScreen.duaCard(a, longDua(), "صحيح مسلم ٤/٢٠٨٨", "",
+                new FrameLayout(a)), 900);
+        save(render(page(a), 1080, 1920), "reading-light-on.png");
+
+        int gaps = Math.max(1, off[0] - 1);
+        float perGap = (on[1] - off[1]) / (float) gaps;
+        System.out.println("READING_SPACING lines=" + off[0] + " heightOff=" + off[1]
+                + " heightOn=" + on[1] + " deltaPerGapPx=" + perGap);
+        assertTrue("عدد السطور اتغير", off[0] == on[0]);
+        assertTrue("الفرق في الثيم الفاتح لازم يبان: " + perGap + "px لكل سطر", perGap >= 10f);
+    }
+
     @Test
     public void theReadingChipFlipsItSavesItAndTellsTheScreen() {
         Activity a = activity();

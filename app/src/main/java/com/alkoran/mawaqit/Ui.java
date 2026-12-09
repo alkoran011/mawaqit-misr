@@ -463,6 +463,19 @@ public final class Ui {
         return lp;
     }
 
+    /** يوسّع الهامش السفلي لكل قائمة قابلة للسكرول، عشان آخر عنصر مايتغطّاش بالشريط السفلي. */
+    public static void padScrollables(View root, int extra) {
+        if (root instanceof android.widget.ScrollView || root instanceof android.widget.ListView
+                || root instanceof android.widget.HorizontalScrollView) {
+            root.setPadding(root.getPaddingLeft(), root.getPaddingTop(), root.getPaddingRight(),
+                    Math.max(root.getPaddingBottom(), extra));
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) padScrollables(g.getChildAt(i), extra);
+        }
+    }
+
     public static LinearLayout row(Context c) {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);

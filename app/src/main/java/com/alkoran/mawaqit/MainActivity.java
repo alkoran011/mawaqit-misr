@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
     private TextView soundLabel, methodButton;
     private final Button[] preButtons = new Button[6];
     private final TextView[] offsetViews = new TextView[6];
-    private Switch masterSwitch;
+    private Toggle masterSwitch;
     private LinearLayout adhanCheckBox;
     private Button reciterButton;
     private boolean pendingEnable = false;
@@ -184,7 +184,14 @@ public class MainActivity extends Activity {
         pages[24] = WallpapersScreen.create(this);
         for (View p : pages) content.addView(p);
 
-        root.addView(buildBottomNav());
+        final View nav = buildBottomNav();
+        root.addView(nav);
+        // كل شاشة قابلة للسكرول بتاخد مساحة تحتها بقدر الشريط السفلي + ٢٤،
+        // عشان آخر عنصر يبان كامل وميتقطعش ورا الشريط.
+        nav.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int extra = nav.getHeight() + Ui.dp(this, 24);
+            if (extra > Ui.dp(this, 24)) Ui.padScrollables(content, extra);
+        });
         Ui.tintInteractive(root);
         showPage(0);
         return root;
@@ -1044,76 +1051,59 @@ public class MainActivity extends Activity {
         // notifications
         body.addView(Ui.section(this, "التنبيهات"));
 
-        masterSwitch = new Switch(this);
-        masterSwitch.setText("تنبيه عند وقت كل صلاة");
-        masterSwitch.setTextColor(Ui.TEXT);
-        masterSwitch.setTextSize(15);
-        masterSwitch.setChecked(PrayerScheduler.masterOn(this));
-        masterSwitch.setOnCheckedChangeListener((btn, checked) -> onMasterChanged(checked));
-        body.addView(masterSwitch);
+        LinearLayout masterRow = toggleRow("تنبيه عند وقت كل صلاة",
+                PrayerScheduler.masterOn(this), (t, checked) -> onMasterChanged(checked));
+        masterSwitch = (Toggle) masterRow.getTag();
+        body.addView(masterRow);
 
         for (final int index : PRAYER_INDEXES) {
-            Switch s = new Switch(this);
-            s.setText(index == PrayerCalc.SUNRISE
+            body.addView(toggleRow(index == PrayerCalc.SUNRISE
                     ? "الشروق (تنبيه بطلوع الشمس، من غير أذان)"
-                    : PRAYERS[index]);
-            s.setTextColor(Ui.TEXT);
-            s.setTextSize(15);
-            s.setChecked(PrayerScheduler.prayerOn(this, index));
-            s.setOnCheckedChangeListener((btn, checked) -> {
+                    : PRAYERS[index], PrayerScheduler.prayerOn(this, index), (t, checked) -> {
                 PrayerScheduler.setPrayerOn(this, index, checked);
                 if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
                 MawaqitWidget.refreshAll(this);
                 refreshBells();
-            });
-            body.addView(s);
+            }));
         }
 
-        Switch nextSwitch = new Switch(this);
-        nextSwitch.setText("إشعار ثابت بالصلاة القادمة");
-        nextSwitch.setTextColor(Ui.TEXT);
-        nextSwitch.setTextSize(15);
-        nextSwitch.setChecked(PrayerScheduler.nextNotificationOn(this));
-        nextSwitch.setOnCheckedChangeListener((btn, checked) -> {
-            PrayerScheduler.setNextNotificationOn(this, checked);
-            Toast.makeText(this, checked ? "الإشعار الثابت اتفعّل" : "الإشعار الثابت اتقفل",
-                    Toast.LENGTH_SHORT).show();
-        });
-        body.addView(nextSwitch);
+        body.addView(toggleRow("إشعار ثابت بالصلاة القادمة",
+                PrayerScheduler.nextNotificationOn(this), (t, checked) -> {
+                    PrayerScheduler.setNextNotificationOn(this, checked);
+                    Toast.makeText(this, checked ? "الإشعار الثابت اتفعّل" : "الإشعار الثابت اتقفل",
+                            Toast.LENGTH_SHORT).show();
+                }));
 
         // تنبيهات الأذكار: صباح ومساء ونوم، كل واحد بمفتاح ووقت
         body.addView(Ui.section(this, "تنبيهات الأذكار"));
         for (final String kind : AdhkarReminders.KINDS) {
             final int ki = AdhkarReminders.index(kind);
-            LinearLayout row = Ui.row(this);
-            Switch s = new Switch(this);
-            s.setText(AdhkarReminders.TITLES[ki]);
-            s.setTextColor(Ui.TEXT);
-            s.setTextSize(15);
-            s.setChecked(AdhkarReminders.on(this, kind));
-            s.setOnCheckedChangeListener((btn, checked) -> {
-                if (checked && Build.VERSION.SDK_INT >= 33
-                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                        != PackageManager.PERMISSION_GRANTED) {
-                    btn.setChecked(false);
-                    pendingAdhkar = kind;
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},
-                            REQ_NOTIFICATIONS);
-                    return;
-                }
-                AdhkarReminders.setOn(this, kind, checked);
-                AdhkarReminders.schedule(this);
-                Toast.makeText(this, checked
-                                ? AdhkarReminders.TITLES[ki] + " هيفضل ينبهك "
-                                  + AdhkarReminders.timeText(this, kind)
-                                : "تنبيه " + AdhkarReminders.TITLES[ki] + " اتقفل",
-                        Toast.LENGTH_SHORT).show();
-            });
-            row.addView(s, new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout row = toggleRow(AdhkarReminders.TITLES[ki],
+                    AdhkarReminders.on(this, kind), (t, checked) -> {
+                        if (checked && Build.VERSION.SDK_INT >= 33
+                                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                                != PackageManager.PERMISSION_GRANTED) {
+                            t.setChecked(false);
+                            pendingAdhkar = kind;
+                            requestPermissions(
+                                    new String[]{"android.permission.POST_NOTIFICATIONS"},
+                                    REQ_NOTIFICATIONS);
+                            return;
+                        }
+                        AdhkarReminders.setOn(this, kind, checked);
+                        AdhkarReminders.schedule(this);
+                        Toast.makeText(this, checked
+                                        ? AdhkarReminders.TITLES[ki] + " هيفضل ينبهك "
+                                          + AdhkarReminders.timeText(this, kind)
+                                        : "تنبيه " + AdhkarReminders.TITLES[ki] + " اتقفل",
+                                Toast.LENGTH_SHORT).show();
+                    });
             Button when = smallButton(AdhkarReminders.timeText(this, kind));
             when.setOnClickListener(v -> pickAdhkarTime(kind, when));
-            row.addView(when);
+            LinearLayout.LayoutParams whenLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            whenLp.setMarginStart(Ui.dp(this, 8));
+            row.addView(when, whenLp);
             body.addView(row);
         }
 
@@ -1408,6 +1398,32 @@ public class MainActivity extends Activity {
         setContentView(buildUi());
         refreshTimes();
         showPage(6);
+    }
+
+    /**
+     * صف تنبيه واحد: النص يمين، المفتاح شمال، هامش ١٦ من الناحيتين، وارتفاع ٥٦.
+     * المفتاح نفسه هو Toggle بتاعنا (مسار ٥٢×٣٢ ودايرة ٢٤ جوّاه).
+     */
+    private LinearLayout toggleRow(String label, boolean checked, Toggle.OnChange change) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.rtl(row);
+        row.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), 0);
+        row.setMinimumHeight(Ui.dp(this, 56));
+
+        TextView t = Ui.text(this, label, 15, Ui.TEXT, Ui.body(this));
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Toggle toggle = new Toggle(this);
+        toggle.setChecked(checked);
+        toggle.setOnChange(change);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                Ui.dp(this, 52), Ui.dp(this, 32));
+        lp.setMarginStart(Ui.dp(this, 16));
+        row.addView(toggle, lp);
+        row.setTag(toggle);
+        return row;
     }
 
     private Button smallButton(String text) {
