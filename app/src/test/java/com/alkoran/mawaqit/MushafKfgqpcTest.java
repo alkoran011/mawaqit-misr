@@ -68,20 +68,26 @@ public class MushafKfgqpcTest {
         return v;
     }
 
-    /** بقع سودا مصمتة: مربع ٥×٥ كله حبر — الحروف مش بتعمل كده، الدايرة السودا بتعمل. */
+    /**
+     * دايرة سودا مصمتة: مربع ١١×١١ كله حبر. حروف الخط مهما كانت سميكة مش بتعمل مربع
+     * بالحجم ده، لكن الدايرة اللي قطرها ٣٠ بكسل بتعمله. اتقاس على صفحة ٢ قبل الإصلاح
+     * (فيها دايرتين) = ٢، وبعد الإصلاح = ٠.
+     */
+    private static final int DISC = 11;
+
     private static int solidBlobs(Bitmap bmp) {
         int blobs = 0;
-        for (int y = 0; y + 5 < H; y += 2) {
-            for (int x = 0; x + 5 < W; x += 2) {
+        for (int y = 0; y + DISC < H; y += 2) {
+            for (int x = 0; x + DISC < W; x += 2) {
                 boolean solid = true;
-                for (int dy = 0; dy < 5 && solid; dy++) {
-                    for (int dx = 0; dx < 5; dx++) {
+                for (int dy = 0; dy < DISC && solid; dy++) {
+                    for (int dx = 0; dx < DISC; dx++) {
                         int p = bmp.getPixel(x + dx, y + dy);
                         int lum = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
                         if (lum > 90) { solid = false; break; }
                     }
                 }
-                if (solid) { blobs++; y += 5; x += 5; }
+                if (solid) { blobs++; y += DISC; x += DISC; }
             }
         }
         return blobs;
@@ -147,8 +153,8 @@ public class MushafKfgqpcTest {
         assertTrue("مفيش صفحة فيها العلامات التلاتة في بيانات المصحف", page > 0);
         Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         int blobs = blobsFor(a, page, null, "mushaf-marks-fixed.png");
-        System.out.println("بقع سودا بعد الخط التاني — صفحة " + page + ": " + blobs);
-        assertTrue("لسه فيه دواير سودا مصمتة في صفحة " + page + ": " + blobs, blobs <= 4);
+        System.out.println("دواير سودا مصمتة بعد الخط التاني — صفحة " + page + ": " + blobs);
+        assertTrue("لسه فيه دواير سودا مصمتة في صفحة " + page + ": " + blobs, blobs == 0);
     }
 
     /**
