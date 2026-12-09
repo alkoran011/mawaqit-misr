@@ -34,6 +34,8 @@ public final class DuaShare {
     public static final int CARD_W = 1080;
     public static final int MIN_H = 900;
 
+    static final int TEXT_TOP = 300;
+
     private static final int BG = 0xFFF6EFDD;
     private static final int INK = 0xFF221C12;
     private static final int GOLD = 0xFFB8952F;
@@ -84,17 +86,45 @@ public final class DuaShare {
         return (int) Math.floorMod(epochDay, (long) total);
     }
 
+    /**
+     * دورة دعاء اليوم: نص واحد لكل دعاء، يعني النصوص المكرّرة بين الأبواب بتتحسب مرة.
+     * (الأبواب نفسها سايبة التكرار زي ما هو لأنه نشر موضوعي.)
+     */
+    static List<Pick> cycle(Context c) {
+        List<Pick> unique = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Pick p : all(c)) {
+            if (seen.add(p.text)) unique.add(p);
+        }
+        return unique;
+    }
+
     /** دعاء اليوم الحالي (بيتغيّر مع اليوم على الجهاز). */
     public static Pick ofDay(Context c) {
         return ofDay(c, LocalDate.now().toEpochDay());
     }
 
     public static Pick ofDay(Context c, long epochDay) {
-        List<Pick> all = all(c);
+        List<Pick> all = cycle(c);
         if (all.isEmpty()) return new Pick("", "", "", 0, 0);
         int i = indexForDay(epochDay, all.size());
         Pick p = all.get(i);
         return new Pick(p.title, p.text, p.reference, i, all.size());
+    }
+
+    /** ارتفاع الكارت لدعاء معيّن (للاختبارات: الكارت بيطول مع النص، مش ارتفاع ثابت). */
+    public static int heightFor(Context c, String text) {
+        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        tp.setTypeface(quran(c));
+        tp.setTextSize(52);
+        String body = Ui.arabicDigits(text == null ? "" : text);
+        StaticLayout layout = StaticLayout.Builder
+                .obtain(body, 0, body.length(), tp, CARD_W - 220)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setLineSpacing(22f, 1f)
+                .setIncludePad(false)
+                .build();
+        return Math.max(MIN_H, TEXT_TOP + layout.getHeight() + 300);
     }
 
     /** الصورة نفسها: ورقة كريمية، إطار ذهبي، الدعاء في النص، والمرجع تحته. */
@@ -104,7 +134,7 @@ public final class DuaShare {
         tp.setTypeface(quran(c));
         tp.setColor(INK);
         tp.setTextSize(52);
-        String body = text == null ? "" : text;
+        String body = Ui.arabicDigits(text == null ? "" : text);
         StaticLayout layout = StaticLayout.Builder
                 .obtain(body, 0, body.length(), tp, CARD_W - 220)
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
@@ -112,8 +142,7 @@ public final class DuaShare {
                 .setIncludePad(false)
                 .build();
 
-        int textTop = 300;
-        int height = Math.max(MIN_H, textTop + layout.getHeight() + 300);
+        int height = Math.max(MIN_H, TEXT_TOP + layout.getHeight() + 300);
 
         Bitmap bmp = Bitmap.createBitmap(CARD_W, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
@@ -143,7 +172,7 @@ public final class DuaShare {
         canvas.drawText("دعاء", CARD_W / 2f, y + 52, p);
 
         canvas.save();
-        canvas.translate(110, textTop);
+        canvas.translate(110, TEXT_TOP);
         layout.draw(canvas);
         canvas.restore();
 

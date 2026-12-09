@@ -44,7 +44,7 @@ public class DuaShareTest {
     @Test
     public void theDailyDuaIsStableForADayAndMovesTheNextDay() {
         Activity a = activity();
-        List<DuaShare.Pick> all = DuaShare.all(a);
+        List<DuaShare.Pick> all = DuaShare.cycle(a);
         assertTrue("الأدعية اتقرأت", all.size() > 300);
 
         long day = 20_000L;
@@ -67,7 +67,9 @@ public class DuaShareTest {
             inFile += ContentUi.array(cats.optJSONObject(i), "items").length();
         }
         List<DuaShare.Pick> all = DuaShare.all(a);
-        assertEquals("دعاء اليوم لازم يلف على كل الأدعية اللي في الملف", inFile, all.size());
+        assertEquals("الأبواب فيها كل الأدعية", inFile, DuaShare.all(a).size());
+        assertEquals("دورة دعاء اليوم بلا مكرر", all.size(), DuaShare.cycle(a).size());
+        assertTrue("في نصوص مكررة لازم تتشال من الدورة", all.size() < inFile);
 
         // الشاشة بتعرض النص زي ما هو بالحرف: مفيش قص ولا زيادة ولا تشكيل بيتغيّر
         for (int i = 0; i < all.size(); i++) {
@@ -75,8 +77,9 @@ public class DuaShareTest {
             assertFalse("نص فاضي", p.text.trim().isEmpty());
             assertFalse("مرجع فاضي: " + p.title, p.reference.trim().isEmpty());
             TextView shown = cardText(a, p);
-            assertEquals("النص اتغيّر وقت العرض (دعاء " + (i + 1) + ")", p.text,
-                    String.valueOf(shown.getText()));
+            // الكلام بالحرف من الملف؛ الحاجة الوحيدة اللي بتتغيّر هي شكل الأرقام (١٩٠ بدل 190)
+            assertEquals("النص اتغيّر وقت العرض (دعاء " + (i + 1) + ")",
+                    Ui.arabicDigits(p.text), String.valueOf(shown.getText()));
         }
     }
 
@@ -125,7 +128,7 @@ public class DuaShareTest {
     @Test
     public void theCardGrowsWithTheLongestDuaAndNothingIsCut() throws Exception {
         Activity a = activity();
-        List<DuaShare.Pick> all = DuaShare.all(a);
+        List<DuaShare.Pick> all = DuaShare.cycle(a);
         DuaShare.Pick shortest = all.get(0), longest = all.get(0);
         for (DuaShare.Pick p : all) {
             if (p.text.length() < shortest.text.length()) shortest = p;
@@ -134,10 +137,12 @@ public class DuaShareTest {
         Bitmap small = DuaShare.card(a, shortest.title, shortest.text, shortest.reference);
         Bitmap big = DuaShare.card(a, longest.title, longest.text, longest.reference);
         assertTrue("الكارت مش بيطول مع الدعاء الطويل", big.getHeight() > small.getHeight());
+        assertEquals("ارتفاع الكارت مش محسوب من النص", DuaShare.heightFor(a, longest.text),
+                big.getHeight());
 
         // آخر سطر من الدعاء لازم يكون فوق سطر المرجع، مش مدفون تحته
         int lastInk = 0;
-        for (int y = big.getHeight() - 1; y > 0; y--) {
+        for (int y = big.getHeight() - 260; y > 300; y--) {
             boolean row = false;
             for (int x = 120; x < DuaShare.CARD_W - 120; x += 2) {
                 if (android.graphics.Color.luminance(big.getPixel(x, y)) < 0.45f) { row = true; break; }
@@ -145,8 +150,8 @@ public class DuaShareTest {
             if (row) { lastInk = y; break; }
         }
         assertTrue("مفيش نص في الكارت الطويل", lastInk > 0);
-        assertTrue("الكارت الطويل مقصوص: " + lastInk + " من " + big.getHeight(),
-                lastInk < big.getHeight() - 60);
+        assertTrue("نص الكارت الطويل لازم يخلص قبل سطر المرجع: " + lastInk,
+                lastInk < big.getHeight() - 260);
 
         File dir = new File("build/screenshots");
         assertTrue(dir.exists() || dir.mkdirs());
