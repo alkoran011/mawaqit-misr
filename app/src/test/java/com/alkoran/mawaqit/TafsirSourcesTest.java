@@ -3,22 +3,26 @@ package com.alkoran.mawaqit;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Intent;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.test.core.app.ApplicationProvider;
+
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
@@ -26,13 +30,14 @@ import org.robolectric.shadows.ShadowAlertDialog;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
- * مصادر التفسير: قسم جديد على الشاشة الرئيسية بأيقونة لكل مصدر، والضغط بيفتح الآية نفسها
- * بره التطبيق، والتفسير بيظهر مع الآية جوه القرآن على طول من غير ما تدوس زرار.
+ * مصادر التفسير: كل مصدر بلينك تحقق، أيقونة واحدة بس في الرئيسية، والتفسير بيظهر
+ * مع الآية جوه القرآن باسم مفسّره ومصدره.
+ *
+ * النص في الاختبارات جاي من بديل محلي مش من الشبكة، عشان الاختبار ما يعتمدش على النت؛
+ * لكن العرض والترتيب والصور بتترسم بفيوهات التطبيق نفسها.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "xxhdpi")
@@ -42,93 +47,100 @@ public class TafsirSourcesTest {
     private static final int W = 1080;
     private static final int H = 2160;
 
-    private Activity activity() {
+    private static final String[] GRID = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي",
+            "الخلفيات", "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
+            "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل",
+            "التفسير"};
+
+    private Context ctx() {
+        return ApplicationProvider.getApplicationContext();
+    }
+
+    private MainActivity activity() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
-    @org.junit.After
-    public void clearTheMark() {
-        QuranReader.clearMark(activity());
+    @After
+    public void resetLoader() {
+        TafsirText.clearLoaderForTests();
     }
 
-    private View layout(View v) {
-        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
-        v.layout(0, 0, W, H);
-        return v;
-    }
+    // ------------------------------------------------------------ المصادر
 
-    /** كل لينك https، وفيه خانة للسورة وخانة للآية، والموقع من المواقع اللي اتأكدنا منها. */
     @Test
-    public void everySourceIsHttpsAndPointsAtTheAyahItself() {
-        Set<String> ids = new HashSet<>();
-        Set<String> hosts = new HashSet<>();
-        hosts.add("tafsir.app");
-        hosts.add("quran.com");
-        assertTrue("عدد المصادر قليل: " + TafsirSources.ALL.length, TafsirSources.ALL.length >= 8);
+    public void everySourceHasItsOwnVerifiedLinkAndItsOwnTextEndpoint() {
+        assertEquals("عدد المصادر اتغير", 5, TafsirSources.ALL.length);
+        List<String> seen = new ArrayList<>();
         for (TafsirSources.Source s : TafsirSources.ALL) {
-            assertTrue("معرّف مكرر: " + s.id, ids.add(s.id));
-            assertTrue("لينك مش https: " + s.url, s.url.startsWith("https://"));
-            assertTrue("اللينك مش للآية نفسها: " + s.url, s.url.contains("%1$d") && s.url.contains("%2$d"));
-            assertFalse("اسم فاضي", s.label.trim().isEmpty());
-            assertFalse("اسم المصدر فاضي", s.name.trim().isEmpty());
-            String host = s.url.replace("https://", "").split("/")[0];
-            assertTrue("موقع مش متحقق منه: " + host, hosts.contains(host));
-            String at = s.forAyah(2, 255);
-            assertTrue("اللينك مفيهوش السورة: " + at, at.contains("/2/") || at.contains("quran.com/2/"));
-            assertTrue("اللينك مفيهوش رقم الآية: " + at, at.contains("255"));
+            assertTrue("لينك المصدر مش https: " + s.site, s.site.startsWith("https://"));
+            assertEquals("رابط جامعة الملك سعود مش بالنمط الثابت: " + s.key,
+                    "https://quran.ksu.edu.sa/tafseer/" + s.ksu + "/sura2-aya255.html",
+                    s.ksuUrl(2, 255));
+            assertTrue("نقطة النص مش https: " + s.key, s.apiUrl(2, 255).startsWith("https://"));
+            assertFalse("مصدر مكرر: " + s.key, seen.contains(s.apiUrl(2, 255)));
+            seen.add(s.apiUrl(2, 255));
         }
+
+        // الميسر والسعدي والوسيط عليهم حقوق ناشر: مش من ضمن النصوص اللي جوه التطبيق
+        for (TafsirSources.Source s : TafsirSources.ALL) {
+            assertFalse("مصدر محمي اتحط كنص: " + s.name, s.name.contains("الميسر"));
+            assertFalse("مصدر محمي اتحط كنص: " + s.name, s.name.contains("السعدي"));
+            assertFalse("مصدر محمي اتحط كنص: " + s.name, s.name.contains("الوسيط"));
+        }
+        assertTrue("لينك الميسر لازم يفتح بره التطبيق",
+                TafsirSources.muyassarUrl(2, 255).startsWith("https://tafsir.app/muyassar/"));
     }
 
-    /** القسم ظاهر على الشاشة الرئيسية، وأيقونة لكل مصدر، والضغط بيفتح الآية اللي عليها العلامة. */
+    // ------------------------------------------------------------ الرئيسية
+
     @Test
-    public void theHomeScreenShowsAnIconPerSourceAndOpensTheMarkedAyah() throws Exception {
-        Activity a = activity();
-        QuranReader.setMark(a, "2:255", 42);
-        View root = a.findViewById(android.R.id.content);
-        layout(root);
+    public void theHomeGridKeepsTheFifteenOldIconsAndAddsOneTafsirIcon() throws Exception {
+        MainActivity a = activity();
+        View home = a.visiblePageForTests();
 
-        assertNotNull("عنوان قسم المصادر مش موجود", findText(root, "مصادر التفسير"));
-        List<View> tiles = new ArrayList<>();
-        collectByDescription(root, "مصدر التفسير: ", tiles);
-        assertEquals("عدد أيقونات المصادر", TafsirSources.ALL.length, tiles.size());
+        assertEquals("ترتيب أو عدد أيقونات الرئيسية اتغير", String.join("|", GRID),
+                String.join("|", gridLabels(home)));
+        assertEquals("عدد الأيقونات المرسومة مش ١٦", 16, countMiniIcons(home));
+        assertNull("فيه قسم مصادر زيادة في الرئيسية", findText(home, "مصادر التفسير"));
+        assertNull("فيه مصدر تاني اتحط جانب الأيقونات", findText(home, "تفسير الطبري"));
 
-        // ننزل لحد القسم عشان يبان في الصورة
-        ScrollView sv = findScroll(root);
-        assertNotNull(sv);
-        int y = 0;
-        View node = findText(root, "مصادر التفسير");
-        while (node != null && node != sv) {
-            y += node.getTop();
-            node = (View) node.getParent();
-        }
-        sv.scrollTo(0, Math.max(0, y - 120));
-        layout(root);
-        shot(root, "home-tafsir-sources.png");
-
-        tiles.get(0).performClick();
-        Intent sent = org.robolectric.Shadows.shadowOf(a).getNextStartedActivity();
-        assertNotNull("الأيقونة مفتحتش أي حاجة", sent);
-        assertEquals("مش فتح في المتصفح", Intent.ACTION_VIEW, sent.getAction());
-        assertEquals("لينك المصدر غلط", TafsirSources.ALL[0].forAyah(2, 255),
-                String.valueOf(sent.getData()));
+        shot(a.getWindow().getDecorView(), "home-tafsir-icon.png");
     }
 
-    /** شيت الآية بيوري التفسير على طول مع الاستماع، والمصدر مكتوب تحته. */
     @Test
-    public void theAyahSheetShowsTheTafsirNextToTheListeningButtons() throws Exception {
-        Activity a = activity();
-        String tafsir = Tafsir.muyassar(a, "1:1");
-        assertFalse("التفسير الميسر مش مقروء", tafsir.trim().isEmpty());
+    public void theTafsirIconOpensTheTafsirScreen() {
+        MainActivity a = activity();
+        View home = a.visiblePageForTests();
+        View label = findText(home, "التفسير");
+        assertNotNull("أيقونة التفسير مش موجودة", label);
+        View cell = (View) label.getParent();
+        cell.performClick();
 
-        MushafScreen.openAyahForTests(a, "1:1", 1, () -> { });
+        View page = a.visiblePageForTests();
+        assertNotNull("شاشة التفسير مش ظاهرة", findText(page, "تفسير الآية — تفسير ابن كثير"));
+        assertNotNull("الآية المختارة مش مكتوبة", findText(page, "الآية اللي عليها العلامة"));
+        assertNotNull("زرار المصدر مش موجود", findText(page, "اقرأ في المصدر"));
+    }
+
+    // ------------------------------------------------------------ التفسير جوه القرآن
+
+    @Test
+    public void theAyahSheetShowsTheTafsirWithItsInterpreterAndSource() throws Exception {
+        Context c = ctx();
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255,
+                "هذه آية الكرسي ولها شأن عظيم، وهي أعظم آية في كتاب الله.");
+
+        MainActivity a = activity();
+        MushafScreen.openAyahForTests(a, "2:255", 42, () -> { });
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull("شيت الآية مش ظاهر", dialog);
         View sheet = dialog.getWindow().getDecorView();
 
-        String head = tafsir.substring(0, Math.min(25, tafsir.length()));
-        assertNotNull("التفسير مش ظاهر مع الآية", findText(sheet, head));
-        assertNotNull("اسم المصدر مش مكتوب", findText(sheet, "مجمع الملك فهد"));
+        assertNotNull("نص التفسير مش ظاهر مع الآية", findText(sheet, "هذه آية الكرسي"));
+        assertNotNull("اسم المفسّر مش مكتوب",
+                findText(sheet, "المصدر: الحافظ ابن كثير"));
+        assertNotNull("رابط المصدر مش مكتوب", findText(sheet, "tafsir.app"));
+        assertNotNull("زرار المصدر مش موجود", findText(sheet, "اقرأ في المصدر"));
         assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
 
         sheet.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
@@ -137,52 +149,113 @@ public class TafsirSourcesTest {
         shot(sheet, "quran-ayah-tafsir.png");
     }
 
+    @Test
+    public void withNoNetworkAndNoCacheTheCardSaysSoInsteadOfInventingText() throws Exception {
+        Context c = ctx();
+        TafsirText.cacheFile(c, TafsirSources.IBN_KATHIR, 3, 7).delete();
+        TafsirText.setLoaderForTests((s, surah, ayah) -> {
+            throw new java.io.IOException("no network");
+        });
+
+        MainActivity a = activity();
+        MushafScreen.openAyahForTests(a, "3:7", 50, () -> { });
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        View sheet = dialog.getWindow().getDecorView();
+
+        assertNotNull("مفيش سطر تحميل", findText(sheet, "بيتحمّل التفسير"));
+        for (int i = 0; i < 60 && findText(sheet, "مفيش نت") == null; i++) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        assertNotNull("رسالة قطع النت مش ظاهرة", findText(sheet, "مفيش نت"));
+    }
+
+    // ------------------------------------------------------------ النص والحفظ
+
+    @Test
+    public void theFetchedTextIsCleanedAndKeptOnTheDeviceForOfflineUse() throws Exception {
+        Context c = ctx();
+        TafsirText.setLoaderForTests((s, surah, ayah) ->
+                "<p>قوله تعالى: <span class=\"blue\">الله لا إله إلا هو</span></p>"
+                        + "<p>الحي القيوم &amp; لا تأخذه سنة</p>");
+
+        String text = TafsirText.load(c, TafsirSources.TABARI, 2, 200);
+        assertTrue("النص مش موجود", text.contains("الله لا إله إلا هو"));
+        assertFalse("وسوم HTML فضلت في النص", text.contains("<"));
+        assertTrue("الفقرة اتلخبطت", text.contains("\n"));
+        assertTrue("الكيان HTML ما اتحلّش", text.contains("&"));
+
+        // بعد الحفظ، القراءة بتحصل من الجهاز من غير شبكة خالص
+        TafsirText.setLoaderForTests((s, surah, ayah) -> {
+            throw new java.io.IOException("no network");
+        });
+        assertEquals("النص المحفوظ ما اتقرأش", text, TafsirText.load(c, TafsirSources.TABARI, 2, 200));
+    }
+
     // ------------------------------------------------------------------ helpers
 
-    private static void collectByDescription(View v, String prefix, List<View> out) {
-        CharSequence d = v.getContentDescription();
-        if (d != null && d.toString().startsWith(prefix)) out.add(v);
+    private static List<String> gridLabels(View v) {
+        List<TextView> all = new ArrayList<>();
+        collect(v, all);
+        List<String> out = new ArrayList<>();
+        for (TextView t : all) {
+            String s = t.getText() == null ? "" : t.getText().toString();
+            for (String g : GRID) {
+                if (s.equals(g)) {
+                    out.add(s);
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static int countMiniIcons(View v) {
+        int n = 0;
+        if (v instanceof MiniIcon) n++;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) collectByDescription(g.getChildAt(i), prefix, out);
+            for (int i = 0; i < g.getChildCount(); i++) n += countMiniIcons(g.getChildAt(i));
+        }
+        return n;
+    }
+
+    private static void collect(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
         }
     }
 
-    private static ScrollView findScroll(View v) {
-        if (v instanceof ScrollView) return (ScrollView) v;
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                ScrollView hit = findScroll(g.getChildAt(i));
-                if (hit != null) return hit;
-            }
-        }
-        return null;
-    }
-
-    private static TextView findText(View v, String want) {
-        if (v instanceof TextView) {
-            CharSequence t = ((TextView) v).getText();
-            if (t != null && t.toString().contains(want)) return (TextView) v;
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                TextView hit = findText(g.getChildAt(i), want);
-                if (hit != null) return hit;
-            }
+    private static View findText(View v, String needle) {
+        List<TextView> all = new ArrayList<>();
+        collect(v, all);
+        for (TextView t : all) {
+            CharSequence cs = t.getText();
+            if (cs != null && cs.toString().contains(needle)) return t;
         }
         return null;
     }
 
     private void shot(View v, String name) throws Exception {
-        Bitmap bmp = Bitmap.createBitmap(W, Math.max(1, v.getHeight()), Bitmap.Config.ARGB_8888);
-        v.draw(new Canvas(bmp));
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        v.draw(canvas);
         File dir = new File("build/screenshots");
         assertTrue(dir.exists() || dir.mkdirs());
         FileOutputStream out = new FileOutputStream(new File(dir, name));
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
-        assertTrue(new File(dir, name).length() > 5000);
+        assertTrue("الصورة فاضية", new File(dir, name).length() > 5000);
     }
 }

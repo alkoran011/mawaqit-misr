@@ -4,69 +4,82 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
-import java.util.Locale;
-
 /**
- * مصادر التفسير الموثوقة: كل مصدر بلينك مباشر للآية نفسها.
+ * مصادر التفسير المعتمدة.
  *
- * <p>كل لينك هنا اتفتح فعلًا في المتصفح على آية حقيقية (البقرة ٢٥٥) ورجّع صفحة التفسير،
- * واللي ما رجعش صفحة شغالة اتشال من القايمة. التفسير الميسر وحده شغال جوه التطبيق من غير نت،
- * والباقي بيفتح على موقع المصدر نفسه عشان النص يفضل بنصه من غير أي تعديل مننا.
+ * كل نص بيتجيب من صاحبه وقت الطلب ومبيتكتبش بأيدينا، وكل رابط هنا اتفتح واتأكد إنه
+ * بيرجّع صفحة التفسير فعلًا. التفاسير اللي مسموح تتعرض كنص جوه التطبيق هي اللي
+ * مؤلفينها ماتوا قبل قرون (ملك عام): ابن كثير، الطبري، القرطبي، البغوي، الجلالين.
+ *
+ * الميسر والسعدي والوسيط لطنطاوي عليهم حقوق ناشر، فمش بيتعرضوا كنص جوه التطبيق،
+ * بيفتحوا على موقعهم في المتصفح بس.
  */
 public final class TafsirSources {
 
-    /** مصدر واحد: اسم على الأيقونة، اسم كامل، وسطر صغير، ولينك فيه خانة للسورة والآية. */
     public static final class Source {
-        public final String id;
-        public final String label;
+        public final String key;
         public final String name;
-        public final String note;
-        public final String url;
+        public final String author;
+        public final int quranComId;   // 0 = مش على quran.com، النص بييجي من alquran.cloud
+        public final String ksu;       // مجلد التفسير على موقع جامعة الملك سعود
+        public final String site;
 
-        Source(String id, String label, String name, String note, String url) {
-            this.id = id;
-            this.label = label;
+        Source(String key, String name, String author, int quranComId, String ksu, String site) {
+            this.key = key;
             this.name = name;
-            this.note = note;
-            this.url = url;
+            this.author = author;
+            this.quranComId = quranComId;
+            this.ksu = ksu;
+            this.site = site;
         }
 
-        /** لينك الآية: %1$d السورة و%2$d رقم الآية. */
-        public String forAyah(int surah, int ayah) {
-            return String.format(Locale.US, url, surah, ayah);
+        /** صفحة التفسير للآية نفسها على موقع جامعة الملك سعود (رابط ثابت). */
+        public String ksuUrl(int surah, int ayah) {
+            return "https://quran.ksu.edu.sa/tafseer/" + ksu + "/sura" + surah + "-aya" + ayah + ".html";
+        }
+
+        /** مكان النص اللي بيتجيب منه التفسير. */
+        public String apiUrl(int surah, int ayah) {
+            if (quranComId > 0) {
+                return "https://api.quran.com/api/v4/tafsirs/" + quranComId + "/by_ayah/"
+                        + surah + ":" + ayah;
+            }
+            return "https://api.alquran.cloud/v1/ayah/" + surah + ":" + ayah + "/ar.jalalayn";
         }
     }
 
-    /** الميسر داخل التطبيق (نفس نص مجمع الملك فهد)، والباقي على مواقع أصحابها. */
-    public static final String MUYASSAR_IN_APP = "التفسير الميسر";
-    public static final String MUYASSAR_ORIGIN =
-            "مجمع الملك فهد لطباعة المصحف الشريف — https://qurancomplex.gov.sa";
+    public static final Source IBN_KATHIR = new Source("ibnkathir", "تفسير ابن كثير",
+            "الحافظ ابن كثير (ت ٧٧٤هـ)", 14, "katheer", "https://tafsir.app/ibnkathir");
+    public static final Source TABARI = new Source("tabari", "تفسير الطبري",
+            "الإمام الطبري (ت ٣١٠هـ)", 15, "tabary", "https://tafsir.app/tabari");
+    public static final Source QURTUBI = new Source("qurtubi", "تفسير القرطبي",
+            "الإمام القرطبي (ت ٦٧١هـ)", 90, "qortoby", "https://tafsir.app/qurtubi");
+    public static final Source BAGHAWI = new Source("baghawi", "تفسير البغوي",
+            "الإمام البغوي (ت ٥١٦هـ)", 94, "baghawy", "https://tafsir.app/baghawi");
+    public static final Source JALALAYN = new Source("jalalayn", "تفسير الجلالين",
+            "جلال الدين المحلي وجلال الدين السيوطي (ت ٩١١هـ)", 0, "jalalayn",
+            "https://quran.ksu.edu.sa/");
 
-    public static final Source[] ALL = {
-            new Source("muyassar", "الميسر", "التفسير الميسر", "مجمع الملك فهد",
-                    "https://tafsir.app/muyassar/%1$d/%2$d"),
-            new Source("saadi", "السعدي", "تيسير الكريم الرحمن", "السعدي",
-                    "https://tafsir.app/saadi/%1$d/%2$d"),
-            new Source("ibnkathir", "ابن كثير", "تفسير القرآن العظيم", "ابن كثير",
-                    "https://tafsir.app/ibnkathir/%1$d/%2$d"),
-            new Source("tabari", "الطبري", "جامع البيان", "الطبري",
-                    "https://tafsir.app/tabari/%1$d/%2$d"),
-            new Source("qurtubi", "القرطبي", "الجامع لأحكام القرآن", "القرطبي",
-                    "https://tafsir.app/qurtubi/%1$d/%2$d"),
-            new Source("baghawi", "البغوي", "معالم التنزيل", "البغوي",
-                    "https://tafsir.app/baghawi/%1$d/%2$d"),
-            new Source("wasit", "الوسيط", "التفسير الوسيط", "طنطاوي",
-                    "https://tafsir.app/wasit/%1$d/%2$d"),
-            new Source("quran", "Quran.com", "التفسير الميسر على Quran.com", "quran.com",
-                    "https://quran.com/%1$d/%2$d/tafsirs/ar-tafsir-muyassar"),
-    };
+    public static final Source[] ALL = {IBN_KATHIR, TABARI, QURTUBI, BAGHAWI, JALALAYN};
 
-    private TafsirSources() {}
+    /** تفاسير عليها حقوق ناشر: بتفتح على موقعها بره التطبيق بس، ومش بتتعرض كنص. */
+    public static String muyassarUrl(int surah, int ayah) {
+        return "https://tafsir.app/muyassar/" + surah + "/" + ayah;
+    }
 
-    /** يفتح المصدر على الآية اللي المستخدم واقف عليها. */
-    public static void open(Context c, Source s, int surah, int ayah) {
-        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(s.forAyah(surah, ayah)));
+    public static String saadiUrl(int surah, int ayah) {
+        return "https://tafsir.app/saadi/" + surah + "/" + ayah;
+    }
+
+    /** أسماء المصادر اللي بتفتح بره، بالعربي، للعرض في الشاشة. */
+    public static final String OUTSIDE_ONLY =
+            "التفسير الميسر والسعدي والوسيط لطنطاوي عليهم حقوق ناشر، فبيفتحوا على موقعهم في المتصفح.";
+
+    public static void openUrl(Context c, String url) {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         c.startActivity(i);
     }
+
+    private TafsirSources() {}
 }

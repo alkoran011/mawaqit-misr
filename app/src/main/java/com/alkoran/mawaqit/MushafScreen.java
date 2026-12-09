@@ -339,41 +339,11 @@ public final class MushafScreen {
         box.addView(text);
 
         // التفسير ظاهر مع الآية على طول: اللي بيسمع بيشوف التفسير بدل ما يدوّر عليه
-        LinearLayout tafCard = new LinearLayout(a);
-        tafCard.setOrientation(LinearLayout.VERTICAL);
-        tafCard.setBackground(Ui.rounded(a, Ui.CARD_ALT, 14, Ui.BORDER, 1));
-        tafCard.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
-        TextView tafHead = Ui.text(a, "التفسير الميسر", 12, Ui.GOLD, Ui.display(a));
-        tafHead.setGravity(Gravity.RIGHT);
-        tafCard.addView(tafHead);
-        final TextView tafBody = Ui.text(a, "", 14, Ui.TEXT, Ui.body(a));
-        tafBody.setTextDirection(View.TEXT_DIRECTION_RTL);
-        tafBody.setGravity(Gravity.RIGHT);
-        tafBody.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 4f)), 1f);
-        tafBody.setPadding(0, Ui.dp(a, 6), 0, 0);
-        tafCard.addView(tafBody);
-        TextView tafSrc = Ui.text(a,
-                "المصدر: " + TafsirSources.MUYASSAR_IN_APP + " — " + TafsirSources.MUYASSAR_ORIGIN,
-                10, Ui.MUTED, Ui.body(a));
-        tafSrc.setGravity(Gravity.RIGHT);
-        tafSrc.setPadding(0, Ui.dp(a, 8), 0, 0);
-        tafCard.addView(tafSrc);
+        LinearLayout tafCard = TafsirCard.build(a, surah, ayahNo, TafsirSources.IBN_KATHIR);
         LinearLayout.LayoutParams tflp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tflp.topMargin = Ui.dp(a, 10);
         box.addView(tafCard, tflp);
-
-        final String tafLoaded = Tafsir.muyassar(a, ayahKey);
-        if (tafLoaded != null && !tafLoaded.trim().isEmpty()) {
-            tafBody.setText(tafLoaded);
-        } else {
-            tafBody.setText("بيتحمّل التفسير…");
-            new Thread(() -> {
-                final String again = Tafsir.muyassar(a, ayahKey);
-                a.runOnUiThread(() -> tafBody.setText(again == null || again.trim().isEmpty()
-                        ? "التفسير مش متاح للآية دي" : again));
-            }).start();
-        }
 
         final boolean marked = ayahKey.equals(QuranReader.mark(a));
         TextView markBtn = chip(a, marked ? "امسح العلامة من هنا" : "ضع العلامة هنا", true);
@@ -382,13 +352,6 @@ public final class MushafScreen {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mlp.topMargin = Ui.dp(a, 8);
         box.addView(markBtn, mlp);
-
-        TextView tafsirBtn = chip(a, "التفسير الميسر", false);
-        tafsirBtn.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = Ui.dp(a, 8);
-        box.addView(tafsirBtn, tlp);
 
         TextView shareBtn = chip(a, "مشاركة", false);
         shareBtn.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
@@ -455,10 +418,6 @@ public final class MushafScreen {
             refresh.run();
             dialog.dismiss();
         });
-        tafsirBtn.setOnClickListener(v -> {
-            dialog.dismiss();
-            showTafsir(a, ayahKey, heading);
-        });
         copyBtn.setOnClickListener(v -> {
             android.content.ClipboardManager cm = (android.content.ClipboardManager)
                     a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
@@ -488,43 +447,6 @@ public final class MushafScreen {
             a.startActivity(Intent.createChooser(share, "مشاركة الآية"));
             dialog.dismiss();
         });
-    }
-
-    private static void showTafsir(final Activity a, final String ayahKey, final String heading) {
-        final Toast loading = Toast.makeText(a, "بيفتح التفسير…", Toast.LENGTH_SHORT);
-        loading.show();
-        new Thread(() -> {
-            final String body = Tafsir.muyassar(a, ayahKey);
-            a.runOnUiThread(() -> {
-                loading.cancel();
-                ScrollView scroll = new ScrollView(a);
-                LinearLayout box = new LinearLayout(a);
-                box.setOrientation(LinearLayout.VERTICAL);
-                box.setPadding(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
-
-                TextView head = Ui.text(a, "التفسير الميسر — " + heading, 14, Ui.GOLD, Ui.display(a));
-                head.setGravity(Gravity.RIGHT);
-                box.addView(head);
-
-                TextView text = Ui.text(a, body.isEmpty() ? "لا يوجد تفسير محفوظ لهذه الآية." : body,
-                        15, Ui.TEXT, Ui.body(a));
-                text.setTextDirection(View.TEXT_DIRECTION_RTL);
-                text.setGravity(Gravity.RIGHT);
-                text.setLineSpacing(Ui.dp(a, 6), 1f);
-                text.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 6));
-                box.addView(text);
-
-                TextView src = Ui.text(a, "المصدر: التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف",
-                        11, Ui.MUTED, Ui.body(a));
-                src.setGravity(Gravity.RIGHT);
-                src.setPadding(0, Ui.dp(a, 8), 0, 0);
-                box.addView(src);
-
-                scroll.addView(box);
-                new AlertDialog.Builder(a).setView(scroll)
-                        .setNegativeButton("إغلاق", null).show();
-            });
-        }).start();
     }
 
     private static void showIndex(final Activity a, final int[] current, final Runnable refresh) {

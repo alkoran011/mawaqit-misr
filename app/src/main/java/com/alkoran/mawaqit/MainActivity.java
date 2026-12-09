@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[25];
+    private final View[] pages = new View[26];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -141,7 +141,6 @@ public class MainActivity extends Activity {
         MawaqitWidget.refreshAll(this);
         ensureLocation();
         AdhkarReminders.schedule(this);
-        Tafsir.preload(this);
         handleIntent(getIntent());
         FirstRun.showSoundChoiceIfFirstRun(this);
     }
@@ -183,6 +182,7 @@ public class MainActivity extends Activity {
         pages[22] = PrayerCalendarScreen.create(this);
         pages[23] = WirdScreen.create(this);
         pages[24] = WallpapersScreen.create(this);
+        pages[25] = TafsirScreen.create(this);
         for (View p : pages) content.addView(p);
 
         final View nav = buildBottomNav();
@@ -498,21 +498,26 @@ public class MainActivity extends Activity {
         // ٤) شبكة الأقسام: ٣ صفوف × ٥، أيقونة صغيرة وسطر اسم واحد، من غير إطارات
         String[] gridNames = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي", "الخلفيات",
                 "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
-                "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل"};
+                "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل",
+                "التفسير"};
         int[] gridIcons = {MiniIcon.BEADS, MiniIcon.STAR, MiniIcon.HEART, MiniIcon.CHECK,
                 MiniIcon.IMAGE, MiniIcon.COIN, MiniIcon.BOOK, MiniIcon.HADITH, MiniIcon.STORIES,
                 MiniIcon.MUTTON, MiniIcon.CALENDAR, MiniIcon.QURANDUA, MiniIcon.SALAWAT,
-                MiniIcon.INFO, MiniIcon.CHAT};
-        int[] gridTargets = {5, 20, 9, 23, 24, 7, 12, 13, 17, 11, 22, 21, 14, 8, 15};
+                MiniIcon.INFO, MiniIcon.CHAT, MiniIcon.TAFSIR};
+        int[] gridTargets = {5, 20, 9, 23, 24, 7, 12, 13, 17, 11, 22, 21, 14, 8, 15, 25};
 
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
-        for (int r = 0; r < 3; r++) {
+        for (int r = 0; r * 5 < gridNames.length; r++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
             Ui.rtl(line);
             for (int c = 0; c < 5; c++) {
                 int i = r * 5 + c;
+                if (i >= gridNames.length) {
+                    line.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                    continue;
+                }
                 final int target = gridTargets[i];
                 LinearLayout cell = new LinearLayout(this);
                 cell.setOrientation(LinearLayout.VERTICAL);
@@ -539,65 +544,7 @@ public class MainActivity extends Activity {
         glp.topMargin = Ui.dp(this, 6);
         body.addView(grid, glp);
 
-        // ٤ب) مصادر التفسير: أيقونة لكل مصدر موثوق، والضغط بيفتح الآية نفسها بره التطبيق
-        body.addView(Ui.section(this, "مصادر التفسير"));
-        LinearLayout sourcesBox = new LinearLayout(this);
-        sourcesBox.setOrientation(LinearLayout.VERTICAL);
-        final int perRow = 4;
-        for (int r2 = 0; r2 * perRow < TafsirSources.ALL.length; r2++) {
-            LinearLayout line = new LinearLayout(this);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            Ui.rtl(line);
-            for (int c2 = 0; c2 < perRow; c2++) {
-                int i = r2 * perRow + c2;
-                if (i >= TafsirSources.ALL.length) {
-                    line.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-                    continue;
-                }
-                final TafsirSources.Source src = TafsirSources.ALL[i];
-                LinearLayout cell = new LinearLayout(this);
-                cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setGravity(Gravity.CENTER);
-                cell.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
-                cell.setContentDescription("مصدر التفسير: " + src.name);
-
-                TextView badge = Ui.text(this, src.label, 11, Ui.GOLD, Ui.display(this));
-                badge.setGravity(Gravity.CENTER);
-                badge.setSingleLine(true);
-                badge.setBackground(Ui.rounded(this, Ui.CARD_ALT, 16, Ui.GOLD_DEEP, 1));
-                badge.setPadding(Ui.dp(this, 8), Ui.dp(this, 11), Ui.dp(this, 8), Ui.dp(this, 11));
-                cell.addView(badge, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                TextView under = Ui.text(this, src.note, 9, Ui.MUTED, Ui.body(this));
-                under.setGravity(Gravity.CENTER);
-                under.setMaxLines(1);
-                under.setPadding(0, Ui.dp(this, 5), 0, 0);
-                cell.addView(under);
-
-                cell.setOnClickListener(v -> {
-                    int[] at = ayahForTafsirSources();
-                    TafsirSources.open(this, src, at[0], at[1]);
-                });
-                LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                clp2.setMarginStart(c2 == 0 ? 0 : Ui.dp(this, 6));
-                line.addView(cell, clp2);
-            }
-            LinearLayout.LayoutParams llp2 = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (r2 > 0) llp2.topMargin = Ui.dp(this, 6);
-            sourcesBox.addView(line, llp2);
-        }
-        body.addView(sourcesBox);
-
-        TextView sourcesNote = Ui.text(this,
-                "كل أيقونة بتفتح الآية اللي عليها العلامة بره التطبيق في المتصفح، "
-                        + "والتفسير الميسر شغال جوه التطبيق من غير نت.",
-                10, Ui.MUTED, Ui.body(this));
-        sourcesNote.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 2));
-        body.addView(sourcesNote);
-
+        // ٤ب) مفيش أيقونات مصادر زيادة: محمد طلب أيقونة تفسير واحدة بس مع الأيقونات الموجودة
         // ٥) آية اليوم: بتاخد الفراغ الباقي كله، والنص بيتقرأ من الحزمة بكود
         LinearLayout ayahCard = new LinearLayout(this);
         ayahCard.setOrientation(LinearLayout.VERTICAL);

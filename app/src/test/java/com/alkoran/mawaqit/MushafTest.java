@@ -148,13 +148,18 @@ public class MushafTest {
     }
 
     @Test
-    public void tafsirHasRealTextForEveryAyah() {
+    public void tafsirTextIsCleanedAndKeptOnTheDevice() throws Exception {
         Context c = ctx();
-        String t = Tafsir.muyassar(c, "2:255");
-        assertFalse("no tafsir for 2:255", t.isEmpty());
-        assertTrue("tafsir looks truncated", t.length() > 100);
-        assertFalse("no tafsir for 1:1", Tafsir.muyassar(c, "1:1").isEmpty());
-        assertFalse("no tafsir for 114:6", Tafsir.muyassar(c, "114:6").isEmpty());
+        TafsirText.setLoaderForTests((s, surah, ayah) ->
+                "<p>قوله تعالى: <span>الله لا إله إلا هو</span></p><p>الحي القيوم</p>");
+        try {
+            String t = TafsirText.load(c, TafsirSources.IBN_KATHIR, 2, 255);
+            assertFalse("مفيش نص تفسير", t.isEmpty());
+            assertFalse("وسوم HTML فضلت", t.contains("<"));
+            assertTrue("الفقرة اتلخبطت", t.contains("\n"));
+        } finally {
+            TafsirText.clearLoaderForTests();
+        }
     }
 
     @Test

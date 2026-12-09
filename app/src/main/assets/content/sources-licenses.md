@@ -124,17 +124,26 @@
 
 ## مصادر التفسير
 
-التفسير الميسر جوّه التطبيق من **مجمع الملك فهد لطباعة المصحف الشريف** (https://qurancomplex.gov.sa)، منقول بنصه من غير تعديل، وبيشتغل من غير نت.
+نص التفسير بيتجيب من موقع المصدر نفسه وقت الطلب، ومكتوب معاه اسم المفسّر ورابط المصدر، ومبيتلخّصش ولا بيتعدّل.
 
-في الشاشة الرئيسية قسم «مصادر التفسير»: كل أيقونة بتفتح تفسير الآية نفسها (اللي عليها العلامة) على موقع المصدر نفسه، والنص بيفضل عند صاحبه. كل اللينكات دي اتفتحت واتأكدنا إنها بترجّع صفحة التفسير فعلًا:
+التفاسير اللي بتتعرض كنص جوه التطبيق (مؤلفينها ماتوا قبل قرون، النص في الملك العام):
+- تفسير ابن كثير — الحافظ ابن كثير (ت ٧٧٤هـ) — https://tafsir.app/ibnkathir — النص من https://api.quran.com/api/v4/tafsirs/14/by_ayah
+- تفسير الطبري — الإمام الطبري (ت ٣١٠هـ) — https://tafsir.app/tabari — النص من https://api.quran.com/api/v4/tafsirs/15/by_ayah
+- تفسير القرطبي — الإمام القرطبي (ت ٦٧١هـ) — https://tafsir.app/qurtubi — النص من https://api.quran.com/api/v4/tafsirs/90/by_ayah
+- تفسير البغوي — الإمام البغوي (ت ٥١٦هـ) — https://tafsir.app/baghawi — النص من https://api.quran.com/api/v4/tafsirs/94/by_ayah
+- تفسير الجلالين — المحلي والسيوطي — https://quran.ksu.edu.sa/ — النص من https://api.alquran.cloud/v1/ayah/2:255/ar.jalalayn
 
-- التفسير الميسر — مجمع الملك فهد — https://tafsir.app/muyassar
-- تيسير الكريم الرحمن — السعدي — https://tafsir.app/saadi
-- تفسير القرآن العظيم — ابن كثير — https://tafsir.app/ibnkathir
-- جامع البيان — الطبري — https://tafsir.app/tabari
-- الجامع لأحكام القرآن — القرطبي — https://tafsir.app/qurtubi
-- معالم التنزيل — البغوي — https://tafsir.app/baghawi
-- التفسير الوسيط — طنطاوي — https://tafsir.app/wasit
-- التفسير الميسر على Quran.com — https://quran.com
+التفاسير اللي عليها حقوق ناشر (التفسير الميسر لمجمع الملك فهد، والسعدي، والوسيط لطنطاوي) مش بتتعرض كنص جوه التطبيق؛ بيفتحوا على موقعهم في المتصفح بس:
+- التفسير الميسر — https://tafsir.app/muyassar/2/255
+- تيسير الكريم الرحمن للسعدي — https://tafsir.app/saadi/2/255
 
-مفيش أي نص تفسير مكتوب بأيدينا، ومفيش نص بيتعدّل أو بيتلخّص من غير ما يبقى واضح إنه منقول من المصدر.
+زرار «اقرأ في المصدر» بيفتح صفحة التفسير للآية نفسها على موقع جامعة الملك سعود:
+- https://quran.ksu.edu.sa/tafseer/katheer/sura2-aya255.html
+- https://quran.ksu.edu.sa/tafseer/tabary/sura2-aya255.html
+- https://quran.ksu.edu.sa/tafseer/qortoby/sura2-aya255.html
+- https://quran.ksu.edu.sa/tafseer/baghawy/sura2-aya255.html
+- https://quran.ksu.edu.sa/tafseer/jalalayn/sura2-aya255.html
+
+كل النصوص دي بتتحفظ على جهاز المستخدم أول مرة تتحمّل، وبعد كده بتفتح من غير نت. لو النت قطع قبل التحميل، التطبيق بيقول للمستخدم كده صراحة بدل ما يعرض نص من عنده.
+
+مواقع sunnah.com و dorar.net بترفض الطلبات الآلية (403)، فبتفتح في المتصفح بس، ومفيش أي طلب بيتعملها من التطبيق.

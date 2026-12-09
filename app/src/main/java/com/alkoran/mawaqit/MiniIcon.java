@@ -11,7 +11,7 @@ public class MiniIcon extends android.widget.ImageView {
 
     public static final int BEADS = 0, STAR = 1, HEART = 2, CHECK = 3, IMAGE = 4,
             COIN = 5, BOOK = 6, HADITH = 7, STORIES = 8, MUTTON = 9,
-            CALENDAR = 10, QURANDUA = 11, SALAWAT = 12, INFO = 13, CHAT = 14;
+            CALENDAR = 10, QURANDUA = 11, SALAWAT = 12, INFO = 13, CHAT = 14, TAFSIR = 15;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,6 +97,22 @@ public class MiniIcon extends android.widget.ImageView {
                 path.close();
                 canvas.drawPath(path, p);
                 canvas.drawLine(cx, cy - r * 0.30f, cx, cy + r * 0.85f, p);
+                break;
+            case TAFSIR:
+                // مصحف مفتوح وعليه سطور: التفسير جنب النص
+                path.moveTo(cx - r, cy - r * 0.55f);
+                path.lineTo(cx, cy - r * 0.30f);
+                path.lineTo(cx + r, cy - r * 0.55f);
+                path.lineTo(cx + r, cy + r * 0.60f);
+                path.lineTo(cx, cy + r * 0.85f);
+                path.lineTo(cx - r, cy + r * 0.60f);
+                path.close();
+                canvas.drawPath(path, p);
+                canvas.drawLine(cx, cy - r * 0.30f, cx, cy + r * 0.85f, p);
+                canvas.drawLine(cx - r * 0.62f, cy - r * 0.05f, cx - r * 0.20f, cy + r * 0.08f, p);
+                canvas.drawLine(cx + r * 0.20f, cy + r * 0.08f, cx + r * 0.62f, cy - r * 0.05f, p);
+                canvas.drawLine(cx - r * 0.62f, cy + r * 0.30f, cx - r * 0.20f, cy + r * 0.43f, p);
+                canvas.drawLine(cx + r * 0.20f, cy + r * 0.43f, cx + r * 0.62f, cy + r * 0.30f, p);
                 break;
             case HADITH:
                 rect.set(cx - r * 0.85f, cy - r, cx + r * 0.85f, cy + r);
