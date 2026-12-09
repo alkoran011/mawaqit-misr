@@ -13,6 +13,7 @@ import android.graphics.Canvas;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -58,6 +59,10 @@ public class TafsirSourcesTest {
                     + "بأنها أفضل آية في كتاب الله . قال الإمام أحمد : حدثنا عبد الرزاق حدثنا سفيان "
                     + "عن سعيد الجريري عن أبي السليل عن عبد الله بن رباح ، عن أبي هو ابن كعب "
                     + "أن النبي صلى الله عليه وسلم سأله :";
+
+    /** أول كلام الطبري في آية الكرسي، منقول من نص المصدر نفسه (quran.com tafsir 15). */
+    private static final String TABARI_2_255 =
+            "القول في تأويل قوله تعالى : اللَّهُ لا إِلَهَ إِلا هُوَ الْحَيُّ الْقَيُّومُ\n\nقال أبو جعفر: قد دللنا فيما مضى على تأويل قوله: \" الله \" (17) .\n\n* * *\n\nوأما تأويل قوله: \" لا إله إلا هو \" فإن معناه: النهي عن أن يعبد شيء غير الله الحي القيوم الذي صفته ما وصف به نفسه تعالى ذكره في هذه الآية. يقول: \" الله \" الذي له عبادة الخلق=\" الحي القيوم \"، لا إله سواه، لا معبود سواه، يعني: ولا تعبدوا شيئا سوى الحي القيوم الذي لا يأخذه سِنة ولا نوم، (18) والذي صفته ما وصف في هذه الآية.\n\n* * *\n\nوهذه الآية إبانة من الله تعالى ذكره للمؤمنين به وبرسوله عما جاءت به أقوال المختلفين في البينات= (19) من بعد الرسل الذين أخبرنا تعالى ذكره أنه فضل بعضهم على بعض= واختلفوا فيه، فاقتتلوا فيه كفرا به من بعض، وإيمانا به من بعض. فالحمد لله الذي هدانا للتصديق به، ووفقنا للإقرار.\n\n* * *\n\nوأما قوله: \" الحي\" فإنه يعني: الذي له الحياة الدائمة، والبقاء الذي لا أول له بحد، ولا آخر له بأمد، (20) إذ كان كل ما سواه فإنه وإن كان حيا فلحياته أول محدود، وآخر ممدود، ينقطع بانقطاع أمدها، (21) وينقضي بانقضاء غايتها.\n\n* * *\n\nوبما قلنا في ذلك قال جماعة من أهل التأويل.\n\n* ذكر من قال ذلك:\n\n5763 - حدثت عن عمار بن الحسن، قال: حدثنا ابن أبي ج";
 
     private Context ctx() {
         return ApplicationProvider.getApplicationContext();
@@ -133,9 +138,9 @@ public class TafsirSourcesTest {
     // ------------------------------------------------------------ التفسير جوه القرآن
 
     @Test
-    public void theAyahSheetShowsTheTafsirWithItsInterpreterAndSource() throws Exception {
+    public void theAyahSheetShowsTheWholeTafsirWithTheSiteTheTextCameFrom() throws Exception {
         Context c = ctx();
-        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255, IBN_KATHIR_2_255);
+        TafsirText.save(c, TafsirSources.TABARI, 2, 255, TABARI_2_255);
 
         MainActivity a = activity();
         MushafScreen.openAyahForTests(a, "2:255", 42, () -> { });
@@ -143,21 +148,31 @@ public class TafsirSourcesTest {
         assertNotNull("شيت الآية مش ظاهر", dialog);
         View sheet = dialog.getWindow().getDecorView();
 
-        assertNotNull("نص التفسير مش ظاهر مع الآية", findText(sheet, "هذه آية الكرسي"));
-        assertNotNull("اسم المفسّر مش مكتوب",
-                findText(sheet, "المصدر: الحافظ ابن كثير"));
-        assertNotNull("رابط المصدر مش مكتوب", findText(sheet, "tafsir.app"));
+        TextView body = (TextView) findByDescription(sheet, "نص التفسير");
+        assertNotNull("كارت التفسير مش موجود", body);
+        String shown = body.getText().toString();
+        assertTrue("النص مقطوع: " + shown.length() + " حرف من " + TABARI_2_255.length(),
+                shown.length() >= TABARI_2_255.length());
+        assertFalse("فيه علامة قطع في النص", shown.contains("باقي التفسير"));
+
+        assertNotNull("اسم المفسّر مش مكتوب", findText(sheet, "تفسير الطبري"));
+        assertNotNull("اسم الموقع اللي النص جاي منه مش مكتوب", findText(sheet, "المصدر: Quran.com"));
+        assertNotNull("لينك المصدر الحقيقي مش مكتوب",
+                findText(sheet, "quran.com/2/255/tafsirs/ar-tafsir-al-tabari"));
+        assertNotNull("زرار المصدر مش موجود", findByDescription(sheet, "اقرأ في المصدر — Quran.com"));
+        assertNotNull("زرار نسخة جامعة الملك سعود مش موجود",
+                findByDescription(sheet, "نسخة جامعة الملك سعود"));
         assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
 
-        // الترتيب مهم: الأول نرسم ونقيس، وبعدين نتأكد إن نص الزرار طالع فعلًا مش متقصّص
-        tall(sheet, "quran-ayah-tafsir.png");
+        layoutAt(sheet, H);
+        ScrollView sv = findScrollView(sheet);
+        assertNotNull("الشيت مش جواه سكرول", sv);
+        assertTrue("الشيت مش بيتحرك والكلام بيتقطع", sv.canScrollVertically(1));
+        shot(sheet, "quran-ayah-tafsir.png");
 
-        View openChip = findByDescription(sheet, "اقرأ في المصدر");
-        assertNotNull("زرار المصدر مش موجود", openChip);
-        TextView chipLabel = (TextView) findText(openChip, "اقرأ في المصدر");
-        assertNotNull("نص زرار المصدر فاضي", chipLabel);
-        assertTrue("زرار المصدر متقصّص ومش باين فيه نص: " + chipLabel.getHeight() + "px",
-                chipLabel.getHeight() >= Ui.dp(ctx(), 14));
+        sv.fullScroll(View.FOCUS_DOWN);
+        layoutAt(sheet, H);
+        shot(sheet, "quran-ayah-tafsir-end.png");
     }
 
     @Test
@@ -244,6 +259,25 @@ public class TafsirSourcesTest {
         }
     }
 
+
+
+    private static void layoutAt(View v, int height) {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, height);
+    }
+
+    private static ScrollView findScrollView(View v) {
+        if (v instanceof ScrollView) return (ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                ScrollView found = findScrollView(g.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
 
     private static View findByDescription(View v, String description) {
         if (description.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) {

@@ -17,8 +17,6 @@ import android.widget.TextView;
  */
 final class TafsirCard {
 
-    private static final int SHOWN_CHARS = 5000;
-
     private TafsirCard() {}
 
     static LinearLayout build(final Activity a, final int surah, final int ayah,
@@ -49,7 +47,7 @@ final class TafsirCard {
         card.addView(src);
 
         // الأزرار تحت بعض بعرض الكارت، بنفس ستايل أزرار شيت الآية اللي بتظهر صح
-        LinearLayout open = chip(a, "اقرأ في المصدر", true);
+        final LinearLayout open = chip(a, "اقرأ في المصدر — " + initial.textSource, true);
         LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         oLp.topMargin = Ui.dp(a, 10);
@@ -61,22 +59,31 @@ final class TafsirCard {
         rLp.topMargin = Ui.dp(a, 8);
         card.addView(other, rLp);
 
+        LinearLayout ksu = chip(a, "نسخة جامعة الملك سعود", false);
+        LinearLayout.LayoutParams kLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        kLp.topMargin = Ui.dp(a, 8);
+        card.addView(ksu, kLp);
+
         LinearLayout outside = chip(a, "الميسر على الموقع", false);
         LinearLayout.LayoutParams uLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         uLp.topMargin = Ui.dp(a, 8);
         card.addView(outside, uLp);
 
+        final TextView openLabel = (TextView) open.getChildAt(0);
         final TafsirSources.Source[] current = {initial};
         final Runnable[] load = new Runnable[1];
 
         load[0] = () -> {
             final TafsirSources.Source s = current[0];
+            openLabel.setText("اقرأ في المصدر — " + s.textSource);
             title.setText("تفسير الآية — " + s.name);
-            src.setText("المصدر: " + s.author + " — " + s.site);
+            src.setText("المصدر: " + s.textSource + " — " + s.name + "، " + s.author
+                    + "\n" + s.textSourceUrl(surah, ayah));
             final String have = TafsirText.cached(a, s, surah, ayah);
             if (!have.isEmpty()) {
-                body.setText(Ui.arabicDigits(shorten(have)));
+                body.setText(Ui.arabicDigits(have));
                 return;
             }
             body.setText("بيتحمّل التفسير من المصدر…");
@@ -92,7 +99,7 @@ final class TafsirCard {
                 a.runOnUiThread(() -> {
                     if (current[0] != asked) return;
                     if (got != null && !got.trim().isEmpty()) {
-                        body.setText(Ui.arabicDigits(shorten(got)));
+                        body.setText(Ui.arabicDigits(got));
                     } else {
                         body.setText("مفيش نت ومفيش تفسير محفوظ للآية دي على جهازك."
                                 + "\nالتفسير بيتحمّل أول مرة من موقع المصدر وبيتحفظ بعد كده."
@@ -103,6 +110,8 @@ final class TafsirCard {
         };
 
         open.setOnClickListener(v -> TafsirSources.openUrl(a,
+                current[0].textSourceUrl(surah, ayah)));
+        ksu.setOnClickListener(v -> TafsirSources.openUrl(a,
                 current[0].ksuUrl(surah, ayah)));
         outside.setOnClickListener(v -> TafsirSources.openUrl(a,
                 TafsirSources.muyassarUrl(surah, ayah)));
@@ -123,12 +132,6 @@ final class TafsirCard {
 
         load[0].run();
         return card;
-    }
-
-    private static String shorten(String text) {
-        if (text.length() <= SHOWN_CHARS) return text;
-        return text.substring(0, SHOWN_CHARS).trim()
-                + "\n\n… باقي التفسير على موقع المصدر.";
     }
 
     private static LinearLayout chip(Activity a, String label, boolean primary) {

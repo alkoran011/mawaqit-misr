@@ -405,8 +405,12 @@ public final class MushafScreen {
         };
 
 
+        // الشيت أطول من الشاشة (آية + تفسير + أزرار)، فبيتحرك لفوق ولتحت بدل ما يتقطع
+        ScrollView sheetScroll = new ScrollView(a);
+        sheetScroll.addView(box);
+
         final AlertDialog dialog = new AlertDialog.Builder(a)
-                .setView(box)
+                .setView(sheetScroll)
                 .setNegativeButton("إغلاق", null)
                 .setNeutralButton("إيقاف الصوت", (d, w) -> Player.stopSequence())
                 .create();
