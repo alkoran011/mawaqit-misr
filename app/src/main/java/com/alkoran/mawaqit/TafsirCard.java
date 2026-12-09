@@ -17,7 +17,18 @@ import android.widget.TextView;
  */
 final class TafsirCard {
 
+    private static TafsirSources.Source defaultSource = TafsirSources.IBN_KATHIR;
+
     private TafsirCard() {}
+
+    /** المفسّر الافتراضي في الكارت (ابن كثير)، وبيتغير في الاختبارات بس. */
+    static TafsirSources.Source defaultSource() {
+        return defaultSource;
+    }
+
+    static void setDefaultSourceForTests(TafsirSources.Source s) {
+        defaultSource = s == null ? TafsirSources.IBN_KATHIR : s;
+    }
 
     static LinearLayout build(final Activity a, final int surah, final int ayah,
                               final TafsirSources.Source initial) {

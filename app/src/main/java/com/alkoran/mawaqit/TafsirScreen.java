@@ -59,7 +59,7 @@ public final class TafsirScreen {
         box.addView(text);
 
         LinearLayout card = TafsirCard.build((android.app.Activity) c, surah, ayah,
-                TafsirSources.IBN_KATHIR);
+                TafsirCard.defaultSource());
         box.addView(card, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

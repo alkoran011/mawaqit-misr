@@ -339,7 +339,7 @@ public final class MushafScreen {
         box.addView(text);
 
         // التفسير ظاهر مع الآية على طول: اللي بيسمع بيشوف التفسير بدل ما يدوّر عليه
-        LinearLayout tafCard = TafsirCard.build(a, surah, ayahNo, TafsirSources.IBN_KATHIR);
+        LinearLayout tafCard = TafsirCard.build(a, surah, ayahNo, TafsirCard.defaultSource());
         LinearLayout.LayoutParams tflp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tflp.topMargin = Ui.dp(a, 10);

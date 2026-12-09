@@ -75,6 +75,7 @@ public class TafsirSourcesTest {
     @After
     public void resetLoader() {
         TafsirText.clearLoaderForTests();
+        TafsirCard.setDefaultSourceForTests(null);
     }
 
     // ------------------------------------------------------------ المصادر
@@ -141,6 +142,7 @@ public class TafsirSourcesTest {
     public void theAyahSheetShowsTheWholeTafsirWithTheSiteTheTextCameFrom() throws Exception {
         Context c = ctx();
         TafsirText.save(c, TafsirSources.TABARI, 2, 255, TABARI_2_255);
+        TafsirCard.setDefaultSourceForTests(TafsirSources.TABARI);
 
         MainActivity a = activity();
         MushafScreen.openAyahForTests(a, "2:255", 42, () -> { });
