@@ -25,6 +25,28 @@ public class SectionsThemeShotsTest {
 
     private static final int W = 1080, H = 2160;
 
+    /** لون الخلفية الفعلي ورا النص: من أقرب أب له خلفية معروفة. صفر = مش معروف. */
+    private static int bgOf(View v) {
+        View cur = v;
+        while (cur != null) {
+            android.graphics.drawable.Drawable d = cur.getBackground();
+            if (d instanceof android.graphics.drawable.GradientDrawable) {
+                android.graphics.drawable.GradientDrawable g =
+                        (android.graphics.drawable.GradientDrawable) d;
+                int[] cs = g.getColors();
+                if (cs != null && cs.length > 1) return 0;
+                return g.getColor() != null ? g.getColor().getDefaultColor() : 0;
+            }
+            if (d instanceof android.graphics.drawable.ColorDrawable) {
+                return ((android.graphics.drawable.ColorDrawable) d).getColor();
+            }
+            if (d != null) return 0;
+            android.view.ViewParent p = cur.getParent();
+            cur = p instanceof View ? (View) p : null;
+        }
+        return Ui.BG;
+    }
+
     private static void collect(View v, java.util.List<View> out) {
         out.add(v);
         if (v instanceof android.view.ViewGroup) {
@@ -56,8 +78,10 @@ public class SectionsThemeShotsTest {
                     if (t.getText() == null || t.getText().length() == 0) continue;
                     if (t.getVisibility() != View.VISIBLE || t.getAlpha() < 0.1f) continue;
                     int col = t.getCurrentTextColor();
-                    assertTrue("نص مش باين في " + names[i] + ": " + t.getText(),
-                            col != Ui.BG && col != Ui.CARD && col != Ui.CARD_ALT);
+                    int bg = bgOf(t);
+                    if (bg == 0) continue; // خلفية متدرّجة أو مش معروفة: الحارس ما يحكمش
+                    assertTrue("نص بلون خلفيته في " + names[i] + ": " + t.getText(),
+                            col != bg);
                 }
                 View decor = a.getWindow().getDecorView();
                 decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
