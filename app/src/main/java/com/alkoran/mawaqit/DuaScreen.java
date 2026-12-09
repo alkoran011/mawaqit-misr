@@ -51,6 +51,7 @@ public final class DuaScreen {
 
         final ListView list = new ListView(a);
         list.setDivider(null);
+        list.addHeaderView(dailyCard(a), null, false);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
         page.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -74,6 +75,47 @@ public final class DuaScreen {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** كارت «دعاء اليوم» فوق الأقسام: نص من نفس الملف، بيتغيّر كل يوم. */
+    static View dailyCard(final Activity a) {
+        final DuaShare.Pick pick = DuaShare.ofDay(a);
+        LinearLayout card = Ui.card(a, false);
+        card.setBackground(Ui.rounded(a, Ui.CARD_ALT, 16, Ui.GOLD, 1));
+
+        LinearLayout top = Ui.row(a);
+        TextView label = Ui.text(a, "دعاء اليوم", 12, Ui.GOLD, Ui.body(a));
+        top.addView(label, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView num = Ui.text(a, arabic(pick.index + 1) + " / " + arabic(pick.total),
+                11, Ui.MUTED, Ui.body(a));
+        top.addView(num);
+        card.addView(top);
+
+        if (pick.title != null && pick.title.length() > 0) {
+            TextView c = Ui.text(a, pick.title, 11, Ui.MUTED, Ui.body(a));
+            c.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 2));
+            card.addView(c);
+        }
+        TextView t = Ui.text(a, pick.text, TextSize.sp(a, 17), Ui.TEXT, Ui.body(a));
+        t.setLineSpacing(Ui.dp(a, 7), 1f);
+        card.addView(t);
+
+        LinearLayout row = Ui.row(a);
+        TextView ref = Ui.text(a, Ui.arabicDigits(pick.reference == null ? "" : pick.reference),
+                11, Ui.MUTED, Ui.body(a));
+        ref.setMaxLines(3);
+        row.addView(ref, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView share = Ui.text(a, "مشاركة كصورة", 12, Ui.GOLD, Ui.body(a));
+        share.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
+        share.setBackground(Ui.rounded(a, Ui.CARD, 18, Ui.BORDER, 1));
+        share.setOnClickListener(v -> DuaShare.share(a, pick.title, pick.text, pick.reference));
+        row.addView(share);
+        card.addView(row);
+
+        card.setLayoutParams(Ui.cardLp(a, 10));
+        return card;
+    }
 
     private static BaseAdapter categoryAdapter(final Activity a, final JSONArray cats,
                                                final FrameLayout host) {
@@ -157,12 +199,7 @@ public final class DuaScreen {
         TextView share = Ui.text(a, "مشاركة", 12, Ui.GOLD, Ui.body(a));
         share.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
         share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
-        share.setOnClickListener(v -> {
-            Intent i = new Intent(Intent.ACTION_SEND);
-            i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_TEXT, text + "\n\n" + reference + "\n\n— من تطبيق مواقيتي");
-            a.startActivity(Intent.createChooser(i, "مشاركة الدعاء"));
-        });
+        share.setOnClickListener(v -> DuaShare.share(a, category, text, reference));
         row.addView(share);
         card.addView(row);
         card.setLayoutParams(Ui.cardLp(a, 8));

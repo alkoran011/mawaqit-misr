@@ -1,0 +1,160 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowActivity;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/** دعاء اليوم وكارت المشاركة: النص من الملف زي ما هو، والكارت صورة بتتشارك. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class DuaShareTest {
+
+    private Activity activity() {
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    @Test
+    public void theDailyDuaIsStableForADayAndMovesTheNextDay() {
+        Activity a = activity();
+        List<DuaShare.Pick> all = DuaShare.all(a);
+        assertTrue("الأدعية اتقرأت", all.size() > 300);
+
+        long day = 20_000L;
+        DuaShare.Pick first = DuaShare.ofDay(a, day);
+        DuaShare.Pick again = DuaShare.ofDay(a, day);
+        DuaShare.Pick tomorrow = DuaShare.ofDay(a, day + 1);
+
+        assertEquals("نفس اليوم لازم نفس الدعاء", first.text, again.text);
+        assertFalse("بكرة لازم دعاء تاني", first.text.equals(tomorrow.text));
+        assertEquals("كل يوم خطوة واحدة", (first.index + 1) % all.size(), tomorrow.index);
+        assertEquals(all.size(), first.total);
+    }
+
+    @Test
+    public void everyDailyDuaComesFromTheFileVerbatim() throws Exception {
+        Activity a = activity();
+        String raw = ContentUi.read(a, "content/duas.json");
+        assertNotNull(raw);
+        List<DuaShare.Pick> all = DuaShare.all(a);
+        for (DuaShare.Pick p : all) {
+            assertTrue("نص مش من الملف: " + p.text.substring(0, Math.min(30, p.text.length())),
+                    raw.contains(p.text));
+        }
+        // وكل الأيام بتلف على الملف كله، مش بتقف على نفس الأدعية
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (long d = 20_000L; d < 20_000L + all.size(); d++) {
+            seen.add(DuaShare.ofDay(a, d).index);
+        }
+        assertEquals("الدورة لازم تعدّي على كل دعاء", all.size(), seen.size());
+    }
+
+    @Test
+    public void theCardIsDrawnWithTheDuaOnIt() throws Exception {
+        Activity a = activity();
+        DuaShare.Pick p = DuaShare.ofDay(a, 20_000L);
+        Bitmap bmp = DuaShare.card(a, p.title, p.text, p.reference);
+        assertEquals(DuaShare.CARD_W, bmp.getWidth());
+        assertEquals(DuaShare.CARD_H, bmp.getHeight());
+
+        // الخلفية كريمية والكلام مكتوب بجوه الإطار
+        assertEquals("خلفية الكارت", DuaShare.bgColor(), bmp.getPixel(10, 10));
+        int ink = 0;
+        for (int y = 300; y < DuaShare.CARD_H - 260; y += 3) {
+            for (int x = 120; x < DuaShare.CARD_W - 120; x += 3) {
+                if (Color.luminance(bmp.getPixel(x, y)) < 0.35f) ink++;
+            }
+        }
+        assertTrue("مفيش نص مرسوم في الكارت: " + ink, ink > 400);
+
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "dua-card.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, "dua-card.png").length() > 5000);
+    }
+
+    @Test
+    public void sharingPutsARealImageUriOnTheIntent() throws Exception {
+        Activity a = activity();
+        DuaShare.Pick p = DuaShare.ofDay(a, 20_000L);
+        DuaShare.share(a, p.title, p.text, p.reference);
+
+        ShadowActivity shadow = Shadows.shadowOf(a);
+        Intent chooser = shadow.getNextStartedActivity();
+        assertNotNull("مفيش مشاركة اتفتحت", chooser);
+        Intent send = chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+        assertNotNull(send);
+        assertEquals("image/png", send.getType());
+        Uri uri = send.getParcelableExtra(Intent.EXTRA_STREAM);
+        assertNotNull("مفيش صورة على الـintent", uri);
+        assertEquals("content", uri.getScheme());
+
+        // والصورة اللي الرابط بيشاور عليها بتتقرا فعلاً وبتبدأ بعلامة PNG
+        InputStream in = a.getContentResolver().openInputStream(uri);
+        assertNotNull("الرابط مش بيتقرا", in);
+        byte[] head = new byte[8];
+        assertEquals(8, in.read(head));
+        in.close();
+        assertEquals((byte) 0x89, head[0]);
+        assertEquals('P', head[1]);
+        assertEquals('N', head[2]);
+        assertEquals('G', head[3]);
+    }
+
+    @Test
+    public void theDailyCardIsOnTopOfTheDuaScreen() throws Exception {
+        Activity a = activity();
+        View screen = DuaScreen.create(a);
+        screen.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2160, View.MeasureSpec.EXACTLY));
+        screen.layout(0, 0, 1080, 2160);
+
+        List<String> labels = new ArrayList<>();
+        List<TextView> all = new ArrayList<>();
+        collect(screen, all);
+        for (TextView t : all) labels.add(String.valueOf(t.getText()));
+        assertTrue("كارت دعاء اليوم مش ظاهر", labels.contains("دعاء اليوم"));
+
+        DuaShare.Pick p = DuaShare.ofDay(a);
+        boolean found = false;
+        for (TextView t : all) if (p.text.contentEquals(t.getText())) found = true;
+        assertTrue("نص دعاء اليوم مش معروض", found);
+    }
+
+    private void collect(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+}
