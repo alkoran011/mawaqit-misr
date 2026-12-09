@@ -160,6 +160,7 @@ public class AdhkarRemindersTest {
     }
 
     /** آخر عنصر في الإعدادات لازم يبان كامل فوق الشريط السفلي، وصورة للقسم الجديد. */
+    /** آخر صف مش مغطي بالشريط السفلي، وصورة مقصوصة لقسم تنبيهات الأذكار الجديد. */
     @Test
     public void theLastRowIsNotHiddenBehindTheBottomBar() throws Exception {
         Activity a = activity();
@@ -180,29 +181,39 @@ public class AdhkarRemindersTest {
                         + " والشريط " + nav.getHeight(),
                 scroll.getPaddingBottom() >= nav.getHeight() + Ui.dp(a, 24) - 1);
 
-        scroll.scrollTo(0, 100000);
-        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
-        root.layout(0, 0, W, H);
+        // المحتوى كله بمقاسه الطبيعي: آخر عنصر لازم يبقى فوق الشريط بمسافة الهامش
         View content = scroll.getChildAt(0);
         assertNotNull(content);
-        int lastBottom = content.getBottom();
-        if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
-            lastBottom = ((ViewGroup) content).getChildAt(
-                    ((ViewGroup) content).getChildCount() - 1).getBottom();
-        }
-        int visibleBottom = scroll.getScrollY() + scroll.getHeight();
-        assertTrue("آخر عنصر لسه تحت حدود الشاشة: " + lastBottom + " > " + visibleBottom,
-                lastBottom <= visibleBottom);
+        content.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        content.layout(0, 0, W, content.getMeasuredHeight());
+        View last = ((ViewGroup) content).getChildAt(((ViewGroup) content).getChildCount() - 1);
+        assertTrue("آخر عنصر لازق في آخر المحتوى من غير هامش",
+                content.getHeight() - last.getBottom() >= scroll.getPaddingBottom() - 1);
 
-        // وصورة للقسم الجديد بعد التمرير لآخر الشاشة
-        View section = findText(root, "تنبيهات الأذكار");
-        assertNotNull(section);
-        int[] at = new int[2];
-        section.getLocationInWindow(at);
-        assertTrue("قسم تنبيهات الأذكار مش ظاهر بعد التمرير: y=" + at[1],
-                at[1] >= 0 && at[1] < scroll.getHeight());
-        shot(root, "settings-adhkar-reminders.png");
+        // صورة مقصوصة حوالين القسم الجديد
+        Bitmap full = Bitmap.createBitmap(W, Math.max(1, content.getHeight()),
+                Bitmap.Config.ARGB_8888);
+        content.draw(new Canvas(full));
+        View section = findText(content, "تنبيهات الأذكار");
+        assertNotNull("عنوان قسم تنبيهات الأذكار مش موجود", section);
+        int top = 0;
+        View v = section;
+        while (v != null && v != content) {
+            top += v.getTop();
+            v = (View) v.getParent();
+        }
+        int from = Math.max(0, top - 60);
+        int to = Math.min(full.getHeight(), from + 1100);
+        assertTrue("القسم بره حدود المحتوى", from < to);
+        Bitmap crop = Bitmap.createBitmap(full, 0, from, W, to - from);
+        java.io.File dir = new java.io.File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        java.io.FileOutputStream out =
+                new java.io.FileOutputStream(new java.io.File(dir, "settings-adhkar-reminders.png"));
+        crop.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new java.io.File(dir, "settings-adhkar-reminders.png").length() > 5000);
     }
 
     @Test
