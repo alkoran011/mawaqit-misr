@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         PrayerScheduler.schedule(context);
+        AdhkarReminders.schedule(context);
         MawaqitWidget.refreshAll(context);
     }
 }

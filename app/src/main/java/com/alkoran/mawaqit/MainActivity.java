@@ -38,6 +38,9 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -102,6 +105,8 @@ public class MainActivity extends Activity {
     private LinearLayout adhanCheckBox;
     private Button reciterButton;
     private boolean pendingEnable = false;
+    /** نوع تنبيه الأذكار اللي مستني إذن الإشعارات. */
+    private String pendingAdhkar = null;
     private OnBackInvokedCallback backCallback;
     private boolean backCallbackInstalled = false;
 
@@ -135,6 +140,8 @@ public class MainActivity extends Activity {
         refreshTimes();
         MawaqitWidget.refreshAll(this);
         ensureLocation();
+        AdhkarReminders.schedule(this);
+        handleIntent(getIntent());
         FirstRun.showSoundChoiceIfFirstRun(this);
     }
 
@@ -1074,6 +1081,42 @@ public class MainActivity extends Activity {
         });
         body.addView(nextSwitch);
 
+        // تنبيهات الأذكار: صباح ومساء ونوم، كل واحد بمفتاح ووقت
+        body.addView(Ui.section(this, "تنبيهات الأذكار"));
+        for (final String kind : AdhkarReminders.KINDS) {
+            final int ki = AdhkarReminders.index(kind);
+            LinearLayout row = Ui.row(this);
+            Switch s = new Switch(this);
+            s.setText(AdhkarReminders.TITLES[ki]);
+            s.setTextColor(Ui.TEXT);
+            s.setTextSize(15);
+            s.setChecked(AdhkarReminders.on(this, kind));
+            s.setOnCheckedChangeListener((btn, checked) -> {
+                if (checked && Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != PackageManager.PERMISSION_GRANTED) {
+                    btn.setChecked(false);
+                    pendingAdhkar = kind;
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},
+                            REQ_NOTIFICATIONS);
+                    return;
+                }
+                AdhkarReminders.setOn(this, kind, checked);
+                AdhkarReminders.schedule(this);
+                Toast.makeText(this, checked
+                                ? AdhkarReminders.TITLES[ki] + " هيفضل ينبهك "
+                                  + AdhkarReminders.timeText(this, kind)
+                                : "تنبيه " + AdhkarReminders.TITLES[ki] + " اتقفل",
+                        Toast.LENGTH_SHORT).show();
+            });
+            row.addView(s, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button when = smallButton(AdhkarReminders.timeText(this, kind));
+            when.setOnClickListener(v -> pickAdhkarTime(kind, when));
+            row.addView(when);
+            body.addView(row);
+        }
+
         body.addView(Ui.section(this, "تنبيه قبل الصلاة"));
         for (final int index : PRE_INDEXES) {
             LinearLayout row = Ui.row(this);
@@ -1420,6 +1463,51 @@ public class MainActivity extends Activity {
                             dialog.dismiss();
                         })
                 .show();
+    }
+
+    /** اختيار وقت تنبيه أذكار معيّن، والزرار بيعرض الوقت الجديد في نفس اللحظة. */
+    private void pickAdhkarTime(final String kind, final Button label) {
+        new android.app.TimePickerDialog(this, (view, hour, minute) -> {
+            AdhkarReminders.setTime(this, kind, hour, minute);
+            if (AdhkarReminders.on(this, kind)) AdhkarReminders.schedule(this);
+            label.setText(AdhkarReminders.timeText(this, kind));
+            Toast.makeText(this, AdhkarReminders.TITLES[AdhkarReminders.index(kind)]
+                    + " بقى " + AdhkarReminders.timeText(this, kind), Toast.LENGTH_SHORT).show();
+        }, AdhkarReminders.hour(this, kind), AdhkarReminders.minute(this, kind), false).show();
+    }
+
+    /**
+     * فتح قسم أذكار معيّن (من إشعار التنبيه): بيوقف على قسم الأذكار، وبيفتح القسم
+     * نفسه فوقه، بنفس المسار اللي المستخدم بيمشي عليه بإيده.
+     */
+    void openAdhkarSection(String kind) {
+        showPage(3);
+        JSONArray sections = ContentUi.visibleSections(ContentUi.adhkar(this));
+        for (int i = 0; i < sections.length(); i++) {
+            JSONObject sec = sections.optJSONObject(i);
+            if (sec == null || !kind.equals(sec.optString("id"))) continue;
+            View host = pages[3];
+            if (host instanceof FrameLayout) {
+                ((FrameLayout) host).addView(ContentScreens.sectionView(this, sec));
+            }
+            return;
+        }
+    }
+
+    /** الإشعار جاي ومعاه نوع الذكر: نفتح قسمه على طول. */
+    private void handleIntent(Intent intent) {
+        if (intent == null) return;
+        String kind = intent.getStringExtra(AdhkarReminders.EXTRA_KIND);
+        if (kind == null || kind.length() == 0) return;
+        intent.removeExtra(AdhkarReminders.EXTRA_KIND);
+        openAdhkarSection(kind);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
     }
 
     private void onMasterChanged(boolean checked) {
@@ -1911,6 +1999,16 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIFICATIONS) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && pendingAdhkar != null) {
+                AdhkarReminders.setOn(this, pendingAdhkar, true);
+                AdhkarReminders.schedule(this);
+                Toast.makeText(this, AdhkarReminders.TITLES[AdhkarReminders.index(pendingAdhkar)]
+                        + " هيفضل ينبهك " + AdhkarReminders.timeText(this, pendingAdhkar),
+                        Toast.LENGTH_SHORT).show();
+                pendingAdhkar = null;
+                rebuild();
+                return;
+            }
             if (granted && pendingEnable) {
                 pendingEnable = false;
                 prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();

@@ -38,6 +38,10 @@
             android:name=".PrayerAlarmReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".AdhkarReminderReceiver"
+            android:exported="false" />
+
         <service
             android:name=".AdhanService"
             android:exported="false"

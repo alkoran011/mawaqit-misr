@@ -65,7 +65,7 @@ public class ReadingModeTest {
     }
 
     @Test
-    public void readingModeTurnsThePageIntoPlainPaper() {
+    public void readingModeTurnsThePageIntoPlainPaper() throws Exception {
         Activity a = activity();
         Ui.applyWallpaper(a, -1);
         Ui.applyTheme(a, Ui.THEME_B, true);   // خلفية بتتدرّج من فوق لتحت
@@ -81,6 +81,8 @@ public class ReadingModeTest {
         assertEquals("وضع القراءة لازم يخلي الخلفية سادة من فوق", Ui.BG, flat.getPixel(3, 3));
         assertEquals("وضع القراءة لازم يخلي الخلفية سادة من تحت",
                 Ui.BG, flat.getPixel(3, flat.getHeight() - 3));
+        save(flat, "reading-mode-on.png");
+        save(busy, "reading-mode-off.png");
     }
 
     @Test
@@ -139,6 +141,15 @@ public class ReadingModeTest {
         card.layout(0, 0, card.getMeasuredWidth(), card.getMeasuredHeight());
         assertTrue("النص ما اتقاسش", longest.getWidth() > 0);
         return new int[]{longest.getLineCount(), longest.getHeight()};
+    }
+
+    private static void save(Bitmap bmp, String name) throws Exception {
+        java.io.File dir = new java.io.File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new java.io.File(dir, name).length() > 5000);
     }
 
     private static Bitmap render(View page, int w, int h) {
