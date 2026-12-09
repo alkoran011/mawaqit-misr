@@ -147,7 +147,7 @@ public class AdhkarRemindersTest {
     }
 
     @Test
-    public void theSettingsScreenHasTheThreeReminders() {
+    public void theSettingsScreenHasTheThreeReminders() throws Exception {
         Activity a = activity();
         ((MainActivity) a).showSettings();
         View root = a.findViewById(android.R.id.content);
