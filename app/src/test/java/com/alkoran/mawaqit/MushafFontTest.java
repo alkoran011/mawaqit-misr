@@ -78,7 +78,9 @@ public class MushafFontTest {
 
     /** الرموز اللي نص المصحف محتاجها فعلًا (كل صفحة، وكل سطر). */
     private static Set<Integer> textChars(File pages) throws Exception {
-        String all = new String(Files.readAllBytes(pages.toPath()), StandardCharsets.UTF_8);
+        // نفس تحويل الرسم اللي MushafView بيعمله (آ = ألف + مدة) قبل قياس التغطية
+        String all = MushafView.fitForFont(
+                new String(Files.readAllBytes(pages.toPath()), StandardCharsets.UTF_8));
         Set<Integer> out = new TreeSet<>();
         for (int i = 0; i < all.length(); ) {
             int cp = all.codePointAt(i);

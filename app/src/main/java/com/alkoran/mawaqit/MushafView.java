@@ -137,6 +137,16 @@ public class MushafView extends View {
         mark.setColor(Ui.GOLD);
     }
 
+    /**
+     * تجهيز النص للرسم بخط المجمع: الحرف «آ» (U+0622) مش موجود في خط KFGQPC 3.0،
+     * وموجود في المصحف مرة واحدة بس. بنرسمه ألف + مدة فوقها (U+0627 U+0653) وده نفس
+     * شكل الحرف في الرسم العثماني. النص في quran.json ما بيتغيرش، ده للرسم بس.
+     */
+    static String fitForFont(String s) {
+        if (s == null || s.indexOf('\u0622') < 0) return s;
+        return s.replace("\u0622", "\u0627\u0653");
+    }
+
     public void setListener(Listener l) { this.listener = l; }
 
     /** true = رقم الآية بين قوسين، false = وردة زي المصحف المطبوع. */
@@ -316,14 +326,14 @@ public class MushafView extends View {
                 row.kind = TITLE;
             } else if (line.bismillah != null) {
                 row.kind = BISMILLAH;
-                row.text = line.bismillah;
+                row.text = fitForFont(line.bismillah);
             } else if (line.words != null && !line.words.isEmpty()) {
                 row.kind = WORD;
                 StringBuilder sb = new StringBuilder();
                 StringBuilder seg = new StringBuilder();
                 for (Mushaf.Word word : line.words) {
                     if (sb.length() > 0) sb.append(' ');
-                    sb.append(word.text);
+                    sb.append(fitForFont(word.text));
                     if (word.end) {
                         row.segments.add(seg.toString());
                         row.markers.add(word);
