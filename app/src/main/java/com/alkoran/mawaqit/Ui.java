@@ -190,7 +190,7 @@ public final class Ui {
             sw.setThumbTintList(ColorStateList.valueOf(GOLD));
             sw.setTrackTintList(new ColorStateList(
                     new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{(GOLD & 0x00FFFFFF) | 0x99000000, (BORDER & 0x00FFFFFF) | 0xE6000000}));
+                    new int[]{(GOLD & 0x00FFFFFF) | 0xB3000000, (MUTED & 0x00FFFFFF) | 0x66000000}));
         } else if (root instanceof CompoundButton) {
             ((CompoundButton) root).setButtonTintList(ColorStateList.valueOf(GOLD));
         }
