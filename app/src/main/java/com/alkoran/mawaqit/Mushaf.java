@@ -151,6 +151,78 @@ public final class Mushaf {
         return p == null ? 1 : p;
     }
 
+    /**
+     * الحزب والربع بتاع أول آية في الصفحة. الجدول في content/hizb.json: ٦٠ حزب و ٢٤٠ ربع
+     * ببداية كل واحد بالسورة والآية، من واجهة Quran.com (api.quran.com/api/v4/hizbs).
+     */
+    private static int[] hizbSurah, hizbAyah, rubSurah, rubAyah;
+
+    private static synchronized void loadHizb(Context c) {
+        if (hizbSurah != null) return;
+        List<Integer> hs = new ArrayList<>(), ha = new ArrayList<>();
+        List<Integer> rs = new ArrayList<>(), ra = new ArrayList<>();
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(ContentUi.read(c, "content/hizb.json"));
+            org.json.JSONArray h = o.getJSONArray("hizb");
+            for (int i = 0; i < h.length(); i++) {
+                hs.add(h.getJSONObject(i).getInt("surah"));
+                ha.add(h.getJSONObject(i).getInt("ayah"));
+            }
+            org.json.JSONArray r = o.getJSONArray("rub");
+            for (int i = 0; i < r.length(); i++) {
+                rs.add(r.getJSONObject(i).getInt("surah"));
+                ra.add(r.getJSONObject(i).getInt("ayah"));
+            }
+        } catch (Exception e) {
+            hs.clear(); ha.clear(); rs.clear(); ra.clear();
+        }
+        hizbSurah = new int[hs.size()];
+        hizbAyah = new int[ha.size()];
+        for (int i = 0; i < hs.size(); i++) { hizbSurah[i] = hs.get(i); hizbAyah[i] = ha.get(i); }
+        rubSurah = new int[rs.size()];
+        rubAyah = new int[ra.size()];
+        for (int i = 0; i < rs.size(); i++) { rubSurah[i] = rs.get(i); rubAyah[i] = ra.get(i); }
+    }
+
+    /** أول آية في الصفحة: "سورة:آية" أو null لو الصفحة فاضية. */
+    public static String firstAyah(Page p) {
+        if (p == null) return null;
+        for (Line ln : p.lines) {
+            for (Word w : ln.words) {
+                if (w.ayah != null) return w.ayah;
+            }
+        }
+        return null;
+    }
+
+    /** رقم آخر بداية (حزب أو ربع) أصغر من أو تساوي الآية دي. */
+    private static int indexOf(int[] surahs, int[] ayahs, int surah, int ayah) {
+        int found = 0;
+        for (int i = 0; i < surahs.length; i++) {
+            if (surahs[i] < surah || (surahs[i] == surah && ayahs[i] <= ayah)) found = i + 1;
+            else break;
+        }
+        return found;
+    }
+
+    /** الحزب ١..٦٠ اللي فيه أول آية في الصفحة (٠ لو الجدول مش موجود). */
+    public static int hizbOf(Context c, Page p) {
+        loadHizb(c);
+        String a = firstAyah(p);
+        if (a == null || hizbSurah.length == 0) return 0;
+        String[] k = a.split(":");
+        return indexOf(hizbSurah, hizbAyah, Integer.parseInt(k[0]), Integer.parseInt(k[1]));
+    }
+
+    /** الربع ١..٢٤٠ اللي فيه أول آية في الصفحة (٠ لو الجدول مش موجود). */
+    public static int rubOf(Context c, Page p) {
+        loadHizb(c);
+        String a = firstAyah(p);
+        if (a == null || rubSurah.length == 0) return 0;
+        String[] k = a.split(":");
+        return indexOf(rubSurah, rubAyah, Integer.parseInt(k[0]), Integer.parseInt(k[1]));
+    }
+
     /** Arabic-Indic digits, the way a printed mushaf numbers its pages. */
     public static String arabic(int n) {
         final char[] d = {'٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'};
