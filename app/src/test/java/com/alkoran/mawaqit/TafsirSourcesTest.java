@@ -147,15 +147,17 @@ public class TafsirSourcesTest {
         assertNotNull("اسم المفسّر مش مكتوب",
                 findText(sheet, "المصدر: الحافظ ابن كثير"));
         assertNotNull("رابط المصدر مش مكتوب", findText(sheet, "tafsir.app"));
+        assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
+
+        // الترتيب مهم: الأول نرسم ونقيس، وبعدين نتأكد إن نص الزرار طالع فعلًا مش متقصّص
+        tall(sheet, "quran-ayah-tafsir.png");
+
         View openChip = findByDescription(sheet, "اقرأ في المصدر");
         assertNotNull("زرار المصدر مش موجود", openChip);
         TextView chipLabel = (TextView) findText(openChip, "اقرأ في المصدر");
         assertNotNull("نص زرار المصدر فاضي", chipLabel);
         assertTrue("زرار المصدر متقصّص ومش باين فيه نص: " + chipLabel.getHeight() + "px",
                 chipLabel.getHeight() >= Ui.dp(ctx(), 14));
-        assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
-
-        tall(sheet, "quran-ayah-tafsir.png");
     }
 
     @Test
