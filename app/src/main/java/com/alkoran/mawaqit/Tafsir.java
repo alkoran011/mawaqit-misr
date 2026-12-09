@@ -26,4 +26,11 @@ public final class Tafsir {
     public static boolean ready() {
         return ayat != null;
     }
+
+    /** تحميل التفسير في الخلفية عند فتح التطبيق، عشان يفتح مع الآية على طول من غير تعليق. */
+    public static void preload(final Context c) {
+        if (ayat != null) return;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> muyassar(app, "1:1")).start();
+    }
 }

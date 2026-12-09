@@ -311,6 +311,10 @@ public final class MushafScreen {
     }
 
     /** Ayah actions: mark, tafsir, share. The page never goes away. */
+    static void openAyahForTests(Activity a, String ayahKey, int page, Runnable refresh) {
+        openAyah(a, ayahKey, page, refresh, null);
+    }
+
     private static void openAyah(final Activity a, final String ayahKey, final int page,
                                  final Runnable refresh, final StartPlay play) {
         String[] parts = ayahKey.split(":");
@@ -333,6 +337,43 @@ public final class MushafScreen {
         text.setLineSpacing(Ui.dp(a, 10), 1f);
         text.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 6));
         box.addView(text);
+
+        // التفسير ظاهر مع الآية على طول: اللي بيسمع بيشوف التفسير بدل ما يدوّر عليه
+        LinearLayout tafCard = new LinearLayout(a);
+        tafCard.setOrientation(LinearLayout.VERTICAL);
+        tafCard.setBackground(Ui.rounded(a, Ui.CARD_ALT, 14, Ui.BORDER, 1));
+        tafCard.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
+        TextView tafHead = Ui.text(a, "التفسير الميسر", 12, Ui.GOLD, Ui.display(a));
+        tafHead.setGravity(Gravity.RIGHT);
+        tafCard.addView(tafHead);
+        final TextView tafBody = Ui.text(a, "", 14, Ui.TEXT, Ui.body(a));
+        tafBody.setTextDirection(View.TEXT_DIRECTION_RTL);
+        tafBody.setGravity(Gravity.RIGHT);
+        tafBody.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 4f)), 1f);
+        tafBody.setPadding(0, Ui.dp(a, 6), 0, 0);
+        tafCard.addView(tafBody);
+        TextView tafSrc = Ui.text(a,
+                "المصدر: " + TafsirSources.MUYASSAR_IN_APP + " — " + TafsirSources.MUYASSAR_ORIGIN,
+                10, Ui.MUTED, Ui.body(a));
+        tafSrc.setGravity(Gravity.RIGHT);
+        tafSrc.setPadding(0, Ui.dp(a, 8), 0, 0);
+        tafCard.addView(tafSrc);
+        LinearLayout.LayoutParams tflp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tflp.topMargin = Ui.dp(a, 10);
+        box.addView(tafCard, tflp);
+
+        final String tafLoaded = Tafsir.muyassar(a, ayahKey);
+        if (tafLoaded != null && !tafLoaded.trim().isEmpty()) {
+            tafBody.setText(tafLoaded);
+        } else {
+            tafBody.setText("بيتحمّل التفسير…");
+            new Thread(() -> {
+                final String again = Tafsir.muyassar(a, ayahKey);
+                a.runOnUiThread(() -> tafBody.setText(again == null || again.trim().isEmpty()
+                        ? "التفسير مش متاح للآية دي" : again));
+            }).start();
+        }
 
         final boolean marked = ayahKey.equals(QuranReader.mark(a));
         TextView markBtn = chip(a, marked ? "امسح العلامة من هنا" : "ضع العلامة هنا", true);

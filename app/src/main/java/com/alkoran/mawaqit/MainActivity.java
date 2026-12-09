@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
         MawaqitWidget.refreshAll(this);
         ensureLocation();
         AdhkarReminders.schedule(this);
+        Tafsir.preload(this);
         handleIntent(getIntent());
         FirstRun.showSoundChoiceIfFirstRun(this);
     }
@@ -324,6 +325,22 @@ public class MainActivity extends Activity {
     /** للاختبارات: هل النظام فعلاً عليه callback للرجوع؟ */
     boolean backCallbackInstalledForTests() {
         return backCallbackInstalled;
+    }
+
+    /** الآية اللي عليها العلامة، ولو مفيش علامة أول آية في المصحف. */
+    int[] ayahForTafsirSources() {
+        String mark = QuranReader.mark(this);
+        if (mark != null && mark.contains(":")) {
+            String[] p = mark.split(":");
+            try {
+                int s = Integer.parseInt(p[0].trim());
+                int a = Integer.parseInt(p[1].trim());
+                if (s >= 1 && a >= 1) return new int[]{s, a};
+            } catch (NumberFormatException ignored) {
+                // علامة قديمة بايظة: بنرجع لأول المصحف
+            }
+        }
+        return new int[]{1, 1};
     }
 
     /** الشريط السفلي: خمس شاشات دايماً في المتناول، والحالية بلون الدهب. */
@@ -521,6 +538,65 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         glp.topMargin = Ui.dp(this, 6);
         body.addView(grid, glp);
+
+        // ٤ب) مصادر التفسير: أيقونة لكل مصدر موثوق، والضغط بيفتح الآية نفسها بره التطبيق
+        body.addView(Ui.section(this, "مصادر التفسير"));
+        LinearLayout sourcesBox = new LinearLayout(this);
+        sourcesBox.setOrientation(LinearLayout.VERTICAL);
+        final int perRow = 4;
+        for (int r2 = 0; r2 * perRow < TafsirSources.ALL.length; r2++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            Ui.rtl(line);
+            for (int c2 = 0; c2 < perRow; c2++) {
+                int i = r2 * perRow + c2;
+                if (i >= TafsirSources.ALL.length) {
+                    line.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                    continue;
+                }
+                final TafsirSources.Source src = TafsirSources.ALL[i];
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER);
+                cell.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), Ui.dp(this, 6));
+                cell.setContentDescription("مصدر التفسير: " + src.name);
+
+                TextView badge = Ui.text(this, src.label, 11, Ui.GOLD, Ui.display(this));
+                badge.setGravity(Gravity.CENTER);
+                badge.setSingleLine(true);
+                badge.setBackground(Ui.rounded(this, Ui.CARD_ALT, 16, Ui.GOLD_DEEP, 1));
+                badge.setPadding(Ui.dp(this, 8), Ui.dp(this, 11), Ui.dp(this, 8), Ui.dp(this, 11));
+                cell.addView(badge, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                TextView under = Ui.text(this, src.note, 9, Ui.MUTED, Ui.body(this));
+                under.setGravity(Gravity.CENTER);
+                under.setMaxLines(1);
+                under.setPadding(0, Ui.dp(this, 5), 0, 0);
+                cell.addView(under);
+
+                cell.setOnClickListener(v -> {
+                    int[] at = ayahForTafsirSources();
+                    TafsirSources.open(this, src, at[0], at[1]);
+                });
+                LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                clp2.setMarginStart(c2 == 0 ? 0 : Ui.dp(this, 6));
+                line.addView(cell, clp2);
+            }
+            LinearLayout.LayoutParams llp2 = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (r2 > 0) llp2.topMargin = Ui.dp(this, 6);
+            sourcesBox.addView(line, llp2);
+        }
+        body.addView(sourcesBox);
+
+        TextView sourcesNote = Ui.text(this,
+                "كل أيقونة بتفتح الآية اللي عليها العلامة بره التطبيق في المتصفح، "
+                        + "والتفسير الميسر شغال جوه التطبيق من غير نت.",
+                10, Ui.MUTED, Ui.body(this));
+        sourcesNote.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 2));
+        body.addView(sourcesNote);
 
         // ٥) آية اليوم: بتاخد الفراغ الباقي كله، والنص بيتقرأ من الحزمة بكود
         LinearLayout ayahCard = new LinearLayout(this);
