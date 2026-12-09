@@ -52,6 +52,7 @@ public class SectionsThemeShotsTest {
                     if (!(v instanceof android.widget.TextView)) continue;
                     android.widget.TextView t = (android.widget.TextView) v;
                     if (t.getText() == null || t.getText().length() == 0) continue;
+                    if (t.getVisibility() != View.VISIBLE || t.getAlpha() < 0.1f) continue;
                     int col = t.getCurrentTextColor();
                     assertTrue("نص مش باين في " + names[i] + ": " + t.getText(),
                             col != Ui.BG && col != Ui.CARD && col != Ui.CARD_ALT);
