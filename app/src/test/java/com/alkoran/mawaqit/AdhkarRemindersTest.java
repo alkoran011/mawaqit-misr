@@ -170,7 +170,8 @@ public class AdhkarRemindersTest {
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, W, H);
 
-        android.widget.ScrollView scroll = findScroll(root);
+        // الصفحات كلها عايشة مع بعض والظاهر واحد بس، فندور على سكرول الإعدادات نفسه
+        android.widget.ScrollView scroll = findScrollWithText(root, "تنبيهات الأذكار");
         assertNotNull("شاشة الإعدادات مش قابلة للسكرول", scroll);
         android.widget.LinearLayout appRoot =
                 (android.widget.LinearLayout) ((ViewGroup) root).getChildAt(0);
@@ -245,6 +246,21 @@ public class AdhkarRemindersTest {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
                 android.widget.ScrollView hit = findScroll(g.getChildAt(i));
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    /** أول ScrollView جواه النص المطلوب (شاشة الإعدادات بالتحديد، مش أول سكرول في الشجرة). */
+    private static android.widget.ScrollView findScrollWithText(View v, String want) {
+        if (v instanceof android.widget.ScrollView && findText(v, want) != null) {
+            return (android.widget.ScrollView) v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView hit = findScrollWithText(g.getChildAt(i), want);
                 if (hit != null) return hit;
             }
         }
