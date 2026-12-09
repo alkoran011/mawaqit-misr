@@ -255,6 +255,10 @@ public class ThemeTest {
             if (sw.getThumbTintList() != null) out.add(sw.getThumbTintList().getDefaultColor());
             if (sw.getTrackTintList() != null) out.add(sw.getTrackTintList().getDefaultColor());
         }
+        if (v instanceof Toggle) {
+            out.add(((Toggle) v).trackColor());
+            out.add(((Toggle) v).thumbColor());
+        }
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collectSwitchColours(g.getChildAt(i), out);

@@ -57,6 +57,16 @@ public class Toggle extends View {
         listener = l;
     }
 
+    /** لون المسار الحالي، للاختبارات اللي بتتأكد إن كل الألوان من البالِت. */
+    public int trackColor() {
+        return checked ? Ui.SWITCH_TRACK_ON : Ui.SWITCH_TRACK_OFF;
+    }
+
+    /** لون الدايرة الحالي. */
+    public int thumbColor() {
+        return checked ? Ui.SWITCH_THUMB : Ui.TEXT;
+    }
+
     /** حدود المسار بالبكسل، للاختبارات البصرية. */
     public RectF trackBounds() {
         return new RectF(track);
