@@ -95,7 +95,7 @@ public class MushafPagingTest {
      * لما نعدّي حد الصفحة بالظبط (مش لما نبدأ نسحب).
      */
     @Test
-    public void theSwipeIsContinuousAcrossPages() {
+    public void theSwipeIsContinuousAcrossPages() throws Exception {
         MainActivity a = open(2);
         MushafView v = find(a.visiblePageForTests(), MushafView.class);
         assertNotNull("المصحف مش ظاهر", v);
