@@ -52,6 +52,13 @@ public class TafsirSourcesTest {
             "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل",
             "التفسير"};
 
+    /** أول كلام ابن كثير في آية الكرسي، منقول من نص المصدر نفسه (quran.com tafsir 14) زي ما التطبيق بيجيبه. */
+    private static final String IBN_KATHIR_2_255 =
+            "هذه آية الكرسي ولها شأن عظيم قد صح الحديث عن رسول الله صلى الله عليه وسلم "
+                    + "بأنها أفضل آية في كتاب الله . قال الإمام أحمد : حدثنا عبد الرزاق حدثنا سفيان "
+                    + "عن سعيد الجريري عن أبي السليل عن عبد الله بن رباح ، عن أبي هو ابن كعب "
+                    + "أن النبي صلى الله عليه وسلم سأله :";
+
     private Context ctx() {
         return ApplicationProvider.getApplicationContext();
     }
@@ -105,6 +112,7 @@ public class TafsirSourcesTest {
         assertNull("فيه مصدر تاني اتحط جانب الأيقونات", findText(home, "تفسير الطبري"));
 
         shot(a.getWindow().getDecorView(), "home-tafsir-icon.png");
+        tall(home, "home-grid-full.png");
     }
 
     @Test
@@ -127,8 +135,7 @@ public class TafsirSourcesTest {
     @Test
     public void theAyahSheetShowsTheTafsirWithItsInterpreterAndSource() throws Exception {
         Context c = ctx();
-        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255,
-                "هذه آية الكرسي ولها شأن عظيم، وهي أعظم آية في كتاب الله.");
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255, IBN_KATHIR_2_255);
 
         MainActivity a = activity();
         MushafScreen.openAyahForTests(a, "2:255", 42, () -> { });
@@ -143,10 +150,7 @@ public class TafsirSourcesTest {
         assertNotNull("زرار المصدر مش موجود", findText(sheet, "اقرأ في المصدر"));
         assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
 
-        sheet.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        sheet.layout(0, 0, W, sheet.getMeasuredHeight());
-        shot(sheet, "quran-ayah-tafsir.png");
+        tall(sheet, "quran-ayah-tafsir.png");
     }
 
     @Test
@@ -241,6 +245,25 @@ public class TafsirSourcesTest {
             if (cs != null && cs.toString().contains(needle)) return t;
         }
         return null;
+    }
+
+
+    /** صورة بكامل طول المحتوى، عشان الأيقونات اللي تحت الشاشة تبان برضه. */
+    private void tall(View v, String name) throws Exception {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int h = Math.max(v.getMeasuredHeight(), H);
+        v.layout(0, 0, W, h);
+        Bitmap bmp = Bitmap.createBitmap(W, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        v.draw(canvas);
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue("الصورة فاضية", new File(dir, name).length() > 5000);
     }
 
     private void shot(View v, String name) throws Exception {
