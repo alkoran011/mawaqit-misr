@@ -43,8 +43,8 @@ def main():
           "SCHEDULE_EXACT_ALARM في المانيفست")
     check("إذن الشاشة الكاملة", "USE_FULL_SCREEN_INTENT" in manifest,
           "USE_FULL_SCREEN_INTENT في المانيفست")
-    check("إذن تجاوز الوضع الصامت", "ACCESS_NOTIFICATION_POLICY" in manifest,
-          "ACCESS_NOTIFICATION_POLICY في المانيفست")
+    check("مفيش إذن تجاوز الوضع الصامت", "ACCESS_NOTIFICATION_POLICY" not in manifest,
+          "الإذن المقيّد مش في المانيفست (الأذان على مسار المنبه)")
     check("إعادة الجدولة بعد إعادة التشغيل",
           "BootReceiver" in manifest and "BOOT_COMPLETED" in manifest
           and "PrayerScheduler.schedule(context)" in boot,
@@ -81,12 +81,10 @@ def main():
           "IMPORTANCE_HIGH موجودة")
     check("تصنيف ALARM للتنبيه", "Notification.CATEGORY_ALARM" in sched, "CATEGORY_ALARM")
     check("شاشة كاملة للتنبيه", "setFullScreenIntent" in sched, "setFullScreenIntent مستخدم")
-    check("تجاوز الوضع الصامت في القناة", "setBypassDnd" in sched and "canBypassDnd" in sched,
-          "القناة بتقرأ حالة الإذن")
-    check("زرار الوضع الصامت في الإعدادات", "شغّل حتى لو الموبايل صامت" in main_act,
-          "الزرار موجود في شاشة الإعدادات")
-    check("إعادة بناء القنوات بعد منح الإذن", "recreateChannels" in main_act,
-          "onResume بيعيد بناء القنوات لما حالة الإذن تتغير")
+    check("مفيش تجاوز للوضع الصامت في القناة", "setBypassDnd" not in sched,
+          "القناة مش بتقرا إذن الوضع الصامت")
+    check("مفيش زرار وضع صامت في الإعدادات", "شغّل حتى لو الموبايل صامت" not in main_act,
+          "الشاشة مش بتوعد بحاجة محتاجة إذن مقيّد")
 
     # --- قناة الإشعارات وصوتها ------------------------------------------------------
     check("معرّف القناة بيتغير مع الصوت", "channel_gen" in sched and "channelId(" in sched,
@@ -147,7 +145,7 @@ def main():
     lines += ["## فحوصات محتاجة جهاز (NOT RUN)", "",
               "1. جدولة: تنبيه الصلاة ييجي في نفس الدقيقة (بفرق دقيقة واحدة مسموح).",
               "2. إعادة تشغيل الموبايل: التنبيهات ترجع من غير ما المستخدم يفتح التطبيق.",
-              "3. الوضع الصامت: الأذان يسمع والصوت على مسار المنبه مش مسار الإشعارات.",
+              "3. الوضع الصامت: الأذان يسمع لأنه على مسار المنبه (USAGE_ALARM) من غير إذن الوضع الصامت.",
               "4. تغيير المنطقة الزمنية أو الوقت اليدوي: المواقيت تتحدث والتنبيهات تتعاد جدولتها.",
               "5. Doze (الموبايل ساكن ساعات): التنبيه ييجي في وقته.",
               "6. شاشة القفل: شاشة الأذان تطلع فوق القفل زي المكالمة.",
