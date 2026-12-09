@@ -95,11 +95,6 @@ public final class AdhanCheck {
                 exact ? "مسموح" : "غير مسموح — التنبيه ممكن يتأخر",
                 exact ? FIX_NONE : FIX_EXACT, "اسمح"));
 
-        boolean dnd = PrayerScheduler.canBypassDnd(ctx);
-        out.add(new Item("يشتغل والموبايل صامت", dnd,
-                dnd ? "مسموح" : "غير مسموح — في الوضع الصامت الكامل ممكن يتكتم",
-                dnd ? FIX_NONE : FIX_DND, "اسمح"));
-
         boolean battery = true;
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
         if (pm != null) battery = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());

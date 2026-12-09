@@ -68,7 +68,6 @@ public class ManifestTest {
                 "android.permission.POST_NOTIFICATIONS",
                 "android.permission.SCHEDULE_EXACT_ALARM",
                 "android.permission.USE_FULL_SCREEN_INTENT",
-                "android.permission.ACCESS_NOTIFICATION_POLICY",
                 "android.permission.RECEIVE_BOOT_COMPLETED",
                 "android.permission.WAKE_LOCK",
                 "android.permission.FOREGROUND_SERVICE",
@@ -76,6 +75,10 @@ public class ManifestTest {
         for (String p : perms) {
             assertTrue("إذن مش معروف سبب وجوده: " + p, Arrays.asList(allowed).contains(p));
         }
+        // إذن الوضع الصامت مرفوض من Play إلا لو التطبيق بيغيّر وضع الصامت بنفسه،
+        // وإحنا مش بنغيّره: الأذان بيمشي على مسار المنبه (USAGE_ALARM).
+        assertFalse("إذن الوضع الصامت لازم يفضل بره المانيفست",
+                perms.contains("android.permission.ACCESS_NOTIFICATION_POLICY"));
         assertNotNull(perms);
     }
 }

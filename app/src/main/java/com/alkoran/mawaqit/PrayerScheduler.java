@@ -239,15 +239,12 @@ public final class PrayerScheduler {
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
-        boolean bypass = canBypassDnd(ctx);
-
         NotificationChannel ch = new NotificationChannel(channelId(ctx, CHANNEL), "مواقيت الصلاة",
                 NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيه عند دخول وقت كل صلاة");
         ch.enableVibration(false);
         ch.setShowBadge(true);
         ch.setSound(sound, attrs);
-        ch.setBypassDnd(bypass);
         nm.createNotificationChannel(ch);
 
         NotificationChannel fajr = new NotificationChannel(channelId(ctx, CHANNEL_FAJR), "تنبيه الفجر",
@@ -311,12 +308,6 @@ public final class PrayerScheduler {
                 try { nm.deleteNotificationChannel(base + suffix); } catch (Exception ignored) { }
             }
         }
-    }
-
-    /** True when the user allowed this app to break through Do Not Disturb. */
-    public static boolean canBypassDnd(Context ctx) {
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        return nm != null && nm.isNotificationPolicyAccessGranted();
     }
 
     /** Cancel and re-create the alarms for the next days, for the prayers that are switched on. */
