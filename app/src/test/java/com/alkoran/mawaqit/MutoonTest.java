@@ -131,6 +131,46 @@ public class MutoonTest {
         assertTrue("إجمالي الأبيات " + total, total >= 95);
     }
 
+    /** ألفية ابن مالك: ١٠٠٢ بيت من OpenITI، مفيش بيت ناقص نصفه ولا علامة صفحة، وصورة من الشاشة. */
+    @Test
+    public void alfiyyaIsComplete() throws Exception {
+        Activity a = activity();
+        JSONArray matns = ContentUi.array(ContentUi.mutoon(a), "matns");
+        JSONObject alf = null;
+        for (int i = 0; i < matns.length(); i++) {
+            JSONObject m = matns.optJSONObject(i);
+            if (m != null && "alfiyya".equals(m.optString("id"))) alf = m;
+        }
+        assertNotNull("ألفية ابن مالك مش موجودة في المتون", alf);
+        org.junit.Assert.assertEquals("عدد أبيات الألفية", 1002, alf.optInt("verse_count"));
+        JSONArray secs = alf.getJSONArray("sections");
+        int count = 0;
+        for (int i = 0; i < secs.length(); i++) {
+            JSONArray vs = secs.getJSONObject(i).getJSONArray("verses");
+            for (int k = 0; k < vs.length(); k++) {
+                JSONObject v = vs.getJSONObject(k);
+                assertTrue("بيت ناقص في «" + secs.getJSONObject(i).optString("title") + "»",
+                        v.optString("sadr").length() > 3 && v.optString("ajuz").length() > 3);
+                assertTrue("علامة صفحة في النص",
+                        !v.optString("sadr").contains("PageV") && !v.optString("ajuz").contains("PageV"));
+                count++;
+            }
+        }
+        org.junit.Assert.assertEquals("مجموع الأبيات المقروءة", 1002, count);
+        assertTrue("أبواب الألفية " + secs.length(), secs.length() >= 70);
+        View page = layout(ContentScreens.matnPage(a, alf));
+        List<TextView> texts = new ArrayList<>();
+        collect(page, texts);
+        boolean first = false;
+        for (TextView t : texts) {
+            String s = t.getText() == null ? "" : t.getText().toString();
+            if (s.contains("قال محمد هو ابن مالك")) first = true;
+            assertTrue("رقم إنجليزي في صفحة الألفية: " + s, !hasLatinDigit(s));
+        }
+        assertTrue("أول بيت في الألفية مش ظاهر", first);
+        shot(page, "matn-alfiyya.png");
+    }
+
     @Test
     public void mutoonListAndOneMatnRender() throws Exception {
         Activity a = activity();
