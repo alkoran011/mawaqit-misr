@@ -1,0 +1,121 @@
+package com.alkoran.mawaqit;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.widget.FrameLayout;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+/**
+ * خط المجمع KFGQPC إصدار 3.0 هو خط صفحة المصحف. الإصدار القديم كان بيرسم ثلاث علامات
+ * (۟ ۣ ۫) كدايرة سودا كبيرة جوه الكلمة. الاختبار ده بيرسم صفحة فيها العلامات دي
+ * ويدوّر على أي بقعة سودا مصمتة، ويفشّل البناء لو لقى.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class MushafKfgqpcTest {
+
+    private static final int W = 1080, H = 2160;
+    private static final int[] MARKS = {0x06DF, 0x06E3, 0x06EB};
+
+    private static File asset(String path) {
+        File f = new File("src/main/assets/" + path);
+        return f.exists() ? f : new File("app/src/main/assets/" + path);
+    }
+
+    /** أول صفحة فيها واحدة من العلامات التلاتة. */
+    private static int firstPageWithMarks() throws Exception {
+        File pages = asset("content/quran-pages.txt");
+        assertTrue("ملف الصفحات مش موجود", pages.exists());
+        for (String line : Files.readAllLines(pages.toPath(), StandardCharsets.UTF_8)) {
+            int page = 0, i = 0;
+            while (i < line.length() && line.charAt(i) >= '0' && line.charAt(i) <= '9') {
+                page = page * 10 + (line.charAt(i) - '0');
+                i++;
+            }
+            if (page <= 0) continue;
+            for (int k = 0; k < line.length(); k++) {
+                for (int m : MARKS) if (line.charAt(k) == m) return page;
+            }
+        }
+        return -1;
+    }
+
+    private MushafView render(Activity a, int page) {
+        MushafView v = new MushafView(a);
+        v.setPage(Mushaf.page(a, page));
+        FrameLayout parent = new FrameLayout(a);
+        parent.addView(v, new FrameLayout.LayoutParams(W, H));
+        parent.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        parent.layout(0, 0, W, H);
+        return v;
+    }
+
+    /** بقع سودا مصمتة: مربع ٥×٥ كله حبر — الحروف مش بتعمل كده، الدايرة السودا بتعمل. */
+    private static int solidBlobs(Bitmap bmp) {
+        int blobs = 0;
+        for (int y = 0; y + 5 < H; y += 2) {
+            for (int x = 0; x + 5 < W; x += 2) {
+                boolean solid = true;
+                for (int dy = 0; dy < 5 && solid; dy++) {
+                    for (int dx = 0; dx < 5; dx++) {
+                        int p = bmp.getPixel(x + dx, y + dy);
+                        int lum = (((p >> 16) & 0xFF) + ((p >> 8) & 0xFF) + (p & 0xFF)) / 3;
+                        if (lum > 90) { solid = false; break; }
+                    }
+                }
+                if (solid) { blobs++; y += 5; x += 5; }
+            }
+        }
+        return blobs;
+    }
+
+    @Test
+    public void theKfgqpcFontDrawsTheThreeMarksWithoutBlackBlobs() throws Exception {
+        int page = firstPageWithMarks();
+        assertTrue("مفيش صفحة فيها العلامات التلاتة في بيانات المصحف", page > 0);
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        MushafView v = render(a, page);
+        Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        c.drawColor(0xFFF1E6C9);
+        v.draw(c);
+        int blobs = solidBlobs(bmp);
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, "mushaf-kfgqpc-page.png"));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue("بقعة سودا مصمتة في صفحة " + page + " (العلامات ۟ ۣ ۫) — عدد البقع: " + blobs,
+                blobs == 0);
+    }
+
+    @Test
+    public void theFontFileIsTheOfficialV3() throws Exception {
+        File f = asset("fonts/UthmanicHafs3.ttf");
+        assertTrue("ملف خط المجمع 3.0 مش موجود", f.exists());
+        assertTrue("حجم خط المجمع غريب: " + f.length(), f.length() > 200000);
+        File lic = asset("fonts/LICENSE-KFGQPC.txt");
+        String text = new String(Files.readAllBytes(lic.toPath()), StandardCharsets.UTF_8);
+        assertTrue("ترخيص المجمع مش مذكور", text.contains("King Fahd"));
+        assertTrue("مصدر الخط 3.0 مش مسجّل في الترخيص", text.contains("hafs-3.0.zip"));
+        assertNotNull(text);
+    }
+}

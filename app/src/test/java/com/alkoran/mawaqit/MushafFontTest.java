@@ -92,7 +92,7 @@ public class MushafFontTest {
 
     @Test
     public void theMushafFontCoversEveryCharacterInTheText() throws Exception {
-        File font = asset("fonts/AmiriQuran.ttf");
+        File font = asset("fonts/UthmanicHafs3.ttf");
         File pages = asset("content/quran-pages.txt");
         assertTrue("ملف الخط مش موجود: " + font.getAbsolutePath(), font.exists());
         assertTrue("ملف الصفحات مش موجود: " + pages.getAbsolutePath(), pages.exists());
@@ -117,7 +117,7 @@ public class MushafFontTest {
                         ? new File("src/main/java/com/alkoran/mawaqit/MushafView.java").toPath()
                         : new File("app/src/main/java/com/alkoran/mawaqit/MushafView.java").toPath()),
                 StandardCharsets.UTF_8);
-        assertTrue("خط الصفحة لازم يبقى AmiriQuran (خط المجمع بيرسم ۟ ۣ ۫ غلط)",
-                src.contains("fonts/AmiriQuran.ttf"));
+        assertTrue("خط الصفحة لازم يبقى خط المجمع KFGQPC إصدار 3.0",
+                src.contains("fonts/UthmanicHafs3.ttf"));
     }
 }

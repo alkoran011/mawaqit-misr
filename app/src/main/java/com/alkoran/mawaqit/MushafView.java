@@ -106,13 +106,13 @@ public class MushafView extends View {
         applyColors();
         if (quranFont == null) {
             try {
-                // خط «أميري قرآن»: بيغطي كل علامات النص العثماني. خط المجمع
-                // (UthmanicHafs) عنده ثلاث علامات (۟ ۣ ۫) مركّبة على شكل غلط،
-                // فبتطلع دايرة سودا كبيرة جوه الكلمة — فمش بنستخدمه للصفحة.
-                quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
+                // خط المجمع KFGQPC إصدار 3.0 (زي مصحف المدينة المرجعي). الإصدار القديم
+                // كان بيعمل دايرة سودا في ثلاث علامات (۟ ۣ ۫)، والاختبار
+                // MushafKfgqpcTest بيكشف الدواير دي ويفشّل البناء لو رجعت.
+                quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs3.ttf");
             } catch (Exception e) {
                 try {
-                    quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs.ttf");
+                    quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/AmiriQuran.ttf");
                 } catch (Exception e2) {
                     quranFont = Ui.body(c);
                 }
