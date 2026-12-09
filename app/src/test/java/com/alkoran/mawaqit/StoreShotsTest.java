@@ -50,9 +50,9 @@ public class StoreShotsTest {
     }
 
     private MainActivity activity() {
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        QuranReader.setMark(a, "2:255", 42);
-        return a;
+        // العلامة لازم تتظبط قبل بناء الشاشات، لأن شاشة التفسير بتتقرا وقت الإنشاء
+        QuranReader.setMark(ApplicationProvider.getApplicationContext(), "2:255", 42);
+        return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
     @After
