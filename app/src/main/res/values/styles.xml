@@ -3,6 +3,7 @@
     <!-- الوضع الغامق (الافتراضي لو الموبايل دارك) -->
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:scrollbarThumbVertical">@color/scroll_thumb_dark</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -18,6 +19,7 @@
     <!-- الوضع الفاتح -->
     <style name="AppTheme.Light" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:scrollbarThumbVertical">@color/scroll_thumb_light</item>
         <item name="android:statusBarColor">@color/bg_light</item>
         <item name="android:navigationBarColor">@color/bg_light</item>
         <item name="android:windowLightStatusBar">true</item>

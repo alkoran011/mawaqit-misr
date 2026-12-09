@@ -14,4 +14,6 @@
     <color name="ripple_gold">#33C9A24A</color>
     <color name="ripple_gold_light">#33906824</color>
     <color name="splash_navy">#0E1524</color>
+    <color name="scroll_thumb_dark">#40E8C46A</color>
+    <color name="scroll_thumb_light">#40906824</color>
 </resources>
