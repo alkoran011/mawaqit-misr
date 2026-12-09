@@ -254,7 +254,6 @@ public final class PrayerScheduler {
         fajr.setVibrationPattern(new long[]{0, 400, 250, 400});
         fajr.setShowBadge(true);
         fajr.setSound(sound, attrs);
-        fajr.setBypassDnd(bypass);
         nm.createNotificationChannel(fajr);
 
         // إشعار الصلاة القادمة: صامت وما بيزعجش، عشان يفضل في الشريط من غير صوت ولا اهتزاز
@@ -278,7 +277,6 @@ public final class PrayerScheduler {
                 .build());
         sunrise.enableVibration(true);
         sunrise.setShowBadge(true);
-        sunrise.setBypassDnd(bypass);
         nm.createNotificationChannel(sunrise);
 
         // قناة الأذان اللي بيشغّل الصوت بنفسه: صامتة، عشان الصوت يطلع مرة واحدة بس من المشغّل
