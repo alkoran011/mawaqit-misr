@@ -164,6 +164,8 @@ public class MushafTest {
         shot(render(77, "4:1"), "mushaf-page-77-marked.png");
         shot(render(100, null), "mushaf-page-100.png");
         shot(render(3, null), "mushaf-page-3.png");
+        // صفحة فيها العلامة ۟ فوق ياء (وَمَلَإِي۟هِۦ) — للتدقيق البصري على محاذاة العلامة
+        shot(render(163, null), "mushaf-page-163.png");
     }
 
     @Test
