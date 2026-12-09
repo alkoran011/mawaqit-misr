@@ -401,6 +401,9 @@ public final class Ui {
         box.setGravity(android.view.Gravity.CENTER);
         box.setPadding(dp(c, 20), dp(c, 28), dp(c, 20), dp(c, 28));
         box.setBackground(rounded(c, CARD, R_CARD, BORDER, 1));
+        box.setLayoutParams(new LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView t = text(c, title, 17, TEXT, display(c));
         t.setGravity(android.view.Gravity.CENTER);
         box.addView(t);
