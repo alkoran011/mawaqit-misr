@@ -164,10 +164,16 @@ public class DuaShareTest {
     @Test
     public void aTextLongerThanTheCapIsSplitIntoTwoCards() {
         Activity a = activity();
+        // أطول دعاء في الملف مكرر ٦ مرات: أطول من أي دعاء حقيقي بكتير
         DuaShare.Pick p = DuaShare.cycle(a).get(0);
+        for (DuaShare.Pick q : DuaShare.cycle(a)) {
+            if (q.text.length() > p.text.length()) p = q;
+        }
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 30; i++) sb.append(p.text).append(' ');
+        for (int i = 0; i < 6; i++) sb.append(p.text).append(' ');
         String huge = sb.toString();
+        assertTrue("النص التجريبي لازم يعدّي الحد",
+                DuaShare.heightFor(a, huge, p.reference, 28) > DuaShare.MAX_H);
 
         List<Bitmap> cards = DuaShare.cards(a, p.title, huge, p.reference);
         assertTrue("النص الطويل لازم يتقسم على كذا كارت: " + cards.size(), cards.size() >= 2);
