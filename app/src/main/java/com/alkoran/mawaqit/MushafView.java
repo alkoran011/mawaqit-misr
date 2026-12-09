@@ -147,6 +147,13 @@ public class MushafView extends View {
 
     public boolean parensMarks() { return parensMarks; }
 
+    /** للاختبارات: تجربة خط تاني على نفس الصفحة (مقارنة الدواير السودا). */
+    void setTypefaceForTests(Typeface tf) {
+        quranFont = tf;
+        laidW = -1;
+        invalidate();
+    }
+
     /** 1 = الصفحة على قد الشاشة، وأكتر = تقريب على نفس الصفحة. */
     public void setZoom(float z) {
         float next = Math.max(1f, Math.min(3f, z));

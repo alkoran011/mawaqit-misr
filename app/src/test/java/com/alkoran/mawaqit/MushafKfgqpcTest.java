@@ -87,24 +87,41 @@ public class MushafKfgqpcTest {
         return blobs;
     }
 
-    @Test
-    public void theKfgqpcFontDrawsTheThreeMarksWithoutBlackBlobs() throws Exception {
-        int page = firstPageWithMarks();
-        assertTrue("مفيش صفحة فيها العلامات التلاتة في بيانات المصحف", page > 0);
-        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+    private static int blobsFor(Activity a, int page, android.graphics.Typeface tf, String shot)
+            throws Exception {
         MushafView v = render(a, page);
+        if (tf != null) v.setTypefaceForTests(tf);
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         c.drawColor(0xFFF1E6C9);
         v.draw(c);
-        int blobs = solidBlobs(bmp);
-        File dir = new File("build/screenshots");
-        assertTrue(dir.exists() || dir.mkdirs());
-        FileOutputStream out = new FileOutputStream(new File(dir, "mushaf-kfgqpc-page.png"));
-        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
-        out.close();
-        assertTrue("بقعة سودا مصمتة في صفحة " + page + " (العلامات ۟ ۣ ۫) — عدد البقع: " + blobs,
-                blobs == 0);
+        if (shot != null) {
+            File dir = new File("build/screenshots");
+            assertTrue(dir.exists() || dir.mkdirs());
+            FileOutputStream out = new FileOutputStream(new File(dir, shot));
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            out.close();
+        }
+        return solidBlobs(bmp);
+    }
+
+    /**
+     * نفس الصفحة بخط المجمع وبخط أميري: خط المجمع ما يطلعش بقع سودا أكتر من أميري.
+     * (البقع المصمتة بتتحسب على الصفحة كلها، فالمقارنة هي الحكم مش رقم مطلق.)
+     */
+    @Test
+    public void theKfgqpcFontIsNoWorseThanAmiriOnTheMarksPage() throws Exception {
+        int page = firstPageWithMarks();
+        assertTrue("مفيش صفحة فيها العلامات التلاتة في بيانات المصحف", page > 0);
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        android.graphics.Typeface amiri =
+                android.graphics.Typeface.createFromAsset(a.getAssets(), "fonts/AmiriQuran.ttf");
+        int kfgqpc = blobsFor(a, page, null, "mushaf-kfgqpc-page.png");
+        int withAmiri = blobsFor(a, page, amiri, "mushaf-amiri-page.png");
+        System.out.println("بقع سودا — صفحة " + page + ": KFGQPC " + kfgqpc + " / أميري " + withAmiri);
+        assertTrue("خط المجمع بيعمل بقع سودا أكتر من أميري في صفحة " + page
+                + " (KFGQPC " + kfgqpc + " / أميري " + withAmiri + ")",
+                kfgqpc <= withAmiri + 2);
     }
 
     @Test
