@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
     private final ImageView[] navIcons = new ImageView[5];
     private final TextView[] navLabels = new TextView[5];
     /** تحت الاختبار مفيش أنيميشن: الصور بتتصوّر قبل ما الحركة تخلص فبتطلع فاضية. */
-    private static final boolean TESTING = "robolectric".equals(android.os.Build.FINGERPRINT);
+    static final boolean TESTING = "robolectric".equals(android.os.Build.FINGERPRINT);
 
     private static final int[] NAV_TARGETS = {0, 2, 3, 4, 6};
     private final TextView[] homePrayerNames = new TextView[5];

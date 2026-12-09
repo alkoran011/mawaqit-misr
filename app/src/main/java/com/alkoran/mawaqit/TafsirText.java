@@ -67,10 +67,18 @@ public final class TafsirText {
     static String load(Context c, TafsirSources.Source s, int surah, int ayah) throws Exception {
         String have = cached(c, s, surah, ayah);
         if (!have.isEmpty()) return have;
-        String text = testLoader != null ? testLoader.load(s, surah, ayah)
-                : fetch(s, surah, ayah);
-        text = strip(text);
-        if (text.isEmpty()) throw new IllegalStateException("empty tafsir");
+        if (testLoader != null) {
+            return keep(c, s, surah, ayah, strip(testLoader.load(s, surah, ayah)));
+        }
+        // الاختبارات ما بتنزلش من الشبكة: النص المحفوظ بس، ولو مفيش بيظهر للمستخدم
+        // إن التفسير مش متاح دلوقتي بدل ما الاختبار يعتمد على النت.
+        if (MainActivity.TESTING) throw new IllegalStateException("no network in tests");
+        String text = fetch(s, surah, ayah);
+        return keep(c, s, surah, ayah, strip(text));
+    }
+
+    private static String keep(Context c, TafsirSources.Source s, int surah, int ayah, String text) {
+        if (text == null || text.trim().isEmpty()) throw new IllegalStateException("empty tafsir");
         save(c, s, surah, ayah, text);
         return text;
     }

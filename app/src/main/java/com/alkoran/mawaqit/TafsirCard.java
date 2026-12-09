@@ -79,7 +79,7 @@ final class TafsirCard {
             src.setText("المصدر: " + s.author + " — " + s.site);
             final String have = TafsirText.cached(a, s, surah, ayah);
             if (!have.isEmpty()) {
-                body.setText(shorten(have));
+                body.setText(Ui.arabicDigits(shorten(have)));
                 return;
             }
             body.setText("بيتحمّل التفسير من المصدر…");
@@ -95,7 +95,7 @@ final class TafsirCard {
                 a.runOnUiThread(() -> {
                     if (current[0] != asked) return;
                     if (got != null && !got.trim().isEmpty()) {
-                        body.setText(shorten(got));
+                        body.setText(Ui.arabicDigits(shorten(got)));
                     } else {
                         body.setText("مفيش نت ومفيش تفسير محفوظ للآية دي على جهازك."
                                 + "\nالتفسير بيتحمّل أول مرة من موقع المصدر وبيتحفظ بعد كده."
