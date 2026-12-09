@@ -29,9 +29,11 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-/** دعاء اليوم وكارت المشاركة: النص من الملف زي ما هو، والكارت صورة بتتشارك. */
+/** دعاء اليوم وكارت المشاركة: النص من الملف زي ما هو، والكارت بيلم نفسه جوه الإطار. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -39,6 +41,24 @@ public class DuaShareTest {
 
     private Activity activity() {
         return Robolectric.buildActivity(MainActivity.class).setup().get();
+    }
+
+    private void save(Bitmap bmp, String name) throws Exception {
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, name).length() > 5000);
+    }
+
+    /** أقل عدد بكسلات غامقة في عمود معيّن. */
+    private int inkInColumn(Bitmap b, int x) {
+        int n = 0;
+        for (int y = 0; y < b.getHeight(); y += 2) {
+            if (Color.luminance(b.getPixel(x, y)) < 0.55f) n++;
+        }
+        return n;
     }
 
     @Test
@@ -66,21 +86,21 @@ public class DuaShareTest {
         for (int i = 0; i < cats.length(); i++) {
             inFile += ContentUi.array(cats.optJSONObject(i), "items").length();
         }
-        List<DuaShare.Pick> all = DuaShare.all(a);
+        List<DuaShare.Pick> all = DuaShare.cycle(a);
         assertEquals("الأبواب فيها كل الأدعية", inFile, DuaShare.all(a).size());
-        java.util.Set<String> unique = new java.util.HashSet<>();
+
+        Set<String> unique = new HashSet<>();
         for (DuaShare.Pick p : DuaShare.all(a)) unique.add(p.text);
         assertEquals("دورة دعاء اليوم لازم تكون نص واحد لكل دعاء",
-                unique.size(), DuaShare.cycle(a).size());
+                unique.size(), all.size());
         assertTrue("في نصوص مكررة لازم تتشال من الدورة", unique.size() < inFile);
 
-        // الشاشة بتعرض النص زي ما هو بالحرف: مفيش قص ولا زيادة ولا تشكيل بيتغيّر
+        // الشاشة بتعرض النص بالحرف؛ الحاجة الوحيدة اللي بتتغيّر شكل الأرقام
         for (int i = 0; i < all.size(); i++) {
             DuaShare.Pick p = all.get(i);
             assertFalse("نص فاضي", p.text.trim().isEmpty());
             assertFalse("مرجع فاضي: " + p.title, p.reference.trim().isEmpty());
             TextView shown = cardText(a, p);
-            // الكلام بالحرف من الملف؛ الحاجة الوحيدة اللي بتتغيّر هي شكل الأرقام (١٩٠ بدل 190)
             assertEquals("النص اتغيّر وقت العرض (دعاء " + (i + 1) + ")",
                     Ui.arabicDigits(p.text), String.valueOf(shown.getText()));
         }
@@ -95,7 +115,7 @@ public class DuaShareTest {
         TextView best = null;
         for (TextView t : all) {
             String s = String.valueOf(t.getText());
-            if (p.text.contentEquals(s)) return t;
+            if (Ui.arabicDigits(p.text).contentEquals(s)) return t;
             if (best == null && s.length() > 20) best = t;
         }
         assertNotNull("مفيش نص في الكارت", best);
@@ -103,33 +123,28 @@ public class DuaShareTest {
     }
 
     @Test
-    public void theCardIsDrawnWithTheDuaOnIt() throws Exception {
+    public void theLongestReferenceIsWrappedInsideTheFrame() throws Exception {
         Activity a = activity();
-        DuaShare.Pick p = DuaShare.ofDay(a, 20_000L);
-        Bitmap bmp = DuaShare.card(a, p.title, p.text, p.reference);
-        assertEquals(DuaShare.CARD_W, bmp.getWidth());
-        assertTrue("الكارت قصير قوي: " + bmp.getHeight(), bmp.getHeight() >= DuaShare.MIN_H);
-
-        // الخلفية كريمية والكلام مكتوب بجوه الإطار
-        assertEquals("خلفية الكارت", DuaShare.bgColor(), bmp.getPixel(10, 10));
-        int ink = 0;
-        for (int y = 300; y < bmp.getHeight() - 260; y += 3) {
-            for (int x = 120; x < DuaShare.CARD_W - 120; x += 3) {
-                if (Color.luminance(bmp.getPixel(x, y)) < 0.35f) ink++;
-            }
+        DuaShare.Pick longestRef = DuaShare.cycle(a).get(0);
+        for (DuaShare.Pick p : DuaShare.cycle(a)) {
+            if (p.reference.length() > longestRef.reference.length()) longestRef = p;
         }
-        assertTrue("مفيش نص مرسوم في الكارت: " + ink, ink > 400);
+        Bitmap bmp = DuaShare.card(a, longestRef.title, longestRef.text, longestRef.reference);
+        assertTrue("المرجع أطول من إنه يبان في سطر واحد", longestRef.reference.length() > 60);
 
-        File dir = new File("build/screenshots");
-        assertTrue(dir.exists() || dir.mkdirs());
-        FileOutputStream out = new FileOutputStream(new File(dir, "dua-card.png"));
-        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
-        out.close();
-        assertTrue(new File(dir, "dua-card.png").length() > 5000);
+        // مفيش حرف بيطلع بره الإطار: الـ٣٠ بكسل اللي على كل جنب لازم يكونوا فاضيين
+        int left = 0, right = 0;
+        for (int x = 0; x < 30; x++) left = Math.max(left, inkInColumn(bmp, x));
+        for (int x = bmp.getWidth() - 30; x < bmp.getWidth(); x++) {
+            right = Math.max(right, inkInColumn(bmp, x));
+        }
+        assertEquals("فيه نص خارج الإطار من الشمال", 0, left);
+        assertEquals("فيه نص خارج الإطار من اليمين", 0, right);
+        save(bmp, "dua-card-long-reference.png");
     }
 
     @Test
-    public void theCardGrowsWithTheLongestDuaAndNothingIsCut() throws Exception {
+    public void theCardGrowsWithTheTextAndStaysUnderTheCap() throws Exception {
         Activity a = activity();
         List<DuaShare.Pick> all = DuaShare.cycle(a);
         DuaShare.Pick shortest = all.get(0), longest = all.get(0);
@@ -140,29 +155,64 @@ public class DuaShareTest {
         Bitmap small = DuaShare.card(a, shortest.title, shortest.text, shortest.reference);
         Bitmap big = DuaShare.card(a, longest.title, longest.text, longest.reference);
         assertTrue("الكارت مش بيطول مع الدعاء الطويل", big.getHeight() > small.getHeight());
-        assertEquals("ارتفاع الكارت مش محسوب من النص", DuaShare.heightFor(a, longest.text),
-                big.getHeight());
+        assertTrue("أطول دعاء عدّى الحد: " + big.getHeight(), big.getHeight() <= DuaShare.MAX_H);
+        assertEquals("أطول دعاء لازم يبقى كارت واحد", 1,
+                DuaShare.cards(a, longest.title, longest.text, longest.reference).size());
+        save(big, "dua-card-long.png");
+    }
 
-        // آخر سطر من الدعاء لازم يكون فوق سطر المرجع، مش مدفون تحته
-        int lastInk = 0;
-        for (int y = big.getHeight() - 260; y > 300; y--) {
-            boolean row = false;
-            for (int x = 120; x < DuaShare.CARD_W - 120; x += 2) {
-                if (android.graphics.Color.luminance(big.getPixel(x, y)) < 0.45f) { row = true; break; }
-            }
-            if (row) { lastInk = y; break; }
+    @Test
+    public void aTextLongerThanTheCapIsSplitIntoTwoCards() {
+        Activity a = activity();
+        DuaShare.Pick p = DuaShare.cycle(a).get(0);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 12; i++) sb.append(p.text).append(' ');
+        String huge = sb.toString();
+
+        List<Bitmap> cards = DuaShare.cards(a, p.title, huge, p.reference);
+        assertTrue("النص الطويل لازم يتقسم على كذا كارت: " + cards.size(), cards.size() >= 2);
+        for (Bitmap b : cards) {
+            assertTrue("كارت عدّى الحد بعد التقسيم: " + b.getHeight(), b.getHeight() <= DuaShare.MAX_H);
         }
-        assertTrue("مفيش نص في الكارت الطويل", lastInk > 0);
-        assertTrue("نص الكارت الطويل لازم يخلص قبل سطر المرجع: " + lastInk,
-                lastInk < big.getHeight() - 260);
+        // النص الطويل نفسه بيصغّر الخط الأول قبل ما يتقسم
+        assertTrue("تصغير الخط لازم يقلّل الطول", DuaShare.heightFor(a, huge, p.reference, 52)
+                > DuaShare.heightFor(a, huge, p.reference, 28));
+    }
 
-        File dir = new File("build/screenshots");
-        assertTrue(dir.exists() || dir.mkdirs());
-        FileOutputStream out = new FileOutputStream(new File(dir, "dua-card-long.png"));
-        big.compress(Bitmap.CompressFormat.PNG, 100, out);
-        out.close();
-        System.out.println("CARD LONG: " + big.getWidth() + "x" + big.getHeight()
-                + " text " + longest.text.length());
+    @Test
+    public void theQuranPassageIsFiledUnderQuranWithItsHadithEvidence() {
+        Activity a = activity();
+        JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
+        JSONObject found = null;
+        String category = null;
+        for (int i = 0; i < cats.length(); i++) {
+            JSONObject c = cats.optJSONObject(i);
+            JSONArray items = ContentUi.array(c, "items");
+            for (int j = 0; j < items.length(); j++) {
+                JSONObject it = items.optJSONObject(j);
+                if (DuaScreen.bare(it.optString("text")).contains("خَلْقِ السَّمَاوَاتِ")) {
+                    found = it;
+                    category = c.optString("title");
+                }
+            }
+        }
+        assertNotNull("آية آل عمران مش موجودة", found);
+        assertEquals("آية قرآن لازم تبقى في باب القرآن", "أدعية من القرآن", category);
+        assertTrue("دليل الحديث لازم يفضل في المرجع",
+                found.optString("reference").contains("البخاري"));
+        assertFalse("نص الآية مينفعش يبقى فيه سطر مرجع جواه",
+                found.optString("text").contains("سورة آل عمران"));
+    }
+
+    @Test
+    public void noDuaMixesFeminineAndMasculineAddress() {
+        Activity a = activity();
+        for (DuaShare.Pick p : DuaShare.all(a)) {
+            if (p.text.contains("قبرها")) {
+                assertFalse("ضمير مؤنث ومذكر في نفس الدعاء: " + p.text,
+                        p.text.contains("تجعله") || p.text.contains("قبره"));
+            }
+        }
     }
 
     @Test
@@ -209,8 +259,12 @@ public class DuaShareTest {
 
         DuaShare.Pick p = DuaShare.ofDay(a);
         boolean found = false;
-        for (TextView t : all) if (p.text.contentEquals(t.getText())) found = true;
+        String counter = Ui.arabicDigits((p.index + 1) + " من " + p.total);
+        for (TextView t : all) {
+            if (Ui.arabicDigits(p.text).contentEquals(t.getText())) found = true;
+        }
         assertTrue("نص دعاء اليوم مش معروض", found);
+        assertTrue("عداد دعاء اليوم مش ظاهر: " + counter, labels.contains(counter));
     }
 
     private void collect(View v, List<TextView> out) {

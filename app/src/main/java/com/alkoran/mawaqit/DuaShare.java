@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -21,20 +20,28 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * كارت مشاركة الدعاء: صورة فيها نص الدعاء ومرجعه، بتترسم بنفس بيانات التطبيق
  * (content/duas.json) من غير أي نص جديد، وبتتشارك من كاش التطبيق.
  *
- * ودعاء اليوم: اختيار واحد ثابت طول اليوم وبيدور كل يوم على أدعية الملف بالترتيب.
+ * ودعاء اليوم: اختيار واحد ثابت طول اليوم وبيدور كل يوم على النصوص الفريدة
+ * (النص المكرر بين بابين بيتحسب مرة واحدة في الدورة، وبيفضل زي ما هو جوه الأبواب).
  */
 public final class DuaShare {
 
     public static final int CARD_W = 1080;
     public static final int MIN_H = 900;
+    /** أقصى طول للكارت: أطول من كده بيتقسم على كارتين. */
+    public static final int MAX_H = 6000;
 
-    static final int TEXT_TOP = 300;
+    static final int TEXT_TOP = 250;
+    static final int PAD_X = 110;
+    static final int[] SIZES = {52, 46, 40, 34, 28};
 
     private static final int BG = 0xFFF6EFDD;
     private static final int INK = 0xFF221C12;
@@ -60,7 +67,7 @@ public final class DuaShare {
         }
     }
 
-    /** كل الأدعية في الملف بالترتيب: [{title, text, reference}]. */
+    /** كل الأدعية في الملف بالترتيب (بالتكرار اللي جوه الأبواب). */
     static List<Pick> all(Context c) {
         List<Pick> out = new ArrayList<>();
         JSONArray cats = ContentUi.array(ContentUi.duas(c), "categories");
@@ -80,23 +87,20 @@ public final class DuaShare {
         return out;
     }
 
-    /** فهرس دعاء اليوم لعدد أيام ثابت: نفس اليوم = نفس الدعاء، وكل يوم دعاء جديد. */
-    static int indexForDay(long epochDay, int total) {
-        if (total <= 0) return 0;
-        return (int) Math.floorMod(epochDay, (long) total);
-    }
-
-    /**
-     * دورة دعاء اليوم: نص واحد لكل دعاء، يعني النصوص المكرّرة بين الأبواب بتتحسب مرة.
-     * (الأبواب نفسها سايبة التكرار زي ما هو لأنه نشر موضوعي.)
-     */
+    /** دورة دعاء اليوم: نص واحد لكل دعاء، من غير تكرار. */
     static List<Pick> cycle(Context c) {
         List<Pick> unique = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.HashSet<>();
+        Set<String> seen = new HashSet<>();
         for (Pick p : all(c)) {
             if (seen.add(p.text)) unique.add(p);
         }
         return unique;
+    }
+
+    /** فهرس دعاء اليوم لعدد أيام ثابت: نفس اليوم = نفس الدعاء، وكل يوم دعاء جديد. */
+    static int indexForDay(long epochDay, int total) {
+        if (total <= 0) return 0;
+        return (int) Math.floorMod(epochDay, (long) total);
     }
 
     /** دعاء اليوم الحالي (بيتغيّر مع اليوم على الجهاز). */
@@ -112,37 +116,42 @@ public final class DuaShare {
         return new Pick(p.title, p.text, p.reference, i, all.size());
     }
 
-    /** ارتفاع الكارت لدعاء معيّن (للاختبارات: الكارت بيطول مع النص، مش ارتفاع ثابت). */
-    public static int heightFor(Context c, String text) {
+    // ------------------------------------------------------------------ رسم
+
+    private static TextPaint paint(Context c, int size, int color) {
         TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         tp.setTypeface(quran(c));
-        tp.setTextSize(52);
-        String body = Ui.arabicDigits(text == null ? "" : text);
-        StaticLayout layout = StaticLayout.Builder
-                .obtain(body, 0, body.length(), tp, CARD_W - 220)
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setLineSpacing(22f, 1f)
-                .setIncludePad(false)
-                .build();
-        return Math.max(MIN_H, TEXT_TOP + layout.getHeight() + 300);
+        tp.setColor(color);
+        tp.setTextSize(size);
+        return tp;
     }
 
-    /** الصورة نفسها: ورقة كريمية، إطار ذهبي، الدعاء في النص، والمرجع تحته. */
-    public static Bitmap card(Context c, String title, String text, String reference) {
-        // نقيس النص الأول عشان الكارت يطول ويقصر مع الدعاء، من غير فراغ كبير
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        tp.setTypeface(quran(c));
-        tp.setColor(INK);
-        tp.setTextSize(52);
-        String body = Ui.arabicDigits(text == null ? "" : text);
-        StaticLayout layout = StaticLayout.Builder
-                .obtain(body, 0, body.length(), tp, CARD_W - 220)
+    private static StaticLayout layout(String s, TextPaint tp, float spacing) {
+        String body = s == null ? "" : s;
+        return StaticLayout.Builder
+                .obtain(body, 0, body.length(), tp, CARD_W - 2 * PAD_X)
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                .setLineSpacing(22f, 1f)
+                .setLineSpacing(spacing, 1f)
                 .setIncludePad(false)
                 .build();
+    }
 
-        int height = Math.max(MIN_H, TEXT_TOP + layout.getHeight() + 300);
+    /** ارتفاع الكارت لدعاء ومرجع معيّن عند خط معيّن. */
+    static int heightFor(Context c, String text, String reference, int size) {
+        StaticLayout bodyLayout = layout(Ui.arabicDigits(text), paint(c, size, INK), 22f);
+        StaticLayout refLayout = layout(Ui.arabicDigits(reference), paint(c, 32, GOLD), 12f);
+        int refTop = TEXT_TOP + bodyLayout.getHeight() + 70;
+        int footer = refTop + refLayout.getHeight() + 90;
+        return Math.max(MIN_H, footer + 60);
+    }
+
+    /** الصورة نفسها. المرجع بيلتف على كذا سطر جوه الإطار، والنص بيتصغّر لو الكارت طويل. */
+    static Bitmap render(Context c, String title, String text, String reference, int size) {
+        StaticLayout bodyLayout = layout(Ui.arabicDigits(text), paint(c, size, INK), 22f);
+        StaticLayout refLayout = layout(Ui.arabicDigits(reference), paint(c, 32, GOLD), 12f);
+
+        int refTop = TEXT_TOP + bodyLayout.getHeight() + 70;
+        int height = Math.max(MIN_H, refTop + refLayout.getHeight() + 90 + 60);
 
         Bitmap bmp = Bitmap.createBitmap(CARD_W, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
@@ -161,31 +170,70 @@ public final class DuaShare {
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(body(c));
 
-        float y = 150;
         if (title != null && !title.isEmpty()) {
             p.setColor(MUTED);
             p.setTextSize(34);
-            canvas.drawText(title, CARD_W / 2f, y, p);
+            canvas.drawText(Ui.arabicDigits(title), CARD_W / 2f, 150, p);
         }
-        p.setColor(GOLD);
-        p.setTextSize(30);
-        canvas.drawText("دعاء", CARD_W / 2f, y + 52, p);
 
         canvas.save();
-        canvas.translate(110, TEXT_TOP);
-        layout.draw(canvas);
+        canvas.translate(PAD_X, TEXT_TOP);
+        bodyLayout.draw(canvas);
         canvas.restore();
 
-        // المرجع تحت، وفي الآخر اسم التطبيق
-        p.setColor(GOLD);
-        p.setTextSize(32);
-        String ref = Ui.arabicDigits(reference == null ? "" : reference);
-        canvas.drawText(ref, CARD_W / 2f, height - 190, p);
+        canvas.save();
+        canvas.translate(PAD_X, refTop);
+        refLayout.draw(canvas);
+        canvas.restore();
 
         p.setColor(MUTED);
         p.setTextSize(28);
-        canvas.drawText("مواقيتي", CARD_W / 2f, height - 110, p);
+        canvas.drawText("مواقيتي", CARD_W / 2f, height - 60, p);
         return bmp;
+    }
+
+    /** كارت واحد؛ لو النص أطول من الحد بيرجع أول جزء. */
+    public static Bitmap card(Context c, String title, String text, String reference) {
+        for (int size : SIZES) {
+            if (heightFor(c, text, reference, size) <= MAX_H) {
+                return render(c, title, text, reference, size);
+            }
+        }
+        return render(c, title, text, reference, SIZES[SIZES.length - 1]);
+    }
+
+    /**
+     * الكروت اللي هتتشارك: كارت واحد لو النص دخل في الحد (بعد تصغير الخط لو محتاج)،
+     * وكذا كارت مقسومين على الكلمات لو حتى أصغر خط لسه فوق الحد. المرجع بييجي في آخر كارت.
+     */
+    public static List<Bitmap> cards(Context c, String title, String text, String reference) {
+        for (int size : SIZES) {
+            if (heightFor(c, text, reference, size) <= MAX_H) {
+                return Collections.singletonList(render(c, title, text, reference, size));
+            }
+        }
+        int smallest = SIZES[SIZES.length - 1];
+        List<String> chunks = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String w : (text == null ? "" : text).split("\\s+")) {
+            if (w.isEmpty()) continue;
+            String trial = cur.length() == 0 ? w : cur + " " + w;
+            if (cur.length() > 0 && heightFor(c, trial, "", smallest) > MAX_H) {
+                chunks.add(cur.toString());
+                cur = new StringBuilder(w);
+            } else {
+                cur = new StringBuilder(trial);
+            }
+        }
+        if (cur.length() > 0) chunks.add(cur.toString());
+        if (chunks.isEmpty()) chunks.add("");
+
+        List<Bitmap> out = new ArrayList<>();
+        for (int i = 0; i < chunks.size(); i++) {
+            String ref = i == chunks.size() - 1 ? reference : "";
+            out.add(render(c, title, chunks.get(i), ref, smallest));
+        }
+        return out;
     }
 
     /** يكتب الصورة في الكاش ويرجّع رابط المحتوى بتاعها. */
@@ -201,11 +249,22 @@ public final class DuaShare {
     public static void share(Activity a, String title, String text, String reference) {
         String ref = Ui.arabicDigits(reference == null ? "" : reference);
         try {
-            Bitmap bmp = card(a, title, text, reference);
-            Uri uri = writeCard(a, bmp, "dua-" + System.currentTimeMillis() + ".png");
-            Intent i = new Intent(Intent.ACTION_SEND);
+            List<Bitmap> bitmaps = cards(a, title, text, reference);
+            ArrayList<Uri> uris = new ArrayList<>();
+            long stamp = System.currentTimeMillis();
+            for (int i = 0; i < bitmaps.size(); i++) {
+                uris.add(writeCard(a, bitmaps.get(i),
+                        "dua-" + stamp + "-" + i + ".png"));
+            }
+            Intent i;
+            if (uris.size() == 1) {
+                i = new Intent(Intent.ACTION_SEND);
+                i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+            } else {
+                i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            }
             i.setType("image/png");
-            i.putExtra(Intent.EXTRA_STREAM, uri);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             a.startActivity(Intent.createChooser(i, "مشاركة الدعاء"));
         } catch (Exception e) {
@@ -232,11 +291,7 @@ public final class DuaShare {
         }
     }
 
-    /** لون الخلفية (للاختبارات). */
     static int bgColor() { return BG; }
 
-    /** لون الحبر (للاختبارات). */
     static int inkColor() { return INK; }
-
-    static int colorOf(int c) { return Color.argb(0, 0, 0, 0) | c; }
 }
