@@ -198,12 +198,18 @@ public final class Ui {
         if (root == null) return;
         if (root instanceof Switch) {
             Switch sw = (Switch) root;
-            // المقبض ذهبي في الحالتين، والفرق بين مفتوح ومقفول بيبان من التراك
-            // (زوج ألوان السويتش من البالِت، بفرق ٣:١ عن الكارت).
+            // المقبض ذهبي في الحالتين، والفرق بين مفتوح ومقفول بيبان من التراك.
+            // التراك بيتحط كلون صريح مش tint: تراك النظام شفاف ٣٠٪، فأي لون عليه
+            // بيتلاشى في الغامق ومش بيوصل لفرق ٣:١ عن الكارت.
             sw.setThumbTintList(ColorStateList.valueOf(SWITCH_THUMB));
-            sw.setTrackTintList(new ColorStateList(
-                    new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{SWITCH_TRACK_ON, SWITCH_TRACK_OFF}));
+            sw.setTrackTintList(null);
+            android.graphics.drawable.StateListDrawable track =
+                    new android.graphics.drawable.StateListDrawable();
+            track.addState(new int[]{android.R.attr.state_checked},
+                    rounded(root.getContext(), SWITCH_TRACK_ON, R_PILL));
+            track.addState(new int[]{},
+                    rounded(root.getContext(), SWITCH_TRACK_OFF, R_PILL));
+            sw.setTrackDrawable(track);
         } else if (root instanceof CompoundButton) {
             ((CompoundButton) root).setButtonTintList(ColorStateList.valueOf(GOLD));
         }
