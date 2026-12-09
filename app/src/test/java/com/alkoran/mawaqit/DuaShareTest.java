@@ -212,12 +212,30 @@ public class DuaShareTest {
     }
 
     @Test
-    public void noDuaMixesFeminineAndMasculineAddress() {
+    public void noTextMixesFeminineAndMasculineAddress() throws Exception {
         Activity a = activity();
-        for (DuaShare.Pick p : DuaShare.all(a)) {
-            if (p.text.contains("قبرها")) {
-                assertFalse("ضمير مؤنث ومذكر في نفس الدعاء: " + p.text,
-                        p.text.contains("تجعله") || p.text.contains("قبره"));
+        // نفس الغلطة ممكن تكون في الأدعية أو في الأذكار، فبنتأكد من الملفين
+        for (String file : new String[]{"content/duas.json", "content/adhkar.json"}) {
+            JSONObject root = new JSONObject(ContentUi.read(a, file));
+            List<String> bad = new ArrayList<>();
+            scan(root, bad);
+            assertTrue("ضمير مؤنث ومذكر في نفس النص في " + file + ": " + bad, bad.isEmpty());
+        }
+    }
+
+    private void scan(Object node, List<String> bad) {
+        if (node instanceof JSONObject) {
+            JSONObject o = (JSONObject) node;
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                scan(o.opt(it.next()), bad);
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray arr = (JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) scan(arr.opt(i), bad);
+        } else if (node instanceof String) {
+            String s = (String) node;
+            if (s.contains("قبرها") && (s.contains("تجعله") || s.contains("قبره"))) {
+                bad.add(s.substring(0, Math.min(60, s.length())));
             }
         }
     }
