@@ -218,9 +218,18 @@ public class MushafView extends View {
 
     public boolean parensMarks() { return parensMarks; }
 
-    /** للاختبارات: تجربة خط تاني على نفس الصفحة (مقارنة الدواير السودا). */
+    /** للاختبارات: تجربة خط تاني على نفس الصفحة (مقارنة الدواير السودا)، وnull = خط المجمع. */
     void setTypefaceForTests(Typeface tf) {
-        quranFont = tf;
+        if (tf == null) {
+            try {
+                quranFont = Typeface.createFromAsset(getContext().getAssets(),
+                        "fonts/UthmanicHafs3.ttf");
+            } catch (Exception e) {
+                quranFont = Ui.body(getContext());
+            }
+        } else {
+            quranFont = tf;
+        }
         laidW = -1;
         invalidate();
     }

@@ -90,7 +90,8 @@ public class MushafKfgqpcTest {
     private int blobsFor(Activity a, int page, android.graphics.Typeface tf, String shot)
             throws Exception {
         MushafView v = render(a, page);
-        if (tf != null) v.setTypefaceForTests(tf);
+        // null = ارجع لخط المجمع (الخط ثابت static، فاختبار أميري ممكن يسيبه وراه)
+        v.setTypefaceForTests(tf);
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
         c.drawColor(0xFFF1E6C9);
