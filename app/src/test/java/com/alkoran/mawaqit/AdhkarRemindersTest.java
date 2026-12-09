@@ -180,7 +180,7 @@ public class AdhkarRemindersTest {
                         + " والشريط " + nav.getHeight(),
                 scroll.getPaddingBottom() >= nav.getHeight() + Ui.dp(a, 24) - 1);
 
-        scroll.fullScroll(View.FOCUS_DOWN);
+        scroll.scrollTo(0, 100000);
         root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, W, H);
@@ -195,9 +195,13 @@ public class AdhkarRemindersTest {
         assertTrue("آخر عنصر لسه تحت حدود الشاشة: " + lastBottom + " > " + visibleBottom,
                 lastBottom <= visibleBottom);
 
-        // وصورة للقسم الجديد بعد التمرير
+        // وصورة للقسم الجديد بعد التمرير لآخر الشاشة
         View section = findText(root, "تنبيهات الأذكار");
         assertNotNull(section);
+        int[] at = new int[2];
+        section.getLocationInWindow(at);
+        assertTrue("قسم تنبيهات الأذكار مش ظاهر بعد التمرير: y=" + at[1],
+                at[1] >= 0 && at[1] < scroll.getHeight());
         shot(root, "settings-adhkar-reminders.png");
     }
 
