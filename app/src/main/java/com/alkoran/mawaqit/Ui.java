@@ -185,12 +185,10 @@ public final class Ui {
         if (root == null) return;
         if (root instanceof Switch) {
             Switch sw = (Switch) root;
-            // المقبض ذهبي في الحالتين (قاعدة الأكسنت)، والفرق بين مفتوح ومقفول
-            // بيبان من التراك: ذهبي ورا المفتوح، ولون الحدود ورا المقفول.
             sw.setThumbTintList(ColorStateList.valueOf(GOLD));
             sw.setTrackTintList(new ColorStateList(
                     new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{(GOLD & 0x00FFFFFF) | 0xB3000000, (MUTED & 0x00FFFFFF) | 0x66000000}));
+                    new int[]{(GOLD & 0x00FFFFFF) | 0x8C000000, (MUTED & 0x00FFFFFF) | 0x4D000000}));
         } else if (root instanceof CompoundButton) {
             ((CompoundButton) root).setButtonTintList(ColorStateList.valueOf(GOLD));
         }
