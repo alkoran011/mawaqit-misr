@@ -38,12 +38,10 @@ public class StoreShotsTest {
     private static final int[][] TAB_7 = {{1200, 1920}};
     private static final int[][] TAB_10 = {{1600, 2560}};
 
-    /** نص حقيقي من تفسير ابن كثير لآية الكرسي، منقول من المصدر (quran.com tafsir 14). */
+    /** تفسير ابن كثير لسورة القارعة آية ١، منقول كامل من المصدر (quran.com tafsir 14). */
     private static final String IBN_KATHIR =
-            "هذه آية الكرسي ولها شأن عظيم قد صح الحديث عن رسول الله صلى الله عليه وسلم "
-                    + "بأنها أفضل آية في كتاب الله . قال الإمام أحمد : حدثنا عبد الرزاق حدثنا سفيان "
-                    + "عن سعيد الجريري عن أبي السليل عن عبد الله بن رباح ، عن أبي هو ابن كعب "
-                    + "أن النبي صلى الله عليه وسلم سأله : أي آية في كتاب الله أعظم ؟";
+            "مكية\n\nالقارعة من أسماء القيامة كالحاقة والطامة والصاخة والغاشية وغير ذلك.";
+
 
     private Context ctx() {
         return ApplicationProvider.getApplicationContext();
@@ -51,7 +49,7 @@ public class StoreShotsTest {
 
     private MainActivity activity() {
         // العلامة لازم تتظبط قبل بناء الشاشات، لأن شاشة التفسير بتتقرا وقت الإنشاء
-        QuranReader.setMark(ApplicationProvider.getApplicationContext(), "2:255", 42);
+        QuranReader.setMark(ApplicationProvider.getApplicationContext(), "101:1", 600);
         return Robolectric.buildActivity(MainActivity.class).setup().get();
     }
 
@@ -64,7 +62,7 @@ public class StoreShotsTest {
     @Test
     public void phoneScreenshotsForTheStore() throws Exception {
         Context c = ctx();
-        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255, IBN_KATHIR);
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, 101, 1, IBN_KATHIR);
         MainActivity a = activity();
         int w = PHONE[0][0], h = PHONE[0][1];
 
@@ -75,7 +73,7 @@ public class StoreShotsTest {
         shot(a, 25, w, h, "phone-05-tafsir.png");
 
         // شيت الآية وتفسيرها جوه القرآن
-        MushafScreen.openAyahForTests(a, "2:255", 42, () -> { });
+        MushafScreen.openAyahForTests(a, "101:1", 600, () -> { });
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull(dialog);
         tallShot(dialog.getWindow().getDecorView(), w, "phone-06-ayah-tafsir.png");
@@ -84,7 +82,7 @@ public class StoreShotsTest {
     @Test
     public void tabletScreenshotsForTheStore() throws Exception {
         Context c = ctx();
-        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255, IBN_KATHIR);
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, 101, 1, IBN_KATHIR);
         MainActivity a = activity();
 
         for (int[] size : TAB_7) {
