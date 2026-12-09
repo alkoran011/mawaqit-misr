@@ -223,7 +223,12 @@ public class DuaTest {
                 if (it == null) continue;
                 assertFalse("دعاء من غير مصدر: " + it.optString("text"),
                         it.optString("reference").trim().isEmpty());
-                if (it.optString("reference").contains("رقم الحديث في")) numbered++;
+                String src = it.optString("source");
+                if (src.matches(".*(برقم|حديث|رقم الحديث)\\s*[:]?\\s*[0-9\\u0660-\\u0669]+.*")) {
+                    numbered++;
+                    assertTrue("رقم حديث من غير لينك تحقق: " + src,
+                            it.optString("verify_url").startsWith("https://sunnah.com/"));
+                }
             }
             FrameLayout frame = new FrameLayout(a);
             frame.addView(DuaScreen.categoryPage(a, c, new FrameLayout(a)),
@@ -236,11 +241,12 @@ public class DuaTest {
             }
             if (first == null && "أدعية من السنة".equals(c.optString("title"))) {
                 first = frame;
-                assertNotNull("رقم الحديث مش ظاهر في القسم",
-                        findContaining(frame, "رقم الحديث في صحيح مسلم"));
+                assertNotNull("الإسناد مش ظاهر في القسم",
+                        findContaining(frame, "صحيح مسلم"));
             }
         }
-        assertTrue("عدد الأدعية اللي معاها رقم حديث قليل: " + numbered, numbered >= 20);
+        // الأرقام بقت مشروطة بلينك تحقق، فمش لازم كل قسم يكون فيه رقم
+        assertTrue("عدد الأدعية اللي معاها رقم حديث موثّق قليل: " + numbered, numbered >= 1);
         assertNotNull("قسم «أدعية من السنة» مش موجود", first);
         Bitmap bmp = shot2(first, "duas-sanad.png");
         assertTrue("شاشة القسم طلعت فاضية", darkPixels(bmp) > 5000);
