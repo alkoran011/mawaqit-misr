@@ -66,6 +66,8 @@ public class ToggleTest {
         Activity a = activity();
         Toggle off = draw(a, false);
         Toggle on = draw(a, true);
+        render(off);
+        render(on);
         assertTrue("المقفول لازم تكون دايرته على اليمين",
                 off.thumbBounds().centerX() > off.getWidth() / 2f);
         assertTrue("المفعّل لازم تكون دايرته على الشمال في العربي",
