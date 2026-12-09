@@ -34,6 +34,8 @@ public class ToggleTest {
         Activity a = activity();
         for (boolean on : new boolean[]{false, true}) {
             Toggle t = draw(a, on);
+            Bitmap first = render(t);
+            assertTrue("المفتاح ما اترسمش", first.getWidth() > 0);
             RectF track = t.trackBounds();
             RectF thumb = t.thumbBounds();
 
@@ -43,7 +45,7 @@ public class ToggleTest {
             assertTrue("الدايرة طالعة من اليمين: " + on, thumb.right < track.right - 1f);
             assertTrue("الدايرة طالعة من الشمال: " + on, thumb.left > track.left + 1f);
 
-            Bitmap bmp = render(t);
+            Bitmap bmp = first;
             int midY = bmp.getHeight() / 2;
             for (int x = 0; x < bmp.getWidth(); x++) {
                 if (x >= track.left && x <= track.right) continue;
@@ -85,6 +87,7 @@ public class ToggleTest {
 
     private Toggle draw(Activity a, boolean on) {
         Toggle t = new Toggle(a);
+        t.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         t.setChecked(on);
         t.measure(View.MeasureSpec.makeMeasureSpec(Ui.dp(a, 52), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(Ui.dp(a, 32), View.MeasureSpec.EXACTLY));

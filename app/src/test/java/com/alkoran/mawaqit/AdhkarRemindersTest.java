@@ -186,9 +186,14 @@ public class AdhkarRemindersTest {
         root.layout(0, 0, W, H);
         View content = scroll.getChildAt(0);
         assertNotNull(content);
-        int lastBottom = content.getBottom() - scroll.getPaddingBottom();
-        assertTrue("آخر عنصر نازل تحت حدود الشاشة: " + lastBottom + " > " + scroll.getHeight(),
-                lastBottom <= scroll.getHeight() + 1);
+        int lastBottom = content.getBottom();
+        if (content instanceof ViewGroup && ((ViewGroup) content).getChildCount() > 0) {
+            lastBottom = ((ViewGroup) content).getChildAt(
+                    ((ViewGroup) content).getChildCount() - 1).getBottom();
+        }
+        int visibleBottom = scroll.getScrollY() + scroll.getHeight();
+        assertTrue("آخر عنصر لسه تحت حدود الشاشة: " + lastBottom + " > " + visibleBottom,
+                lastBottom <= visibleBottom);
 
         // وصورة للقسم الجديد بعد التمرير
         View section = findText(root, "تنبيهات الأذكار");

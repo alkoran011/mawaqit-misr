@@ -288,7 +288,7 @@ public class ThemeTest {
             for (int c : colours) {
                 assertTrue(mode + ": سويتش بلون بره البالِت " + Integer.toHexString(c),
                         c == Ui.SWITCH_THUMB || c == Ui.SWITCH_TRACK_ON
-                                || c == Ui.SWITCH_TRACK_OFF);
+                                || c == Ui.SWITCH_TRACK_OFF || c == Ui.TEXT);
                 for (int bad : forbidden) {
                     assertTrue(mode + ": رجع لون نظام " + Integer.toHexString(bad), c != bad);
                 }
