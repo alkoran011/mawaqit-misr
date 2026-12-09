@@ -82,7 +82,7 @@ jobs:
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" \
             app/build/outputs/apk/release/*.apk \
-            "/tmp/mawaqity-${V}.apk" \
+            "/tmp/mawaqity-${SHORT}.apk" \
             app/build/outputs/bundle/release/*.aab \
             alarm-report.md \
             --title "مواقيتي $V — بيتا" \
