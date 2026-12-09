@@ -34,6 +34,11 @@ public final class Ui {
     public static int MUTED = Color.parseColor("#93A2BA");
     public static int GOLD = Color.parseColor("#E8C46A");
     public static int GOLD_DEEP = Color.parseColor("#C9A24A");
+    // زوج ألوان السويتش (استثناء موثّق من قاعدة الأكسنت): التراك لازم يبان على الكارت
+    // بفرق ٣:١ على الأقل في الوضعين، عشان المستخدم يفرّق مفتوح من مقفول من غير ما يقرا.
+    public static int SWITCH_THUMB = Color.parseColor("#E8C46A");
+    public static int SWITCH_TRACK_ON = Color.parseColor("#8A6E2E");
+    public static int SWITCH_TRACK_OFF = Color.parseColor("#7A7364");
     public static int GREEN = Color.parseColor("#4ADE80");
 
     // ---------------------------------------------------------------- مقياس واحد للخطوط
@@ -152,6 +157,14 @@ public final class Ui {
             set("#0A0F1C", "#0E1524", "#131C2E", "#1A2740", "#22304A", "#F5F7FB", "#93A2BA", "#E8C46A");
         }
         GOLD_DEEP = GOLD;
+        SWITCH_THUMB = GOLD;
+        if (isDark) {
+            SWITCH_TRACK_ON = 0xFF8A6E2E;
+            SWITCH_TRACK_OFF = 0xFF7A7364;
+        } else {
+            SWITCH_TRACK_ON = 0xFFA87F2A;
+            SWITCH_TRACK_OFF = 0xFF9A8F78;
+        }
         GREEN = isDark ? Color.parseColor("#4ADE80") : Color.parseColor("#1F7A45");
     }
 
@@ -185,10 +198,12 @@ public final class Ui {
         if (root == null) return;
         if (root instanceof Switch) {
             Switch sw = (Switch) root;
-            sw.setThumbTintList(ColorStateList.valueOf(GOLD));
+            // المقبض ذهبي في الحالتين، والفرق بين مفتوح ومقفول بيبان من التراك
+            // (زوج ألوان السويتش من البالِت، بفرق ٣:١ عن الكارت).
+            sw.setThumbTintList(ColorStateList.valueOf(SWITCH_THUMB));
             sw.setTrackTintList(new ColorStateList(
                     new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{(GOLD & 0x00FFFFFF) | 0x8C000000, (MUTED & 0x00FFFFFF) | 0x4D000000}));
+                    new int[]{SWITCH_TRACK_ON, SWITCH_TRACK_OFF}));
         } else if (root instanceof CompoundButton) {
             ((CompoundButton) root).setButtonTintList(ColorStateList.valueOf(GOLD));
         }

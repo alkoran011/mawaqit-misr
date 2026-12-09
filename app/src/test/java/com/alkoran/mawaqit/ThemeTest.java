@@ -281,17 +281,38 @@ public class ThemeTest {
             java.util.List<Integer> colours = new java.util.ArrayList<>();
             collectSwitchColours(root, colours);
             assertTrue("مفيش سويتشات في الإعدادات", colours.size() >= 2);
-            int goldTrack = (Ui.GOLD & 0x00FFFFFF) | 0x8C000000;
-            int mutedTrack = (Ui.MUTED & 0x00FFFFFF) | 0x4D000000;
             for (int c : colours) {
                 assertTrue(mode + ": سويتش بلون بره البالِت " + Integer.toHexString(c),
-                        c == Ui.GOLD || c == goldTrack || c == mutedTrack);
+                        c == Ui.SWITCH_THUMB || c == Ui.SWITCH_TRACK_ON
+                                || c == Ui.SWITCH_TRACK_OFF);
                 for (int bad : forbidden) {
                     assertTrue(mode + ": رجع لون نظام " + Integer.toHexString(bad), c != bad);
                 }
             }
             assertEquals("لون الـripple " + mode, (Ui.GOLD & 0x00FFFFFF) | 0x33000000, Ui.rippleColor());
+            // تراك السويتش لازم يبان على الكارت: فرق ٣:١ على الأقل
+            assertTrue(mode + ": تراك السويتش المفتوح مش باين على الكارت",
+                    contrast(Ui.SWITCH_TRACK_ON, Ui.CARD) >= 3.0);
+            assertTrue(mode + ": تراك السويتش المقفول مش باين على الكارت",
+                    contrast(Ui.SWITCH_TRACK_OFF, Ui.CARD) >= 3.0);
         }
+    }
+
+    /** نسبة التباين بين لونين (WCAG). */
+    private static double contrast(int a, int b) {
+        double la = lum(a), lb = lum(b);
+        double hi = Math.max(la, lb), lo = Math.min(la, lb);
+        return (hi + 0.05) / (lo + 0.05);
+    }
+
+    private static double lum(int c) {
+        double[] ch = new double[3];
+        int[] v = {(c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF};
+        for (int i = 0; i < 3; i++) {
+            double s = v[i] / 255.0;
+            ch[i] = s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
     }
 
     @Test
