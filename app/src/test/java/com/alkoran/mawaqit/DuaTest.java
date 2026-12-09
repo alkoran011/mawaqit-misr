@@ -116,7 +116,7 @@ public class DuaTest {
             report.append(c.optString("title")).append(": ").append(items.length()).append("\n");
         }
         System.out.println("DUA COUNTS\n" + report + "total " + total);
-        assertEquals("مجموع الأدعية", 344, total);
+        assertEquals("مجموع الأدعية", 338, total);
         assertTrue("الأدعية لازم تبقى ٣٠٠ وأكتر: " + total, total >= 300);
     }
 

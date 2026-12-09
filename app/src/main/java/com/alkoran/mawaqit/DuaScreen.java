@@ -172,12 +172,18 @@ public final class DuaScreen {
             @Override public View getView(int i, View convert, ViewGroup parent) {
                 JSONObject r = rows.optJSONObject(i);
                 return duaCard(a, r.optString("text"), r.optString("reference"),
-                        r.optString("category"), host);
+                        r.optString("notes"), r.optString("category"), host);
             }
         };
     }
 
     static View duaCard(final Activity a, String rawText, String rawReference,
+                                String category, final FrameLayout host) {
+        return duaCard(a, rawText, rawReference, "", category, host);
+    }
+
+    /** كارت دعاء: النص، وتحته الإسناد (كتاب + رقم)، وتحته الشرح لو موجود. */
+    static View duaCard(final Activity a, String rawText, String rawReference, String rawNotes,
                                 String category, final FrameLayout host) {
         final String text = rawText == null ? "" : rawText;
         final String reference = Ui.arabicDigits(rawReference == null ? "" : rawReference);
@@ -190,6 +196,14 @@ public final class DuaScreen {
         TextView t = Ui.text(a, text, TextSize.sp(a, 17), Ui.TEXT, Ui.body(a));
         t.setLineSpacing(Ui.dp(a, 7), 1f);
         card.addView(t);
+
+        String notes = rawNotes == null ? "" : rawNotes.trim();
+        if (notes.length() > 0) {
+            TextView n = Ui.text(a, notes, 11, Ui.MUTED, Ui.body(a));
+            n.setLineSpacing(Ui.dp(a, 4), 1f);
+            n.setPadding(0, Ui.dp(a, 6), 0, 0);
+            card.addView(n);
+        }
 
         LinearLayout row = Ui.row(a);
         TextView ref = Ui.text(a, reference, 11, Ui.MUTED, Ui.body(a));
@@ -236,7 +250,8 @@ public final class DuaScreen {
             for (int i = 0; i < items.length(); i++) {
                 JSONObject it = items.optJSONObject(i);
                 if (it == null) continue;
-                body.addView(duaCard(a, it.optString("text"), it.optString("reference"), "", host));
+                body.addView(duaCard(a, it.optString("text"), it.optString("source"),
+                        it.optString("notes"), "", host));
             }
         };
         page.addView(TextSize.chips(a, () -> fill[0].run()));

@@ -81,7 +81,10 @@ public final class DuaShare {
                 if (it == null) continue;
                 String text = it.optString("text");
                 if (text == null || text.trim().isEmpty()) continue;
-                out.add(new Pick(title, text, it.optString("reference"), out.size(), -1));
+                // الكارت بيعرض الإسناد بس (كتاب + رقم)؛ الشرح يفضل في شاشة الدعاء
+                String source = it.optString("source");
+                if (source.trim().isEmpty()) source = it.optString("reference");
+                out.add(new Pick(title, text, source, out.size(), -1));
             }
         }
         return out;
