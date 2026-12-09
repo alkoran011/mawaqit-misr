@@ -408,6 +408,10 @@ public final class MushafScreen {
         // الشيت أطول من الشاشة (آية + تفسير + أزرار)، فبيتحرك لفوق ولتحت بدل ما يتقطع
         ScrollView sheetScroll = new ScrollView(a);
         sheetScroll.addView(box);
+        // ارتفاع ثابت للشيت (٧٠٪ من الشاشة) عشان يتحرك جواه بدل ما يتمدد لبره الشاشة
+        int sheetH = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.70f);
+        sheetScroll.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, sheetH));
 
         final AlertDialog dialog = new AlertDialog.Builder(a)
                 .setView(sheetScroll)
