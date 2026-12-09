@@ -167,9 +167,12 @@ public class TafsirSourcesTest {
         assertNotNull("زرار الاستماع مش موجود", findText(sheet, "تشغيل"));
 
         layoutAt(sheet, H);
-        ScrollView sv = findScrollView(sheet);
-        assertNotNull("الشيت مش جواه سكرول", sv);
-        assertTrue("الشيت مش بيتحرك والكلام بيتقطع", sv.canScrollVertically(1));
+        View svView = findByDescription(sheet, "شيت الآية المتحرك");
+        assertNotNull("الشيت مش جواه سكرول", svView);
+        ScrollView sv = (ScrollView) svView;
+        assertTrue("الشيت مش بيتحرك والكلام بيتقطع: ارتفاع المحتوى "
+                        + sv.getChildAt(0).getHeight() + " والظاهر " + sv.getHeight(),
+                sv.canScrollVertically(1));
         shot(sheet, "quran-ayah-tafsir.png");
 
         sv.fullScroll(View.FOCUS_DOWN);
