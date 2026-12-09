@@ -363,6 +363,18 @@ public final class MushafScreen {
         status.setPadding(0, Ui.dp(a, 6), 0, 0);
         box.addView(status);
 
+        // أول تشغيل للصوت بينزّل الملف: حالة تحميل بنفس مكوّن الحالات الموحد
+        final LinearLayout loading = Ui.loadingState(a, "بيتحمّل الصوت…",
+                "أول مرة بس، وبعد كده بيشتغل من غير نت");
+        loading.setVisibility(View.GONE);
+        box.addView(loading, Ui.cardLp(a, 6));
+        final java.util.function.Consumer<String> show = msg -> {
+            boolean busy = msg != null && (msg.contains("بينزّل") || msg.contains("بيفتح"));
+            loading.setVisibility(busy ? View.VISIBLE : View.GONE);
+            status.setVisibility(busy ? View.GONE : View.VISIBLE);
+            status.setText(busy ? "" : msg);
+        };
+
         TextView netNote = Ui.text(a, "الصوت محتاج إنترنت — النص والتفسير شغالين من غير نت",
                 11, Ui.GOLD_DEEP, Ui.body(a));
         netNote.setPadding(0, Ui.dp(a, 6), 0, 0);
@@ -399,12 +411,12 @@ public final class MushafScreen {
             if (play != null) play.from(surah, ayahNo);
         });
         playAyah.setOnClickListener(v -> {
-            status.setText("بيفتح الصوت…");
-            Player.playAyah(a, surah, ayahNo, msg -> a.runOnUiThread(() -> status.setText(msg)));
+            show.accept("بيفتح الصوت…");
+            Player.playAyah(a, surah, ayahNo, msg -> a.runOnUiThread(() -> show.accept(msg)));
         });
         playSurah.setOnClickListener(v -> {
-            status.setText("بيفتح السورة…");
-            Player.playSurah(a, surah, msg -> a.runOnUiThread(() -> status.setText(msg)));
+            show.accept("بيفتح السورة…");
+            Player.playSurah(a, surah, msg -> a.runOnUiThread(() -> show.accept(msg)));
         });
         shareBtn.setOnClickListener(v -> {
             Intent share = new Intent(Intent.ACTION_SEND);

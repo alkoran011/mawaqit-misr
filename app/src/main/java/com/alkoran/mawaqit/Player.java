@@ -80,6 +80,7 @@ public final class Player {
         final String label = "سورة " + QuranReader.surahName(c, surah);
         new Thread(() -> {
             post(status, "بيفتح السورة…");
+            post(status, "بينزّل السورة…");
             String url = lookup(c, Reciters.surahLookupUrl(reciter, surah), "audio_url");
             if (url == null) {
                 post(status, "مش قادر يجيب السورة دلوقتي، جرّب تاني");

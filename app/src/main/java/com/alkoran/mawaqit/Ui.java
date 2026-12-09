@@ -437,6 +437,19 @@ public final class Ui {
         return box;
     }
 
+    /** نفس شكل الحالة الموحّد، ومعاه مؤشر تحميل دوّار: لأول مرة بيتنزّل فيها الصوت. */
+    public static LinearLayout loadingState(Context c, String title, String sub) {
+        LinearLayout box = emptyState(c, title, sub);
+        android.widget.ProgressBar pb = new android.widget.ProgressBar(c);
+        pb.setIndeterminate(true);
+        pb.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GOLD));
+        int sz = dp(c, 26);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sz, sz);
+        lp.bottomMargin = dp(c, 10);
+        box.addView(pb, 0, lp);
+        return box;
+    }
+
     public static LinearLayout.LayoutParams cardLp(Context c, float bottomDp) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
