@@ -405,17 +405,10 @@ public final class MushafScreen {
         };
 
 
-        // الشيت أطول من الشاشة (آية + تفسير + أزرار)، فبيتحرك لفوق ولتحت بدل ما يتقطع
-        ScrollView sheetScroll = new ScrollView(a);
-        sheetScroll.setContentDescription("شيت الآية المتحرك");
-        sheetScroll.addView(box);
-        // ارتفاع ثابت للشيت (٧٠٪ من الشاشة) عشان يتحرك جواه بدل ما يتمدد لبره الشاشة
-        int sheetH = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.70f);
-        sheetScroll.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, sheetH));
-
+        // الشيت أطول من الشاشة (آية + تفسير + أزرار)، والشيت نفسه هو اللي بيتحرك
+        // جوه الحوار، من غير أي ارتفاع ثابت ولا قص للنص
         final AlertDialog dialog = new AlertDialog.Builder(a)
-                .setView(sheetScroll)
+                .setView(box)
                 .setNegativeButton("إغلاق", null)
                 .setNeutralButton("إيقاف الصوت", (d, w) -> Player.stopSequence())
                 .create();
