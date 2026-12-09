@@ -70,9 +70,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
-          TAG="v${V}.0"
+          # 1.9.0 -> 1.9 عشان الـtag والاسم الثابت يفضلوا زي ما هما (v1.9.0 / mawaqity-1.9.apk)
+          case "$V" in
+            *.*.*) SHORT="${V%.*}" ;;
+            *) SHORT="$V" ;;
+          esac
+          TAG="v${SHORT}.0"
           # اسم ثابت للنسخة: لينك التحميل مبيتغيرش مع كل تشغيل
-          cp app/build/outputs/apk/release/*.apk "/tmp/mawaqity-${V}.apk"
+          cp app/build/outputs/apk/release/*.apk "/tmp/mawaqity-${SHORT}.apk"
           echo "release $TAG"
           gh release delete "$TAG" --yes 2>/dev/null || true
           gh release create "$TAG" \

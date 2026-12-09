@@ -134,7 +134,7 @@ public final class AboutScreen {
 
     /** «الإصدار ١.٨ (١٢١٢) — ٨ ديسمبر ٢٠٢٦، ٠٧:٣١»: النسخة اللي متركبة فعلًا على الجهاز. */
     static String versionLine(Activity a) {
-        String name = "1.8";
+        String name = "1.9.0";
         long code = 0;
         try {
             android.content.pm.PackageInfo pi = a.getPackageManager()
