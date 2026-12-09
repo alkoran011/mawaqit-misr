@@ -25,16 +25,37 @@ public class SectionsThemeShotsTest {
 
     private static final int W = 1080, H = 2160;
 
+    private static void collect(View v, java.util.List<View> out) {
+        out.add(v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
     @Test
     public void sectionsInLightAndDark() throws Exception {
-        int[][] pages = {{12, 0}, {7, 0}, {20, 0}};
-        String[] names = {"fiqh", "zakat", "asma"};
+        int[][] pages = {{12, 0}, {7, 0}, {20, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0},
+                {9, 0}, {13, 0}, {14, 0}, {17, 0}, {18, 0}, {23, 0}};
+        String[] names = {"fiqh", "zakat", "asma", "adhkar", "quran", "tasbih", "settings",
+                "dua", "hadiths", "salawat", "stories", "mosques", "wird"};
         for (boolean dark : new boolean[]{false, true}) {
             Ui.setMode(RuntimeEnvironment.getApplication(),
                     dark ? Ui.MODE_DARK : Ui.MODE_LIGHT);
             MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
             for (int i = 0; i < pages.length; i++) {
                 a.showPageForTests(pages[i][0]);
+                // نص لونه زي لون الخلفية = نص مش باين؛ البناء بيفشل بدل ما الصورة تعدي
+                java.util.List<View> all = new java.util.ArrayList<>();
+                collect(a.getWindow().getDecorView(), all);
+                for (View v : all) {
+                    if (!(v instanceof android.widget.TextView)) continue;
+                    android.widget.TextView t = (android.widget.TextView) v;
+                    if (t.getText() == null || t.getText().length() == 0) continue;
+                    int col = t.getCurrentTextColor();
+                    assertTrue("نص مش باين في " + names[i] + ": " + t.getText(),
+                            col != Ui.BG && col != Ui.CARD && col != Ui.CARD_ALT);
+                }
                 View decor = a.getWindow().getDecorView();
                 decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
