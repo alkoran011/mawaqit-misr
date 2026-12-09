@@ -68,8 +68,11 @@ public class DuaShareTest {
         }
         List<DuaShare.Pick> all = DuaShare.all(a);
         assertEquals("الأبواب فيها كل الأدعية", inFile, DuaShare.all(a).size());
-        assertEquals("دورة دعاء اليوم بلا مكرر", all.size(), DuaShare.cycle(a).size());
-        assertTrue("في نصوص مكررة لازم تتشال من الدورة", all.size() < inFile);
+        java.util.Set<String> unique = new java.util.HashSet<>();
+        for (DuaShare.Pick p : DuaShare.all(a)) unique.add(p.text);
+        assertEquals("دورة دعاء اليوم لازم تكون نص واحد لكل دعاء",
+                unique.size(), DuaShare.cycle(a).size());
+        assertTrue("في نصوص مكررة لازم تتشال من الدورة", unique.size() < inFile);
 
         // الشاشة بتعرض النص زي ما هو بالحرف: مفيش قص ولا زيادة ولا تشكيل بيتغيّر
         for (int i = 0; i < all.size(); i++) {
