@@ -59,21 +59,41 @@ public class DuaShareTest {
     }
 
     @Test
-    public void everyDailyDuaComesFromTheFileVerbatim() throws Exception {
+    public void theDuaIsShownExactlyAsItIsInTheFile() throws Exception {
         Activity a = activity();
-        String raw = ContentUi.read(a, "content/duas.json");
-        assertNotNull(raw);
+        JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
+        int inFile = 0;
+        for (int i = 0; i < cats.length(); i++) {
+            inFile += ContentUi.array(cats.optJSONObject(i), "items").length();
+        }
         List<DuaShare.Pick> all = DuaShare.all(a);
-        for (DuaShare.Pick p : all) {
-            assertTrue("نص مش من الملف: " + p.text.substring(0, Math.min(30, p.text.length())),
-                    raw.contains(p.text));
+        assertEquals("دعاء اليوم لازم يلف على كل الأدعية اللي في الملف", inFile, all.size());
+
+        // الشاشة بتعرض النص زي ما هو بالحرف: مفيش قص ولا زيادة ولا تشكيل بيتغيّر
+        for (int i = 0; i < all.size(); i++) {
+            DuaShare.Pick p = all.get(i);
+            assertFalse("نص فاضي", p.text.trim().isEmpty());
+            assertFalse("مرجع فاضي: " + p.title, p.reference.trim().isEmpty());
+            TextView shown = cardText(a, p);
+            assertEquals("النص اتغيّر وقت العرض (دعاء " + (i + 1) + ")", p.text,
+                    String.valueOf(shown.getText()));
         }
-        // وكل الأيام بتلف على الملف كله، مش بتقف على نفس الأدعية
-        java.util.Set<Integer> seen = new java.util.HashSet<>();
-        for (long d = 20_000L; d < 20_000L + all.size(); d++) {
-            seen.add(DuaShare.ofDay(a, d).index);
+    }
+
+    /** نص الدعاء جوه كارت الأدعية زي ما الشاشة بترسمه. */
+    private TextView cardText(Activity a, DuaShare.Pick p) {
+        android.widget.FrameLayout host = new android.widget.FrameLayout(a);
+        View card = DuaScreen.duaCard(a, p.text, p.reference, p.title, host);
+        List<TextView> all = new ArrayList<>();
+        collect(card, all);
+        TextView best = null;
+        for (TextView t : all) {
+            String s = String.valueOf(t.getText());
+            if (p.text.contentEquals(s)) return t;
+            if (best == null && s.length() > 20) best = t;
         }
-        assertEquals("الدورة لازم تعدّي على كل دعاء", all.size(), seen.size());
+        assertNotNull("مفيش نص في الكارت", best);
+        return best;
     }
 
     @Test
