@@ -87,10 +87,57 @@ public final class PrayerCalc {
         return deg(Math.acos(c));
     }
 
-    /** Format a time given in minutes after local midnight. */
+    /** وقت بالساعة ١٢ ساعة مع «ص»/«م» بأرقام عربية: «٥:١٢ ص». */
     public static String hhmm(double minutes) {
         int total = (int) Math.round(mod(minutes, 1440.0));
         if (total >= 1440) total -= 1440;
-        return String.format("%02d:%02d", total / 60, total % 60);
+        int h24 = total / 60;
+        int m = total % 60;
+        int h12 = h24 % 12;
+        if (h12 == 0) h12 = 12;
+        return arabic(h12 + ":" + (m < 10 ? "0" + m : String.valueOf(m)))
+                + (h24 < 12 ? " ص" : " م");
+    }
+
+    /** نفس الصيغة لوقت جاهز بالمللي ثانية، بتوقيت الجهاز. */
+    public static String clockOf(long epochMillis) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(epochMillis);
+        return clockOf(c);
+    }
+
+    /** نفس الصيغة لوقت جاهز في تقويم معيّن (بتوقيته هو). */
+    public static String clockOf(java.util.Calendar c) {
+        return hhmm(c.get(java.util.Calendar.HOUR_OF_DAY) * 60
+                + c.get(java.util.Calendar.MINUTE));
+    }
+
+    /** مدة بالساعات والدقايق بالكلام العربي — مش بصيغة ساعة، عشان ما تتلخبطش مع الوقت. */
+    public static String duration(double minutes) {
+        int total = Math.max(0, (int) Math.round(minutes));
+        if (total < 1) return "أقل من دقيقة";
+        int h = total / 60;
+        int m = total % 60;
+        if (h == 0) return unit(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
+        if (m == 0) return unit(h, "ساعة", "ساعتين", "ساعات", "ساعة");
+        return unit(h, "ساعة", "ساعتين", "ساعات", "ساعة") + " و"
+                + unit(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة");
+    }
+
+    private static String unit(int n, String one, String two, String few, String many) {
+        if (n == 1) return one;
+        if (n == 2) return two;
+        if (n >= 3 && n <= 10) return arabic(String.valueOf(n)) + " " + few;
+        return arabic(String.valueOf(n)) + " " + many;
+    }
+
+    /** أرقام عربية-هندية. */
+    static String arabic(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            b.append(ch >= '0' && ch <= '9' ? (char) ('\u0660' + (ch - '0')) : ch);
+        }
+        return b.toString();
     }
 }

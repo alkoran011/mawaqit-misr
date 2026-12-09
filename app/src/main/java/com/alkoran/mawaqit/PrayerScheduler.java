@@ -485,7 +485,7 @@ public final class PrayerScheduler {
         }
 
         long left = Math.max(0, at - now);
-        String remaining = PrayerCalc.hhmm(left / 60000.0);
+        String remaining = PrayerCalc.duration(left / 60000.0);
 
         Intent open = new Intent(ctx, MainActivity.class);
         PendingIntent content = PendingIntent.getActivity(ctx, 401, open,

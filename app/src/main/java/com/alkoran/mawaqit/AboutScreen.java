@@ -146,10 +146,14 @@ public final class AboutScreen {
         String line = "الإصدار " + arabicDigits(name) + " (" + Mushaf.arabic((int) code) + ")";
         try {
             long ms = Long.parseLong(a.getString(R.string.build_stamp).trim());
+            java.util.Calendar cc = java.util.Calendar.getInstance(
+                    java.util.TimeZone.getTimeZone("Africa/Cairo"), new java.util.Locale("ar"));
+            cc.setTimeInMillis(ms);
             java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(
-                    "d MMMM yyyy، HH:mm", new java.util.Locale("ar"));
+                    "d MMMM yyyy", new java.util.Locale("ar"));
             f.setTimeZone(java.util.TimeZone.getTimeZone("Africa/Cairo"));
-            line += " — " + arabicDigits(f.format(new java.util.Date(ms)));
+            line += " — " + arabicDigits(f.format(new java.util.Date(ms)))
+                    + "، " + PrayerCalc.clockOf(cc);
         } catch (Exception ignored) { }
         return line;
     }

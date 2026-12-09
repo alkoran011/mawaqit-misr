@@ -47,6 +47,23 @@ public class SectionsThemeShotsTest {
         return Ui.BG;
     }
 
+    /**
+     * وقت مكتوب بصيغة ٢٤ ساعة: ساعة أكبر من ١٢ أو «٠٠» أو صفر بادئ، ومن غير «ص»/«م» بعده.
+     * المدد (زي العد التنازلي) مش وقت، فمش بتتحسب هنا.
+     */
+    static boolean isTwentyFourHour(String text) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(^|[^٠-٩])([٠-٩]{1,2}):([٠-٥][٠-٩])(?!\\s*[صم])")
+                .matcher(text);
+        while (m.find()) {
+            String hh = m.group(2);
+            int h = 0;
+            for (int i = 0; i < hh.length(); i++) h = h * 10 + (hh.charAt(i) - '٠');
+            if (h > 12 || h == 0 || (hh.length() == 2 && hh.charAt(0) == '٠')) return true;
+        }
+        return false;
+    }
+
     private static void collect(View v, java.util.List<View> out) {
         out.add(v);
         if (v instanceof android.view.ViewGroup) {
@@ -57,10 +74,10 @@ public class SectionsThemeShotsTest {
 
     @Test
     public void sectionsInLightAndDark() throws Exception {
-        int[][] pages = {{12, 0}, {7, 0}, {20, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0},
+        int[][] pages = {{0, 0}, {1, 0}, {12, 0}, {7, 0}, {20, 0}, {3, 0}, {4, 0}, {5, 0}, {6, 0},
                 {9, 0}, {13, 0}, {14, 0}, {17, 0}, {18, 0}, {23, 0}};
-        String[] names = {"fiqh", "zakat", "asma", "adhkar", "quran", "tasbih", "settings",
-                "dua", "hadiths", "salawat", "stories", "mosques", "wird"};
+        String[] names = {"home", "mawaqit", "fiqh", "zakat", "asma", "adhkar", "quran", "tasbih",
+                "settings", "dua", "hadiths", "salawat", "stories", "mosques", "wird"};
         for (boolean dark : new boolean[]{false, true}) {
             Ui.setMode(RuntimeEnvironment.getApplication(),
                     dark ? Ui.MODE_DARK : Ui.MODE_LIGHT);
@@ -77,6 +94,8 @@ public class SectionsThemeShotsTest {
                     android.widget.TextView t = (android.widget.TextView) v;
                     if (t.getText() == null || t.getText().length() == 0) continue;
                     if (t.getVisibility() != View.VISIBLE || t.getAlpha() < 0.1f) continue;
+                    assertTrue("وقت بصيغة ٢٤ ساعة في " + names[i] + ": " + t.getText(),
+                            !isTwentyFourHour(t.getText().toString()));
                     int col = t.getCurrentTextColor();
                     int bg = bgOf(t);
                     if (bg == 0) continue; // خلفية متدرّجة أو مش معروفة: الحارس ما يحكمش
