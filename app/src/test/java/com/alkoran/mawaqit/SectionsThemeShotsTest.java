@@ -47,7 +47,9 @@ public class SectionsThemeShotsTest {
                 a.showPageForTests(pages[i][0]);
                 // نص لونه زي لون الخلفية = نص مش باين؛ البناء بيفشل بدل ما الصورة تعدي
                 java.util.List<View> all = new java.util.ArrayList<>();
-                collect(a.getWindow().getDecorView(), all);
+                // الصفحة المعروضة بس: الصفحات التانية لسه موجودة في الشجرة ومداري عليها
+                collect(a.visiblePageForTests(), all);
+                assertTrue("الحارس ما لقاش عناصر في " + names[i], all.size() > 5);
                 for (View v : all) {
                     if (!(v instanceof android.widget.TextView)) continue;
                     android.widget.TextView t = (android.widget.TextView) v;
