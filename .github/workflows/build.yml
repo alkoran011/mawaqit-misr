@@ -79,7 +79,7 @@ jobs:
           # اسم ثابت للنسخة: لينك التحميل مبيتغيرش مع كل تشغيل
           cp app/build/outputs/apk/release/*.apk "/tmp/mawaqity-${SHORT}.apk"
           echo "release $TAG"
-          gh release delete "$TAG" --yes 2>/dev/null || true
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" \
             app/build/outputs/apk/release/*.apk \
             "/tmp/mawaqity-${V}.apk" \
