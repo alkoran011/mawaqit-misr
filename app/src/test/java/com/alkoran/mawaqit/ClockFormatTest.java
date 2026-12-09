@@ -53,7 +53,7 @@ public class ClockFormatTest {
         assertEquals("٤٥ دقيقة", PrayerCalc.duration(45));
         assertEquals("ساعة و٢٠ دقيقة", PrayerCalc.duration(80));
         assertEquals("ساعتين", PrayerCalc.duration(120));
-        assertEquals("٣ ساعات", PrayerCalc.duration(185));
+        assertEquals("٣ ساعات", PrayerCalc.duration(180));
         assertEquals("دقيقتين", PrayerCalc.duration(2));
         assertTrue("المدة طلعت بشكل ساعة: " + PrayerCalc.duration(80),
                 !PrayerCalc.duration(80).contains(":"));

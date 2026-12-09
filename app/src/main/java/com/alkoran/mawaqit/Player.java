@@ -2,6 +2,9 @@ package com.alkoran.mawaqit;
 
 import android.content.Context;
 import android.media.MediaPlayer;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -24,6 +27,30 @@ public final class Player {
 
     private static MediaPlayer player;
     private static String currentLabel;
+
+    /** رسايل الصوت: «مفيش نت» غير «السيرفر مش راد» غير «الصوت مشتغلش». */
+    static final String NO_NET = "مفيش نت دلوقتي — التلاوة بتحتاج اتصال أول مرة";
+    static final String SERVER_DOWN = "السيرفر مش راد دلوقتي — جرّب تاني";
+    static final String NO_PLAY = "الصوت مشتغلش على الجهاز — جرّب تاني";
+
+    /**
+     * فيه نت فعلي؟ شبكة مفعّلة ومعاها INTERNET + VALIDATED.
+     * من غير VALIDATED تبقى شبكة مفتوحة من غير إنترنت حقيقي (واي فاي فندق مثلًا).
+     */
+    static boolean online(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return true;
+            Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            return caps != null
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Exception e) {
+            return true; // من غير دليل ما نمنعش التشغيل
+        }
+    }
 
     private Player() {}
 
@@ -58,11 +85,15 @@ public final class Player {
                 playFile(c, cached, label, status);
                 return;
             }
+            if (!online(c)) {
+                post(status, NO_NET);
+                return;
+            }
             post(status, "بينزّل الآية…");
             String relative = lookup(c, Reciters.ayahLookupUrl(reciter, surah, ayah), "url");
             String url = Reciters.absolute(relative);
             if (url == null) {
-                post(status, "مش قادر يجيب الصوت دلوقتي، جرّب تاني");
+                post(status, SERVER_DOWN);
                 return;
             }
             File saved = download(url, cached);
@@ -79,11 +110,15 @@ public final class Player {
         final String reciter = Reciters.id(c);
         final String label = "سورة " + QuranReader.surahName(c, surah);
         new Thread(() -> {
+            if (!online(c)) {
+                post(status, NO_NET);
+                return;
+            }
             post(status, "بيفتح السورة…");
             post(status, "بينزّل السورة…");
             String url = lookup(c, Reciters.surahLookupUrl(reciter, surah), "audio_url");
             if (url == null) {
-                post(status, "مش قادر يجيب السورة دلوقتي، جرّب تاني");
+                post(status, SERVER_DOWN);
                 return;
             }
             playUrl(c, url, label, status);
@@ -103,7 +138,7 @@ public final class Player {
     }
 
     /** بيقرا حقل واحد من رد الواجهة، بيرجع أول قيمة موجودة. */
-    private static String lookup(Context c, String url, String field) {
+    static String lookup(Context c, String url, String field) {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
@@ -134,7 +169,7 @@ public final class Player {
         return b.toString();
     }
 
-    private static File download(String url, File target) {
+    static File download(String url, File target) {
         HttpURLConnection conn = null;
         File tmp = new File(target.getAbsolutePath() + ".part");
         try {
@@ -172,7 +207,7 @@ public final class Player {
             }
             post(status, "بيشتغل: " + label + " — أوفلاين");
         } catch (Exception e) {
-            post(status, "مش قادر يشغّل الملف");
+            post(status, NO_PLAY);
         }
     }
 
@@ -188,13 +223,13 @@ public final class Player {
                     post(status, "بيشتغل: " + label);
                 });
                 player.setOnErrorListener((mp, what, extra) -> {
-                    post(status, "مش قادر يشغّل الصوت دلوقتي");
+                    post(status, NO_PLAY);
                     return true;
                 });
                 currentLabel = label;
             }
         } catch (Exception e) {
-            post(status, "مش قادر يشغّل الصوت دلوقتي");
+            post(status, NO_PLAY);
         }
     }
 
@@ -235,6 +270,11 @@ public final class Player {
         seqOn = true;
         final String reciter = Reciters.id(c);
         new Thread(() -> {
+            if (!online(c)) {
+                seqOn = false;
+                if (cb != null) cb.onPaused(NO_NET);
+                return;
+            }
             int a = fromAyah;
             while (a >= 1 && a <= lastAyah && seqOn) {
                 if (cb != null) cb.onAyah(surah, a);

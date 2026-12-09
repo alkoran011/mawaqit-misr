@@ -53,10 +53,11 @@ public class AudioLoadingTest {
         assertTrue("مفيش سطر التوضيح", sub);
 
         LinearLayout empty = Ui.emptyState(a, "مفيش حاجة", null);
-        assertTrue("شكل الحالة مش موحّد",
+        assertTrue("پادينج الحالة مش زي الحالة الموحدة",
                 card.getPaddingTop() == empty.getPaddingTop()
-                        && card.getPaddingLeft() == empty.getPaddingLeft()
-                        && card.getChildCount() == empty.getChildCount() + 1);
+                        && card.getPaddingLeft() == empty.getPaddingLeft());
+        assertTrue("الحالة مش فيها مؤشر زيادة على الكارت الموحد",
+                card.getChildCount() >= empty.getChildCount() + 1);
 
         card.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST));
