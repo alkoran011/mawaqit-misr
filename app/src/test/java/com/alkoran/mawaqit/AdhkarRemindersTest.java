@@ -159,6 +159,43 @@ public class AdhkarRemindersTest {
         shot(root, "settings-adhkar-reminders.png");
     }
 
+    /** آخر عنصر في الإعدادات لازم يبان كامل فوق الشريط السفلي، وصورة للقسم الجديد. */
+    @Test
+    public void theLastRowIsNotHiddenBehindTheBottomBar() throws Exception {
+        Activity a = activity();
+        ((MainActivity) a).showSettings();
+        View root = a.findViewById(android.R.id.content);
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+
+        android.widget.ScrollView scroll = findScroll(root);
+        assertNotNull("شاشة الإعدادات مش قابلة للسكرول", scroll);
+        android.widget.LinearLayout appRoot =
+                (android.widget.LinearLayout) ((ViewGroup) root).getChildAt(0);
+        View nav = appRoot.getChildAt(appRoot.getChildCount() - 1);
+        assertTrue("الشريط السفلي مقاسه صفر", nav.getHeight() > 0);
+
+        assertTrue("مفيش هامش سفلي بقدر الشريط: " + scroll.getPaddingBottom()
+                        + " والشريط " + nav.getHeight(),
+                scroll.getPaddingBottom() >= nav.getHeight() + Ui.dp(a, 24) - 1);
+
+        scroll.fullScroll(View.FOCUS_DOWN);
+        root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, W, H);
+        View content = scroll.getChildAt(0);
+        assertNotNull(content);
+        int lastBottom = content.getBottom() - scroll.getPaddingBottom();
+        assertTrue("آخر عنصر نازل تحت حدود الشاشة: " + lastBottom + " > " + scroll.getHeight(),
+                lastBottom <= scroll.getHeight() + 1);
+
+        // وصورة للقسم الجديد بعد التمرير
+        View section = findText(root, "تنبيهات الأذكار");
+        assertNotNull(section);
+        shot(root, "settings-adhkar-reminders.png");
+    }
+
     @Test
     public void theTimesAreShownInTwelveHourArabicDigits() {
         Activity a = activity();
@@ -183,6 +220,18 @@ public class AdhkarRemindersTest {
 
     private static boolean hasText(View v, String want) {
         return findText(v, want) != null;
+    }
+
+    private static android.widget.ScrollView findScroll(View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.ScrollView hit = findScroll(g.getChildAt(i));
+                if (hit != null) return hit;
+            }
+        }
+        return null;
     }
 
     private static TextView findText(View v, String want) {
