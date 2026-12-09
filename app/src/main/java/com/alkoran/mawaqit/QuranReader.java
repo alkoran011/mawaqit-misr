@@ -92,6 +92,28 @@ public final class QuranReader {
     }
 
     /**
+     * نص الآية للعرض والمشاركة: البسملة في أول السورة مش جزء من الآية ١ (غير الفاتحة)،
+     * فبنشيلها من النص المعروض بس — بيانات quran.json زي ما هي، مفيش أي تعديل عليها.
+     */
+    public static String ayahTextForDisplay(Context c, String key) {
+        String t = ayahText(c, key);
+        if (t.isEmpty()) return t;
+        String[] parts = key.split(":");
+        if (parts.length != 2) return t;
+        try {
+            int surah = Integer.parseInt(parts[0]);
+            int ayah = Integer.parseInt(parts[1]);
+            if (surah == 1 || ayah != 1) return t;
+            String basmala = ayahText(c, "1:1");
+            if (!basmala.isEmpty() && t.startsWith(basmala)) {
+                String rest = t.substring(basmala.length()).trim();
+                return rest.isEmpty() ? t : rest;
+            }
+        } catch (NumberFormatException ignored) { }
+        return t;
+    }
+
+    /**
      * آية اليوم: بتتغيّر كل يوم وبتلف على المصحف كله، ونصها بيتقرأ من الحزمة المتحققة نفسها
      * (quran.json — Tanzil) بكود، مش مكتوب في الليّاوت. بترجع "سورة:آية|اسم السورة|النص".
      */

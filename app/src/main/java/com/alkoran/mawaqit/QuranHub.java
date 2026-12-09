@@ -251,7 +251,7 @@ public final class QuranHub {
             LinearLayout card = Ui.card(a, true);
             TextView label = Ui.text(a, QuranReader.markLabel(a), 18, Ui.GOLD, Ui.display(a));
             card.addView(label);
-            String text = QuranReader.ayahText(a, mark);
+            String text = QuranReader.ayahTextForDisplay(a, mark);
             if (text != null && !text.isEmpty()) {
                 android.graphics.Typeface quran;
                 try {

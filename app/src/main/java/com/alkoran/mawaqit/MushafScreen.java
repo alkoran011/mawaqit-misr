@@ -302,7 +302,7 @@ public final class MushafScreen {
         head.setGravity(Gravity.RIGHT);
         box.addView(head);
 
-        TextView text = Ui.text(a, QuranReader.ayahText(a, ayahKey), 21, Ui.TEXT, quran(a));
+        TextView text = Ui.text(a, QuranReader.ayahTextForDisplay(a, ayahKey), 21, Ui.TEXT, quran(a));
         text.setTextDirection(View.TEXT_DIRECTION_RTL);
         text.setGravity(Gravity.RIGHT);
         text.setLineSpacing(Ui.dp(a, 10), 1f);
@@ -398,7 +398,7 @@ public final class MushafScreen {
                     a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("آية",
-                        QuranReader.ayahText(a, ayahKey) + "\n" + heading));
+                        QuranReader.ayahTextForDisplay(a, ayahKey) + "\n" + heading));
             }
             status.setText("الآية اتنسخت");
         });
@@ -417,7 +417,7 @@ public final class MushafScreen {
         shareBtn.setOnClickListener(v -> {
             Intent share = new Intent(Intent.ACTION_SEND);
             share.setType("text/plain");
-            share.putExtra(Intent.EXTRA_TEXT, QuranReader.ayahText(a, ayahKey)
+            share.putExtra(Intent.EXTRA_TEXT, QuranReader.ayahTextForDisplay(a, ayahKey)
                     + "\n\n" + heading);
             a.startActivity(Intent.createChooser(share, "مشاركة الآية"));
             dialog.dismiss();

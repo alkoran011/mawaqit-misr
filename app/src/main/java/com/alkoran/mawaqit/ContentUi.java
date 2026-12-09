@@ -95,8 +95,26 @@ public final class ContentUi {
     }
 
     public static synchronized JSONObject mutoon(Context c) {
-        if (mutoon == null) mutoon = parse(read(c, "content/mutoon.json"));
+        if (mutoon == null) {
+            mutoon = parse(read(c, "content/mutoon.json"));
+            // الألفية في ملف مستقل بترخيص مختلف (CC BY-NC-SA)، عشان تتشال لوحدها لو احتاج الأمر.
+            mergeMatns(mutoon, parse(read(c, "content/matn-alfiyya.json")));
+        }
         return mutoon;
+    }
+
+    /** ضم متون ملف إضافي على قايمة المتون الأساسية. */
+    private static void mergeMatns(JSONObject base, JSONObject extra) {
+        try {
+            org.json.JSONArray a = base.optJSONArray("matns");
+            org.json.JSONArray b = extra == null ? null : extra.optJSONArray("matns");
+            if (a == null || b == null) return;
+            for (int i = 0; i < b.length(); i++) {
+                JSONObject m = b.optJSONObject(i);
+                if (m != null) a.put(m);
+            }
+            base.put("matns", a);
+        } catch (Exception ignored) { }
     }
 
     /** الفقه بالمذاهب: نصوص من «بداية المجتهد» لمذاهب الفقهاء، من مصدرها. */
