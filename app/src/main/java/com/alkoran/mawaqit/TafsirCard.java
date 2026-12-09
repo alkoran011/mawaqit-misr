@@ -57,6 +57,13 @@ final class TafsirCard {
         src.setContentDescription("مصدر التفسير");
         card.addView(src);
 
+        // اللينك لوحده في سطر منفصل بحروف لاتينية بس، عشان أرقامه تفضل زي ما هي للنسخ
+        final TextView srcUrl = Ui.text(a, "", 10, Ui.MUTED, Ui.body(a));
+        srcUrl.setGravity(Gravity.RIGHT);
+        srcUrl.setPadding(0, Ui.dp(a, 2), 0, 0);
+        srcUrl.setContentDescription("لينك المصدر");
+        card.addView(srcUrl);
+
         // الأزرار تحت بعض بعرض الكارت، بنفس ستايل أزرار شيت الآية اللي بتظهر صح
         final LinearLayout open = chip(a, "اقرأ في المصدر — " + initial.textSource, true);
         LinearLayout.LayoutParams oLp = new LinearLayout.LayoutParams(
@@ -90,8 +97,8 @@ final class TafsirCard {
             final TafsirSources.Source s = current[0];
             openLabel.setText("اقرأ في المصدر — " + s.textSource);
             title.setText("تفسير الآية — " + s.name);
-            src.setText("المصدر: " + s.textSource + " — " + s.name + "، " + s.author
-                    + "\n" + s.textSourceUrl(surah, ayah));
+            src.setText("المصدر: " + s.textSource + " — " + s.name + "، " + s.author);
+            srcUrl.setText(s.textSourceUrl(surah, ayah));
             final String have = TafsirText.cached(a, s, surah, ayah);
             if (!have.isEmpty()) {
                 body.setText(Ui.arabicDigits(have));
