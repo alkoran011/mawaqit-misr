@@ -36,6 +36,9 @@ public class MushafView extends View {
     private final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rosette = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint paper = new Paint();
+    /** خط تاني للعلامات الثلاث اللي خط المجمع بيرسمها دايرة سودا (۟ ۪ ۫). */
+    private static Typeface markFont;
+    private final Paint markInk = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private Mushaf.Page page;
     private String bookmark;
@@ -106,9 +109,10 @@ public class MushafView extends View {
         applyColors();
         if (quranFont == null) {
             try {
-                // خط المجمع KFGQPC إصدار 3.0 (زي مصحف المدينة المرجعي). الإصدار القديم
-                // كان بيعمل دايرة سودا في ثلاث علامات (۟ ۣ ۫)، والاختبار
-                // MushafKfgqpcTest بيكشف الدواير دي ويفشّل البناء لو رجعت.
+                // خط المجمع KFGQPC إصدار 3.0 زي ما هو من غير أي تعديل (الترخيص بيمنع التعديل).
+                // المشكلة الوحيدة: بيرسم ثلاث علامات (۟ ۪ ۫) دايرة سودا مليانة، فبنرسمهم
+                // بخط تاني في drawRun فوق نفس المكان، وباقي السطر بخط المجمع.
+                // اختبار MushafKfgqpcTest بيكشف أي دايرة سودا ويفشّل البناء لو رجعت.
                 quranFont = Typeface.createFromAsset(c.getAssets(), "fonts/UthmanicHafs3.ttf");
             } catch (Exception e) {
                 try {
@@ -122,6 +126,16 @@ public class MushafView extends View {
             } catch (Exception e) {
                 titleFont = Ui.display(c);
             }
+            if (markFont == null) {
+                try {
+                    markFont = Typeface.createFromAsset(c.getAssets(),
+                            "fonts/ScheherazadeNew-Regular.ttf");
+                } catch (Exception e) {
+                    markFont = quranFont;
+                }
+            }
+            markInk.setTypeface(markFont);
+            markInk.setTextAlign(Paint.Align.RIGHT);
             markerFont = Ui.body(c);
         }
         fling = new OverScroller(c);
@@ -145,6 +159,53 @@ public class MushafView extends View {
     static String fitForFont(String s) {
         if (s == null || s.indexOf('\u0622') < 0) return s;
         return s.replace("\u0622", "\u0627\u0653");
+    }
+
+    /**
+     * العلامات اللي خط المجمع بيرسمها دايرة سودا مليانة (نفس دايرة رقم الآية الفاضية):
+     * ۟ U+06DF و ۪ U+06EA و ۫ U+06EB. الترخيص بيمنع تعديل ملف الخط، فالحل إن العلامات
+     * دي بس تترسم بخط تاني (شيب رازاد) فوق نفس المكان، وباقي السطر بخط المجمع.
+     */
+    static boolean isDiscMark(char ch) {
+        return ch == '\u06DF' || ch == '\u06EA' || ch == '\u06EB';
+    }
+
+    /** نفس النص بدون العلامات التلاتة (اللي بتترسم بخط تاني) — الحروف ما بتتغيرش. */
+    static String withoutDiscMarks(String s) {
+        if (s == null || s.isEmpty()) return s;
+        boolean any = false;
+        for (int i = 0; i < s.length(); i++) {
+            if (isDiscMark(s.charAt(i))) { any = true; break; }
+        }
+        if (!any) return s;
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (!isDiscMark(ch)) sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * يرسم مقطع السطر بخط المجمع، وبعدها العلامات التلاتة بخط شيب رازاد في نفس مكانها
+     * بالظبط (العلامة عرضها صفر، فموقعها = عرض اللي قبلها). الـZWJ قبل العلامة عشان
+     * المحرك ما يحطش دايرة منقّطة حوالين علامة لوحدها.
+     */
+    private void drawRun(Canvas canvas, String text, float xRight, float baseline) {
+        if (text == null || text.isEmpty()) return;
+        canvas.drawText(withoutDiscMarks(text), xRight, baseline, ink);
+        boolean hasMark = text.indexOf('\u06DF') >= 0 || text.indexOf('\u06EA') >= 0
+                || text.indexOf('\u06EB') >= 0;
+        if (!hasMark) return;
+        markInk.setTextSize(ink.getTextSize());
+        markInk.setColor(ink.getColor());
+        StringBuilder prefix = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (!isDiscMark(ch)) { prefix.append(ch); continue; }
+            float x = xRight - ink.measureText(prefix.toString());
+            canvas.drawText("\u200D" + ch, x, baseline, markInk);
+        }
     }
 
     public void setListener(Listener l) { this.listener = l; }
@@ -579,14 +640,14 @@ public class MushafView extends View {
                     float xRight = row.right - row.starts.get(sIdx);   // الإحداثي قبل التمدد، والكانفس بيتمدده
                     canvas.save();
                     canvas.scale(row.scaleX, 1f, row.right, row.baseline);
-                    canvas.drawText(seg, xRight, row.baseline, ink);
+                    drawRun(canvas, seg, xRight, row.baseline);
                     canvas.restore();
                 }
                 continue;
             }
             canvas.save();
             canvas.scale(row.scaleX, 1f, row.right, row.baseline);
-            canvas.drawText(row.text, row.right, row.baseline, ink);
+            drawRun(canvas, row.text, row.right, row.baseline);
             canvas.restore();
         }
         ink.setTextAlign(Paint.Align.LEFT);

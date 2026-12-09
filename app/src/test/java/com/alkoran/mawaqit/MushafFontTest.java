@@ -122,4 +122,22 @@ public class MushafFontTest {
         assertTrue("خط الصفحة لازم يبقى خط المجمع KFGQPC إصدار 3.0",
                 src.contains("fonts/UthmanicHafs3.ttf"));
     }
+
+    /**
+     * خط المجمع بيرسم ۟ ۪ ۫ دايرة سودا، فبنرسمهم بخط شيب رازاد (OFL). الاختبار ده
+     * بيتأكد إن الخط التاني موجود ومعه ترخيصه وإنه فيه التلات رموز. وملف المجمع نفسه
+     * ما بيتعدلش (الترخيص بيمنع التعديل).
+     */
+    @Test
+    public void theFallbackFontDrawsTheThreeMarksTheComplexDrawsWrong() throws Exception {
+        File f = asset("fonts/ScheherazadeNew-Regular.ttf");
+        assertTrue("خط العلامات التاني مش موجود", f.exists());
+        Set<Integer> chars = fontChars(f);
+        for (int cp : new int[]{0x06DF, 0x06EA, 0x06EB}) {
+            assertTrue(String.format("الخط التاني مش فيه U+%04X", cp), chars.contains(cp));
+        }
+        File lic = asset("fonts/LICENSE-ScheherazadeNew.txt");
+        String t = new String(Files.readAllBytes(lic.toPath()), StandardCharsets.UTF_8);
+        assertTrue("ترخيص OFL مش موجود", t.contains("SIL Open Font License"));
+    }
 }

@@ -135,4 +135,38 @@ public class MushafKfgqpcTest {
         assertTrue("مصدر الخط 3.0 مش مسجّل في الترخيص", text.contains("hafs-3.0.zip"));
         assertNotNull(text);
     }
+
+    /**
+     * بعد ما العلامات التلاتة بقت بتترسم بخط شيب رازاد، صفحة العلامات ما يبقاش فيها
+     * دواير سودا مصمتة. الاختبار ده بيمنع رجوع المشكلة.
+     */
+    @Test
+    public void theMarksPageHasNoSolidDiscs() throws Exception {
+        int page = firstPageWithMarks();
+        assertTrue("مفيش صفحة فيها العلامات التلاتة في بيانات المصحف", page > 0);
+        Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        int blobs = blobsFor(a, page, null, "mushaf-marks-fixed.png");
+        System.out.println("بقع سودا بعد الخط التاني — صفحة " + page + ": " + blobs);
+        assertTrue("لسه فيه دواير سودا مصمتة في صفحة " + page + ": " + blobs, blobs <= 4);
+    }
+
+    /**
+     * العلامات بتتشال من رسم خط المجمع بس، والحروف ما بتتغيرش، وبيانات القرآن ما بتتلمسش،
+     * وخط العلامات التاني بيغطي التلات رموز.
+     */
+    @Test
+    public void theMarksMoveToTheFallbackFontWithoutTouchingTheText() throws Exception {
+        String word = "\u0623\u064F\u0648\u06DF\u0644\u064E\u0670\u0653\u0626\u0650\u0643\u064E";
+        assertTrue(MushafView.isDiscMark('\u06DF'));
+        assertTrue(MushafView.isDiscMark('\u06EA'));
+        assertTrue(MushafView.isDiscMark('\u06EB'));
+        assertTrue("علامة عادية اتحسبت دايرة", !MushafView.isDiscMark('\u064E'));
+        String drawn = MushafView.withoutDiscMarks(word);
+        assertTrue("العلامة لسه بترسم بخط المجمع", drawn.indexOf('\u06DF') < 0);
+        assertTrue("الحروف اتغيرت", drawn.startsWith("\u0623\u064F\u0648"));
+        assertTrue("أكتر من علامة اتشالت", word.length() - drawn.length() == 1);
+        String json = new String(Files.readAllBytes(asset("content/quran.json").toPath()),
+                StandardCharsets.UTF_8);
+        assertTrue("بيانات القرآن اتلمست: العلامة ۟ مش موجودة", json.indexOf('\u06DF') >= 0);
+    }
 }
