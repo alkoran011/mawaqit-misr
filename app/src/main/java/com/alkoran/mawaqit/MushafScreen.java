@@ -190,11 +190,9 @@ public final class MushafScreen {
             view.setPage(shown);
             String surah = shown.surahNames == null ? "" : shown.surahNames.trim();
             int hizb = Mushaf.hizbOf(a, shown);
-            int rub = Mushaf.rubOf(a, shown);
             pageChip.setText(Mushaf.arabic(current[0]) + "/" + Mushaf.arabic(Mushaf.PAGES)
-                    + " • ج " + Mushaf.arabic(shown.juz)
+                    + " • الجزء " + Mushaf.arabic(shown.juz)
                     + (hizb > 0 ? " • ح " + Mushaf.arabic(hizb) : "")
-                    + (rub > 0 ? " • ربع " + Mushaf.arabic(rub) : "")
                     + (surah.isEmpty() ? "" : " • " + surah));
             String mark = QuranReader.markLabel(a);
             markRow.setVisibility(mark.isEmpty() ? View.GONE : View.VISIBLE);

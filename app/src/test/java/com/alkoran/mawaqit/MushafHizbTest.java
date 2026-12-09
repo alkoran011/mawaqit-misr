@@ -110,7 +110,8 @@ public class MushafHizbTest {
                         : new java.io.File("src/main/java/com/alkoran/mawaqit/MushafScreen.java").toPath()),
                 StandardCharsets.UTF_8);
         assertTrue("الحزب مش ظاهر في الشريط", src.contains("Mushaf.hizbOf("));
-        assertTrue("الربع مش ظاهر في الشريط", src.contains("Mushaf.rubOf("));
+        assertTrue("الحزب لازم يتكتب بحرف ح", src.contains("\" • ح \""));
         assertTrue("الأرقام لازم تتحول لعربي", src.contains("Mushaf.arabic(hizb)"));
+        assertTrue("الشريط لازم يفضل فيه الجزء", src.contains("\" • الجزء \""));
     }
 }
