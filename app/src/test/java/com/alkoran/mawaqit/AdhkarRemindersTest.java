@@ -208,10 +208,10 @@ public class AdhkarRemindersTest {
         java.io.File dir = new java.io.File("build/screenshots");
         assertTrue(dir.exists() || dir.mkdirs());
         java.io.FileOutputStream out =
-                new java.io.FileOutputStream(new java.io.File(dir, "settings-adhkar-reminders.png"));
+                new java.io.FileOutputStream(new java.io.File(dir, "settings-adhkar-reminders-crop.png"));
         crop.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
-        assertTrue(new java.io.File(dir, "settings-adhkar-reminders.png").length() > 5000);
+        assertTrue(new java.io.File(dir, "settings-adhkar-reminders-crop.png").length() > 5000);
     }
 
     @Test
