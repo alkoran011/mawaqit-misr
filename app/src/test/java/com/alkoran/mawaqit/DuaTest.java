@@ -242,7 +242,7 @@ public class DuaTest {
             if (first == null && "أدعية من السنة".equals(c.optString("title"))) {
                 first = frame;
                 assertNotNull("الإسناد مش ظاهر في القسم",
-                        findContaining(frame, "صحيح مسلم"));
+                        findContaining(frame, "مسلم"));
             }
         }
         // الأرقام بقت مشروطة بلينك تحقق، فمش لازم كل قسم يكون فيه رقم

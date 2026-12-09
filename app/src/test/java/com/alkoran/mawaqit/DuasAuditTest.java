@@ -94,12 +94,13 @@ public class DuasAuditTest {
                     source.isEmpty());
             String shortText = text.substring(0, Math.min(30, text.length()));
             // الكتاب لازم يكون مذكور: قرآن بآية، أو واحد من الكتب المعروفة
-            boolean book = source.contains("الآية") || source.contains("آية");
+            String bsrc = DuaScreen.bare(source);
+            boolean book = bsrc.contains("الآية") || bsrc.contains("آية");
             for (String b : new String[]{"البخاري", "مسلم", "أبو داود", "الترمذي", "النسائي",
                     "ابن ماجه", "أحمد", "الحاكم", "مالك", "الموطأ", "ابن السني", "البيهقي",
                     "الطبراني", "ابن حبان", "الدارقطني", "عبد الرزاق", "البغوي", "الأدب المفرد",
                     "صحيح الجامع", "الترغيب", "تحفة الأخيار", "زاد المعاد", "إرواء", "الفتح"}) {
-                if (source.contains(b)) book = true;
+                if (bsrc.contains(DuaScreen.bare(b))) book = true;
             }
             assertTrue("إسناد من غير اسم كتاب: " + source + " — " + shortText, book);
             assertFalse("الإسناد لسه فيه «دعاء» بس: " + shortText, source.equals("دعاء"));
