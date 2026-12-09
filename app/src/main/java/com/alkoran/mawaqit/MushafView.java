@@ -71,6 +71,7 @@ public class MushafView extends View {
     private final List<Row> rows = new ArrayList<>();
     private final RectF box = new RectF();
     private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
+    private Typeface markerFont;
     private float pageW = 1f, pageH = 1f;
     private int laidW = -1, laidH = -1;
 
@@ -90,10 +91,11 @@ public class MushafView extends View {
         int mode = getContext().getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         night = mode == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        pageColor = night ? Color.parseColor("#0F1620") : Color.parseColor("#FFFFFF");
-        inkColor = night ? Color.parseColor("#EEF1F6") : Color.parseColor("#14181F");
+        // ورقة كريمية واحدة زي المطبوع: نفس اللون ورا النص كله، مفيش ورقة جوه ورقة
+        pageColor = night ? Color.parseColor("#12180F") : Color.parseColor("#F1E6C9");
+        inkColor = night ? Color.parseColor("#EFE6D2") : Color.parseColor("#221C12");
         paper.setColor(pageColor);
-        paperBg.setColor(night ? Color.parseColor("#0A0F16") : Color.parseColor("#E9E3D3"));
+        paperBg.setColor(pageColor);
         setBackgroundColor(pageColor);
     }
 
@@ -118,6 +120,7 @@ public class MushafView extends View {
             } catch (Exception e) {
                 titleFont = Ui.display(c);
             }
+            markerFont = Ui.body(c);
         }
         fling = new OverScroller(c);
         scaleDetector = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -278,7 +281,7 @@ public class MushafView extends View {
         if (page == null || viewW <= 0 || viewH <= 0) return;
         int w = viewW, h = viewH;
 
-        float margin = Ui.dp(getContext(), 8);
+        float margin = 0f;
         pageW = w - 2 * margin;
         pageH = h - 2 * margin;
         padH = Ui.dp(getContext(), 10);
@@ -498,12 +501,9 @@ public class MushafView extends View {
         canvas.translate(ox, oy + dragY);
         canvas.scale(zoom, zoom);
 
-        // الورقة
+        // الورقة: مساحة واحدة متصلة، من غير إطار ولا كارت
         paper.setColor(pageColor);
         canvas.drawRect(0, 0, pageW, pageH, paper);
-        box.set(0.5f, 0.5f, pageW - 0.5f, pageH - 0.5f);
-        float radius = Ui.dp(getContext(), 3);
-        canvas.drawRoundRect(box, radius, radius, border);
 
         drawBands(canvas);
 
@@ -512,26 +512,23 @@ public class MushafView extends View {
 
         // وردة الآية: خط أميري قرآن بيرسم الرقم لوحده من غير وردة، فالوردة بنرسمها
         // بإيدينا على ارتفاع السطر، والرقم جواها أصغر من وزن النص
-        gold.setStyle(Paint.Style.STROKE);
-        gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
-        gold.setColor(0x99C9A24A);
+        // رقم الآية بين قوسين بعد آخر كلمة فيها، زي المصحف المطبوع
         for (Placed p : placed) {
             if (p.kind != AYAH_MARK) continue;
-            // الوردة بتتحجم على مكان الرقم نفسه، وبحد أقصى ارتفاع السطر، فالرقم
-            // بيدخل جواها من غير ما تلمس الكلمة اللي جانبها
-            float r = Math.min(p.width * 0.62f, Math.min(textSize * 0.40f, lineH * 0.32f));
-            float cx = p.x + p.width / 2f;
-            float cy = (p.lineTop + p.lineBottom) / 2f;
-            canvas.drawCircle(cx, cy, r, gold);
+            String num = digitsOf(p.text);
+            if (num.isEmpty()) continue;
             ink.setTextAlign(Paint.Align.CENTER);
-            ink.setTypeface(quranFont);
-            ink.setTextSize(Math.min(textSize * 0.46f, r * 1.5f));
+            ink.setTypeface(markerFont);
+            ink.setTextSize(Math.min(textSize * 0.82f, lineH * 0.60f));
             ink.setColor(inkColor);
             Paint.FontMetrics nf = ink.getFontMetrics();
-            canvas.drawText(p.text, cx, cy - (nf.ascent + nf.descent) / 2f, ink);
+            float cx = p.x + p.width / 2f;
+            float cy = (p.lineTop + p.lineBottom) / 2f;
+            canvas.drawText("(" + num + ")", cx, cy - (nf.ascent + nf.descent) / 2f, ink);
         }
         ink.setTextAlign(Paint.Align.RIGHT);
         ink.setTextSize(textSize);
+        ink.setTypeface(quranFont);
 
         // كل سطر بيتنرسم مرة واحدة كوحدة واحدة: الكلمات متشابكة لو اترسمت كلمة كلمة
         ink.setTextAlign(Paint.Align.RIGHT);
