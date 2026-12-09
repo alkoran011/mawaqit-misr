@@ -87,7 +87,7 @@ public class MushafKfgqpcTest {
         return blobs;
     }
 
-    private static int blobsFor(Activity a, int page, android.graphics.Typeface tf, String shot)
+    private int blobsFor(Activity a, int page, android.graphics.Typeface tf, String shot)
             throws Exception {
         MushafView v = render(a, page);
         if (tf != null) v.setTypefaceForTests(tf);
