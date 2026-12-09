@@ -196,8 +196,8 @@ public final class MosquesScreen {
         body.addView(Ui.text(a, "أقرب المساجد (بيانات OpenStreetMap)", 15, Ui.GOLD, Ui.display(a)));
         List<JSONObject> near = nearest(osm(a), lat, lon);
         if (near.isEmpty()) {
-            body.addView(Ui.emptyState(a, "مفيش مساجد مسجّلة قريب منك",
-                    "دي بيانات OpenStreetMap، وتقدر تضيف مسجدك."), Ui.cardLp(a, 8));
+            body.addView(Ui.emptyState(a, "مفيش مساجد مسجّلة قريب منك في بيانات OpenStreetMap",
+                    "تقدر تضيف مسجدك من الزرار اللي فوق."), Ui.cardLp(a, 8));
         } else {
             for (JSONObject m : near) {
                 LinearLayout card = Ui.card(a, false);
