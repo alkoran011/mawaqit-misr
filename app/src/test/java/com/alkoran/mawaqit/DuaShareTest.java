@@ -166,7 +166,7 @@ public class DuaShareTest {
         Activity a = activity();
         DuaShare.Pick p = DuaShare.cycle(a).get(0);
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 12; i++) sb.append(p.text).append(' ');
+        for (int i = 0; i < 30; i++) sb.append(p.text).append(' ');
         String huge = sb.toString();
 
         List<Bitmap> cards = DuaShare.cards(a, p.title, huge, p.reference);
@@ -190,7 +190,8 @@ public class DuaShareTest {
             JSONArray items = ContentUi.array(c, "items");
             for (int j = 0; j < items.length(); j++) {
                 JSONObject it = items.optJSONObject(j);
-                if (DuaScreen.bare(it.optString("text")).contains("خَلْقِ السَّمَاوَاتِ")) {
+                if (DuaScreen.bare(it.optString("text"))
+                        .contains(DuaScreen.bare("خَلْقِ السَّمَاوَاتِ"))) {
                     found = it;
                     category = c.optString("title");
                 }

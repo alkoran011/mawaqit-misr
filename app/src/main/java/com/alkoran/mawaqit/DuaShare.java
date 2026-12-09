@@ -212,28 +212,28 @@ public final class DuaShare {
                 return Collections.singletonList(render(c, title, text, reference, size));
             }
         }
-        int smallest = SIZES[SIZES.length - 1];
-        List<String> chunks = new ArrayList<>();
-        StringBuilder cur = new StringBuilder();
-        for (String w : (text == null ? "" : text).split("\\s+")) {
-            if (w.isEmpty()) continue;
-            String trial = cur.length() == 0 ? w : cur + " " + w;
-            if (cur.length() > 0 && heightFor(c, trial, "", smallest) > MAX_H) {
-                chunks.add(cur.toString());
-                cur = new StringBuilder(w);
-            } else {
-                cur = new StringBuilder(trial);
-            }
-        }
-        if (cur.length() > 0) chunks.add(cur.toString());
-        if (chunks.isEmpty()) chunks.add("");
-
         List<Bitmap> out = new ArrayList<>();
-        for (int i = 0; i < chunks.size(); i++) {
-            String ref = i == chunks.size() - 1 ? reference : "";
-            out.add(render(c, title, chunks.get(i), ref, smallest));
-        }
+        split(c, title, text, reference, SIZES[SIZES.length - 1], out, 0);
         return out;
+    }
+
+    /** يقسم النص نصين عند أقرب مسافة في النص، ويفضل يقسم لحد ما كل كارت يدخل في الحد. */
+    private static void split(Context c, String title, String text, String reference,
+                              int size, List<Bitmap> out, int depth) {
+        String body = text == null ? "" : text;
+        if (heightFor(c, body, reference, size) <= MAX_H || depth >= 6) {
+            out.add(render(c, title, body, reference, size));
+            return;
+        }
+        int mid = body.length() / 2;
+        int cut = body.lastIndexOf(' ', mid);
+        if (cut < body.length() / 4) cut = body.indexOf(' ', mid);
+        if (cut <= 0 || cut >= body.length() - 1) {
+            out.add(render(c, title, body, reference, size));
+            return;
+        }
+        split(c, title, body.substring(0, cut), "", size, out, depth + 1);
+        split(c, title, body.substring(cut + 1), reference, size, out, depth + 1);
     }
 
     /** يكتب الصورة في الكاش ويرجّع رابط المحتوى بتاعها. */

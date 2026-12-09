@@ -29,7 +29,7 @@ public class QuranDuasTest {
     public void everyDuaHasItsTextAndReferenceFromTheFile() {
         MainActivity a = activity();
         JSONArray list = QuranDuasScreen.items(a);
-        assertEquals("عدد أدعية القرآن", 14, list.length());
+        assertEquals("عدد أدعية القرآن", 15, list.length());
         for (int i = 0; i < list.length(); i++) {
             JSONObject d = list.optJSONObject(i);
             assertFalse("دعاء فاضي رقم " + (i + 1), d.optString("text").trim().isEmpty());
