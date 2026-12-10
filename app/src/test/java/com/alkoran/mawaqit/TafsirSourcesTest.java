@@ -260,8 +260,8 @@ public class TafsirSourcesTest {
                 QuranReader.ayahText(a, "27:30"),
                 TafsirScreen.withoutBasmala(QuranReader.ayahText(a, "27:30"), 27, 30));
 
-        // سطر البسملة المستقل
-        assertFalse("مفيش سطر بسملة للفاتحة", TafsirScreen.basmalaLine(a, 1).isEmpty());
+        // سطر البسملة المستقل: الفاتحة مالهاش سطر زيادة (بسملتها هي الآية ١)، والتوبة مالهاش أصلًا
+        assertTrue("الفاتحة أخدت سطر بسملة زيادة", TafsirScreen.basmalaLine(a, 1).isEmpty());
         assertTrue("التوبة أخدت بسملة", TafsirScreen.basmalaLine(a, 9).isEmpty());
         assertFalse("البقرة مفيهاش بسملة", TafsirScreen.basmalaLine(a, 2).isEmpty());
     }
