@@ -71,7 +71,6 @@ public class StoreShotsTest {
         shot(a, 2, w, h, "phone-03-qibla.png");
         shot(a, 3, w, h, "phone-04-adhkar.png");
         shot(a, 25, w, h, "phone-05-tafsir.png");
-
         // شيت الآية وتفسيرها جوه القرآن
         MushafScreen.openAyahForTests(a, "101:1", 600, () -> { });
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
@@ -101,6 +100,12 @@ public class StoreShotsTest {
 
     private void shot(MainActivity a, int page, int w, int h, String name) throws Exception {
         a.showPageForTests(page);
+        // شاشة التفسير بقت فهرس سور: بنفتح السورة والآية عشان اللقطة تبان فيها الآية وتفسيرها
+        if (page == 25) TafsirScreen.showAyahForTests(a, 101, 1);
+        capture(a, w, h, name);
+    }
+
+    private void capture(MainActivity a, int w, int h, String name) throws Exception {
         View decor = a.getWindow().getDecorView();
         decor.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));

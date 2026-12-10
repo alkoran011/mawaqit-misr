@@ -122,7 +122,7 @@ public class TafsirSourcesTest {
     }
 
     @Test
-    public void theTafsirIconOpensTheTafsirScreen() {
+    public void theTafsirIconOpensTheSurahIndexWithSearch() throws Exception {
         MainActivity a = activity();
         View home = a.visiblePageForTests();
         View label = findText(home, "التفسير");
@@ -131,9 +131,124 @@ public class TafsirSourcesTest {
         cell.performClick();
 
         View page = a.visiblePageForTests();
-        assertNotNull("شاشة التفسير مش ظاهرة", findText(page, "تفسير الآية — تفسير ابن كثير"));
-        assertNotNull("الآية المختارة مش مكتوبة", findText(page, "الآية اللي عليها العلامة"));
-        assertNotNull("زرار المصدر مش موجود", findText(page, "اقرأ في المصدر"));
+        assertNotNull("خانة البحث مش موجودة", findByDescription(page, "بحث التفسير"));
+        View index = findByDescription(page, "فهرس السور");
+        assertNotNull("فهرس السور مش موجود", index);
+
+        android.widget.ListView list = (android.widget.ListView) index;
+        assertEquals("عدد السور في الفهرس", 114, list.getAdapter().getCount());
+        assertEquals("السورة الأولى مش الفاتحة", "سورة الفاتحة",
+                list.getAdapter().getView(0, null, list).getContentDescription());
+        View baqara = list.getAdapter().getView(1, null, list);
+        assertEquals("السورة التانية مش البقرة", "سورة البقرة", baqara.getContentDescription());
+        assertNotNull("عدد آيات السورة مش مكتوب", findText(baqara, "٢٨٦ آية"));
+        assertNotNull("السورة مكية/مدنية مش مكتوبة", findText(baqara, "مدنية"));
+
+        shot(page, "tafsir-index.png");
+    }
+
+    @Test
+    public void aSurahOpensAsItsOwnViewWithItsAyahs() throws Exception {
+        MainActivity a = activity();
+        a.showPageForTests(25);
+        TafsirScreen.showSurahForTests(a, 2);
+
+        View page = a.visiblePageForTests();
+        assertNotNull("عنوان السورة مش مكتوب", findText(page, "سورة البقرة"));
+        View ayahs = findByDescription(page, "آيات السورة");
+        assertNotNull("قائمة الآيات مش موجودة", ayahs);
+        android.widget.ListView list = (android.widget.ListView) ayahs;
+        assertEquals("عدد آيات البقرة", 286, list.getAdapter().getCount());
+        assertEquals("ترقيم الآيات غلط", "آية ٢٥٥",
+                list.getAdapter().getView(254, null, list).getContentDescription());
+
+        shot(page, "tafsir-surah.png");
+    }
+
+    @Test
+    public void theAyahScreenShowsTheWholeTafsirWithItsRealSource() throws Exception {
+        Context c = ctx();
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, 2, 255, IBN_KATHIR_2_255);
+        TafsirCard.setDefaultSourceForTests(TafsirSources.IBN_KATHIR);
+
+        MainActivity a = activity();
+        a.showPageForTests(25);
+        TafsirScreen.showAyahForTests(a, 2, 255);
+        View page = a.visiblePageForTests();
+
+        assertNotNull("عنوان الآية مش مكتوب", findText(page, "سورة البقرة — الآية ٢٥٥"));
+        assertNotNull("نص الآية مش موجود", findByDescription(page, "نص الآية"));
+
+        TextView body = (TextView) findByDescription(page, "نص التفسير");
+        assertNotNull("كارت التفسير مش موجود", body);
+        String shown = body.getText().toString();
+        String tail = IBN_KATHIR_2_255.substring(IBN_KATHIR_2_255.length() - 40).trim();
+        assertTrue("النص مقطوع: " + shown.length() + " من " + IBN_KATHIR_2_255.length(),
+                shown.length() >= IBN_KATHIR_2_255.length());
+        assertTrue("آخر النص مش ظاهر", shown.trim().endsWith(tail));
+        assertNotNull("اسم المفسّر مش مكتوب", findText(page, "تفسير ابن كثير"));
+        assertNotNull("اسم الموقع مش مكتوب", findText(page, "المصدر: Quran.com"));
+        assertNotNull("لينك المصدر مش مكتوب",
+                findText(page, "quran.com/2/255/tafsirs/ar-tafsir-ibn-kathir"));
+        assertNotNull("زرار المصدر مش موجود", findByDescription(page, "اقرأ في المصدر — Quran.com"));
+        assertNotNull("زرار الآية اللي قبلها مش موجود", findByDescription(page, "الآية اللي قبلها"));
+        assertNotNull("زرار الآية اللي بعدها مش موجود", findByDescription(page, "الآية اللي بعدها"));
+
+        tall(page, "tafsir-ayah.png");
+    }
+
+    @Test
+    public void theSearchUnderstandsANumberASurahNameAndWords() {
+        MainActivity a = activity();
+
+        assertEquals("٢:٢٥٥ مش مفهومة", 2, TafsirScreen.parseRef(a, "٢:٢٥٥")[0]);
+        assertEquals("٢:٢٥٥ — الآية", 255, TafsirScreen.parseRef(a, "٢:٢٥٥")[1]);
+        assertEquals("2:255 مش مفهومة", 255, TafsirScreen.parseRef(a, "2:255")[1]);
+        assertEquals("«البقرة ٢٥٥» مش مفهومة", 2, TafsirScreen.parseRef(a, "البقرة ٢٥٥")[0]);
+        assertEquals("«البقرة ٢٥٥» — الآية", 255, TafsirScreen.parseRef(a, "البقرة ٢٥٥")[1]);
+        assertEquals("رقم السورة لوحده", 0, TafsirScreen.parseRef(a, "٢")[1]);
+        assertEquals("اسم السورة لوحده", 36, TafsirScreen.parseRef(a, "يس")[0]);
+        assertEquals("«سورة الكهف»", 18, TafsirScreen.parseRef(a, "سورة الكهف")[0]);
+        assertNull("آية مش موجودة المفروض تترفض", TafsirScreen.parseRef(a, "2:999"));
+        assertNull("كلام عادي مش رقم", TafsirScreen.parseRef(a, "الرحمن الرحيم"));
+    }
+
+    @Test
+    public void theSearchFindsAnAyahByItsWordsAndByItsNumber() {
+        MainActivity a = activity();
+
+        java.util.List<TafsirScreen.Hit> byWords =
+                TafsirScreen.search(a, "الرحمن الرحيم");
+        assertTrue("البحث بكلمات الآية مش لاقي حاجة", byWords.size() > 0);
+        boolean first = byWords.get(0).surah == 1 && byWords.get(0).ayah == 1;
+        boolean third = false;
+        for (TafsirScreen.Hit h : byWords) {
+            if (h.surah == 1 && h.ayah == 3) third = true;
+        }
+        assertTrue("الفاتحة ١ أو ٣ مش في النتايج", first || third);
+
+        java.util.List<TafsirScreen.Hit> byNumber = TafsirScreen.search(a, "٢:٢٥٥");
+        assertTrue("البحث بالرقم مش راجع نتيجة", byNumber.size() > 0);
+        assertEquals("البحث بالرقم مش بيروح للآية نفسها", 2, byNumber.get(0).surah);
+        assertEquals("البحث بالرقم مش بيروح للآية نفسها", 255, byNumber.get(0).ayah);
+
+        assertTrue("فهرس البحث مش مبني على المصحف كله", TafsirScreen.Index.texts(a).length > 6000);
+    }
+
+    @Test
+    public void movingBetweenAyahsCrossesSurahBoundaries() {
+        MainActivity a = activity();
+
+        assertNull("مفيش آية قبل أول المصحف", TafsirScreen.step(a, 1, 1, -1));
+        int[] before = TafsirScreen.step(a, 2, 1, -1);
+        assertEquals("اللي قبل البقرة ١ مش الفاتحة ٧", 1, before[0]);
+        assertEquals("اللي قبل البقرة ١ مش الفاتحة ٧", 7, before[1]);
+
+        int[] after = TafsirScreen.step(a, 1, 7, 1);
+        assertEquals("اللي بعد الفاتحة ٧ مش البقرة ١", 2, after[0]);
+        assertEquals("اللي بعد الفاتحة ٧ مش البقرة ١", 1, after[1]);
+
+        assertNull("مفيش آية بعد آخر المصحف", TafsirScreen.step(a, 114, 6, 1));
     }
 
     // ------------------------------------------------------------ التفسير جوه القرآن
