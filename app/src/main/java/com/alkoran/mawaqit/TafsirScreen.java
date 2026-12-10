@@ -244,6 +244,10 @@ public final class TafsirScreen {
         page.addView(detailHeader(a, "سورة " + QuranReader.surahName(a, surah)
                 + " — " + Mushaf.arabic(ayahs.length()) + " آية"));
 
+        // البسملة في سطر لوحدها فوق الآيات، مش جوه الآية ١ (وفي التوبة مفيش بسملة)
+        String basmala = basmalaLine(a, surah);
+        if (!basmala.isEmpty()) page.addView(basmalaView(a, basmala));
+
         ListView list = new ListView(a);
         list.setDivider(null);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
@@ -261,7 +265,7 @@ public final class TafsirScreen {
                 LinearLayout card = Ui.card(a, false);
                 TextView head = Ui.text(a, "الآية " + Mushaf.arabic(number), 13, Ui.GOLD, Ui.body(a));
                 card.addView(head);
-                TextView t = Ui.text(a, text, 16, Ui.TEXT, Ui.body(a));
+                TextView t = Ui.text(a, withoutBasmala(text, surah, number), 16, Ui.TEXT, Ui.body(a));
                 t.setTextDirection(View.TEXT_DIRECTION_RTL);
                 t.setGravity(Gravity.RIGHT);
                 t.setMaxLines(1);
@@ -297,6 +301,10 @@ public final class TafsirScreen {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(a, 16), Ui.dp(a, 6), Ui.dp(a, 16), Ui.dp(a, 24));
 
+        // البسملة بتظهر في سطر لوحدها فوق الآية ١، ومش بتدخل في نص الآية
+        String basmala = ayah == 1 ? basmalaLine(a, surah) : "";
+        if (!basmala.isEmpty()) box.addView(basmalaView(a, basmala));
+
         TextView text = Ui.text(a, QuranReader.ayahTextForDisplay(a, surah + ":" + ayah),
                 19, Ui.TEXT, Ui.body(a));
         text.setTextDirection(View.TEXT_DIRECTION_RTL);
@@ -311,6 +319,8 @@ public final class TafsirScreen {
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout nav = Ui.row(a);
+        // اتجاه الصف LTR مقصود: «قبلها» على اليمين و«بعدها» على الشمال، زي حركة القراءة العربية
+        nav.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         nav.setPadding(0, Ui.dp(a, 12), 0, 0);
         int[] before = step(a, surah, ayah, -1);
         int[] after = step(a, surah, ayah, 1);
@@ -461,7 +471,8 @@ public final class TafsirScreen {
                 JSONArray ayahs = ContentUi.array(su, "ayahs");
                 for (int j = 0; j < ayahs.length(); j++) {
                     JSONObject ay = ayahs.optJSONObject(j);
-                    r[k] = ay == null ? "" : ay.optString("text");
+                    r[k] = ay == null ? "" : withoutBasmala(ay.optString("text"),
+                            su == null ? i + 1 : su.optInt("number", i + 1), j + 1);
                     t[k] = UnifiedSearch.norm(r[k]);
                     s[k] = su == null ? i + 1 : su.optInt("number", i + 1);
                     n[k] = ay == null ? j + 1 : ay.optInt("number", j + 1);
@@ -589,6 +600,53 @@ public final class TafsirScreen {
                 return card;
             }
         };
+    }
+
+    // ------------------------------------------------------------- البسملة
+
+    /**
+     * نص الآية للعرض: البسملة في أول السورة مش جزء من الآية ١ (غير الفاتحة)،
+     * وفي التوبة مفيش بسملة أصلًا. البسملة بتتعرض في سطر لوحدها، ومش بتتحسب
+     * جوه نص الآية في البحث ولا في النسخ.
+     */
+    static String withoutBasmala(String text, int surah, int ayah) {
+        if (ayah != 1 || surah == 1 || surah == 9 || text == null) return text == null ? "" : text;
+        String b = "بِسْمِ";
+        if (!text.startsWith(b)) return text;
+        int cut = text.indexOf(' ');
+        if (cut < 0) return text;
+        // البسملة أربع كلمات: بسم الله الرحمن الرحيم
+        String[] parts = text.split(" ");
+        if (parts.length < 5) return text;
+        StringBuilder rest = new StringBuilder();
+        for (int i = 4; i < parts.length; i++) {
+            if (rest.length() > 0) rest.append(' ');
+            rest.append(parts[i]);
+        }
+        return rest.toString().trim();
+    }
+
+    /** نص البسملة لو السورة ليها بسملة مستقلة (مش الفاتحة ومش التوبة). */
+    static String basmalaLine(Activity a, int surah) {
+        if (surah == 1 || surah == 9) return "";
+        String first = QuranReader.ayahText(a, surah + ":1");
+        String[] parts = first.split(" ");
+        if (parts.length < 5 || !first.startsWith("بِسْمِ")) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (b.length() > 0) b.append(' ');
+            b.append(parts[i]);
+        }
+        return b.toString();
+    }
+
+    private static TextView basmalaView(Activity a, String basmala) {
+        TextView t = Ui.text(a, basmala, 18, Ui.GOLD, Ui.body(a));
+        t.setTextDirection(View.TEXT_DIRECTION_RTL);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 10));
+        t.setContentDescription("البسملة");
+        return t;
     }
 
     // ------------------------------------------------------------- الهيدر

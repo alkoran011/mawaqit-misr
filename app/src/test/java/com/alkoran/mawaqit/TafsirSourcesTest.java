@@ -240,6 +240,50 @@ public class TafsirSourcesTest {
     }
 
     @Test
+    public void theBasmalaIsNotPartOfTheFirstAyahAndTawbaHasNone() {
+        MainActivity a = activity();
+
+        // ملف التنزيل نفسه بيحط البسملة جوه نص أول آية في كل السور ما عدا الفاتحة والتوبة
+        assertTrue("نص 2:1 في الملف مش فيه بسملة",
+                QuranReader.ayahText(a, "2:1").startsWith("بِسْمِ"));
+        assertFalse("التوبة فيها بسملة في الملف؟",
+                QuranReader.ayahText(a, "9:1").contains("بِسْمِ"));
+
+        // العرض بيشيلها من الآية ١ ويسيبها في الفاتحة
+        assertEquals("البسملة لسه جوه 2:1", "الٓمٓ",
+                TafsirScreen.withoutBasmala(QuranReader.ayahText(a, "2:1"), 2, 1));
+        assertEquals("الفاتحة ١ اتغيرت", QuranReader.ayahText(a, "1:1"),
+                TafsirScreen.withoutBasmala(QuranReader.ayahText(a, "1:1"), 1, 1));
+        assertEquals("التوبة ١ اتغيرت", QuranReader.ayahText(a, "9:1"),
+                TafsirScreen.withoutBasmala(QuranReader.ayahText(a, "9:1"), 9, 1));
+        assertEquals("آية ٣٠ في النمل فيها بسملة حقيقية اتشالت",
+                QuranReader.ayahText(a, "27:30"),
+                TafsirScreen.withoutBasmala(QuranReader.ayahText(a, "27:30"), 27, 30));
+
+        // سطر البسملة المستقل
+        assertFalse("مفيش سطر بسملة للفاتحة", TafsirScreen.basmalaLine(a, 1).isEmpty());
+        assertTrue("التوبة أخدت بسملة", TafsirScreen.basmalaLine(a, 9).isEmpty());
+        assertFalse("البقرة مفيهاش بسملة", TafsirScreen.basmalaLine(a, 2).isEmpty());
+    }
+
+    @Test
+    public void theSurahViewShowsTheBasmalaOnItsOwnLine() throws Exception {
+        MainActivity a = activity();
+        a.showPageForTests(25);
+        TafsirScreen.showSurahForTests(a, 2);
+        View page = a.visiblePageForTests();
+
+        assertNotNull("سطر البسملة مش موجود", findByDescription(page, "البسملة"));
+        android.widget.ListView list =
+                (android.widget.ListView) findByDescription(page, "آيات السورة");
+        View first = list.getAdapter().getView(0, null, list);
+        assertNotNull("الآية ١ مش موجودة", findText(first, "الٓمٓ"));
+        assertNull("سطر الآية ١ فيه بسملة", findText(first, "بِسْمِ"));
+
+        shot(page, "tafsir-surah-basmala.png");
+    }
+
+    @Test
     public void movingBetweenAyahsCrossesSurahBoundaries() {
         MainActivity a = activity();
 
