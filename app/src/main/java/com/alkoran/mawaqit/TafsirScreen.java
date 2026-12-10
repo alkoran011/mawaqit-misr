@@ -79,7 +79,7 @@ public final class TafsirScreen {
         page.addView(header(a, "التفسير"));
 
         final EditText search = new EditText(a);
-        search.setHint("اكتب اسم السورة أو رقمها، أو «٢:٢٥٥»، أو كلمات من الآية");
+        search.setHint("٢:٢٥٥");
         search.setTextSize(14);
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.MUTED);
@@ -87,6 +87,15 @@ public final class TafsirScreen {
         search.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
         search.setSingleLine(true);
         search.setContentDescription("بحث التفسير");
+
+        TextView searchLabel = Ui.text(a,
+                "ابحث باسم السورة أو رقمها، أو برقم الآية زي ٢:٢٥٥، أو بكلمات من الآية",
+                11, Ui.MUTED, Ui.body(a));
+        searchLabel.setGravity(Gravity.RIGHT);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.setMargins(Ui.dp(a, 16), Ui.dp(a, 2), Ui.dp(a, 16), Ui.dp(a, 4));
+        page.addView(searchLabel, llp);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.setMargins(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 8));
@@ -97,6 +106,7 @@ public final class TafsirScreen {
         final ListView list = new ListView(a);
         list.setDivider(null);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setVerticalScrollBarEnabled(false);
         list.setContentDescription("فهرس السور");
         final View lastPlace = lastPlaceCard(a, host);
         if (lastPlace != null) list.addHeaderView(lastPlace, null, false);
@@ -214,6 +224,7 @@ public final class TafsirScreen {
         ListView list = new ListView(a);
         list.setDivider(null);
         list.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 12), Ui.dp(a, 12));
+        list.setVerticalScrollBarEnabled(false);
         list.setContentDescription("آيات السورة");
         list.setAdapter(new BaseAdapter() {
             @Override public int getCount() { return ayahs.length(); }
@@ -228,6 +239,8 @@ public final class TafsirScreen {
                 TextView head = Ui.text(a, "الآية " + Mushaf.arabic(number), 13, Ui.GOLD, Ui.body(a));
                 card.addView(head);
                 TextView t = Ui.text(a, text, 16, Ui.TEXT, Ui.body(a));
+                t.setTextDirection(View.TEXT_DIRECTION_RTL);
+                t.setGravity(Gravity.RIGHT);
                 t.setMaxLines(1);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 t.setPadding(0, Ui.dp(a, 4), 0, 0);
@@ -278,17 +291,17 @@ public final class TafsirScreen {
         nav.setPadding(0, Ui.dp(a, 12), 0, 0);
         int[] before = step(a, surah, ayah, -1);
         int[] after = step(a, surah, ayah, 1);
-        if (before != null) {
-            TextView prev = navChip(a, "الآية اللي قبلها");
-            prev.setOnClickListener(v -> replaceTop(host, ayahView(a, host, before[0], before[1])));
-            prev.setContentDescription("الآية اللي قبلها");
-            nav.addView(prev);
-        }
         if (after != null) {
             TextView next = navChip(a, "الآية اللي بعدها");
             next.setOnClickListener(v -> replaceTop(host, ayahView(a, host, after[0], after[1])));
             next.setContentDescription("الآية اللي بعدها");
             nav.addView(next);
+        }
+        if (before != null) {
+            TextView prev = navChip(a, "الآية اللي قبلها");
+            prev.setOnClickListener(v -> replaceTop(host, ayahView(a, host, before[0], before[1])));
+            prev.setContentDescription("الآية اللي قبلها");
+            nav.addView(prev);
         }
         box.addView(nav);
 

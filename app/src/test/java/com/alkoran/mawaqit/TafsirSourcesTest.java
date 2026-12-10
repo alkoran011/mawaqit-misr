@@ -194,7 +194,11 @@ public class TafsirSourcesTest {
         assertNotNull("زرار الآية اللي قبلها مش موجود", findByDescription(page, "الآية اللي قبلها"));
         assertNotNull("زرار الآية اللي بعدها مش موجود", findByDescription(page, "الآية اللي بعدها"));
 
-        tall(page, "tafsir-ayah.png");
+        // صورة للعرض: آية قصيرة بتفسير كامل ينتهي بجملة تامة، مش عيّنة مقطوعة
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, 101, 1,
+                "مكية\n\nالقارعة من أسماء القيامة كالحاقة والطامة والصاخة والغاشية وغير ذلك.");
+        TafsirScreen.showAyahForTests(a, 101, 1);
+        tall(a.visiblePageForTests(), "tafsir-ayah.png");
     }
 
     @Test

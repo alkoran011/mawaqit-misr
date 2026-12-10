@@ -71,11 +71,11 @@ public class StoreShotsTest {
         shot(a, 2, w, h, "phone-03-qibla.png");
         shot(a, 3, w, h, "phone-04-adhkar.png");
         shot(a, 25, w, h, "phone-05-tafsir.png");
-        // شيت الآية وتفسيرها جوه القرآن
+        // شيت الآية وتفسيرها جوه القرآن، بمقاس جوجل نفسه
         MushafScreen.openAyahForTests(a, "101:1", 600, () -> { });
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull(dialog);
-        tallShot(dialog.getWindow().getDecorView(), w, "phone-06-ayah-tafsir.png");
+        fixedShot(dialog.getWindow().getDecorView(), w, h, "phone-06-ayah-tafsir.png");
     }
 
     @Test
@@ -100,8 +100,8 @@ public class StoreShotsTest {
 
     private void shot(MainActivity a, int page, int w, int h, String name) throws Exception {
         a.showPageForTests(page);
-        // شاشة التفسير بقت فهرس سور: بنفتح السورة والآية عشان اللقطة تبان فيها الآية وتفسيرها
-        if (page == 25) TafsirScreen.showAyahForTests(a, 101, 1);
+        // شاشة التفسير بقت فهرس سور: بنفتح السورة عشان اللقطة تبان فيها السورة بآياتها
+        if (page == 25) TafsirScreen.showSurahForTests(a, 101);
         capture(a, w, h, name);
     }
 
@@ -114,6 +114,17 @@ public class StoreShotsTest {
         Canvas canvas = new Canvas(bmp);
         canvas.drawColor(Ui.BG);
         decor.draw(canvas);
+        write(bmp, name);
+    }
+
+    private void fixedShot(View v, int w, int h, String name) throws Exception {
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        v.draw(canvas);
         write(bmp, name);
     }
 
