@@ -71,7 +71,9 @@ public final class QuranHub {
                 v -> hostPush(a, host, juzList(a, host))), Ui.cardLp(a, 10));
 
         // أدعية من القرآن
-        body.addView(bigCard(a, "أدعية من القرآن", "١٤ دعاءً بنصه ومرجعه", MiniIcon.QURANDUA,
+        body.addView(bigCard(a, "أدعية من القرآن",
+                Mushaf.arabic(QuranDuasScreen.items(a).length()) + " دعاءً بنصه ومرجعه",
+                MiniIcon.QURANDUA,
                 v -> {
                     if (a instanceof MainActivity) ((MainActivity) a).showPage(21);
                 }), Ui.cardLp(a, 10));
