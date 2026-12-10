@@ -78,15 +78,29 @@ public final class TafsirScreen {
         Ui.paintBackground(page);
         page.addView(header(a, "التفسير"));
 
+        // خانة البحث: الخلفية على الحاوية، والـEditText شفاف، والنص الإرشادي TextView حقيقي
+        // عشان يبان في كل الحالات، وبيختفي أول ما المستخدم يكتب حرف.
+        final FrameLayout field = new FrameLayout(a);
+        field.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+
         final EditText search = new EditText(a);
-        search.setHint("٢:٢٥٥");
         search.setTextSize(14);
         search.setTextColor(Ui.TEXT);
-        search.setHintTextColor(Ui.MUTED);
-        search.setBackground(Ui.rounded(a, Ui.CARD, 14, Ui.BORDER, 1));
+        search.setBackground(null);
         search.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
         search.setSingleLine(true);
         search.setContentDescription("بحث التفسير");
+        field.addView(search, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final TextView placeholder = Ui.text(a, "اسم سورة أو ٢:٢٥٥", 14, Ui.MUTED, Ui.body(a));
+        placeholder.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
+        placeholder.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        placeholder.setClickable(false);
+        placeholder.setFocusable(false);
+        placeholder.setContentDescription("نص إرشادي للبحث");
+        field.addView(placeholder, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView searchLabel = Ui.text(a,
                 "ابحث باسم السورة أو رقمها، أو برقم الآية زي ٢:٢٥٥، أو بكلمات من الآية",
@@ -99,7 +113,7 @@ public final class TafsirScreen {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.setMargins(Ui.dp(a, 14), Ui.dp(a, 2), Ui.dp(a, 14), Ui.dp(a, 8));
-        page.addView(search, slp);
+        page.addView(field, slp);
 
         final JSONArray surahs = ContentUi.array(ContentUi.quran(a), "surahs");
 
@@ -119,6 +133,7 @@ public final class TafsirScreen {
             @Override public void onTextChanged(CharSequence s, int a1, int b, int c) { }
             @Override public void afterTextChanged(android.text.Editable e) {
                 String raw = e.toString().trim();
+                placeholder.setVisibility(raw.isEmpty() ? View.VISIBLE : View.GONE);
                 if (raw.isEmpty()) {
                     list.setAdapter(indexAdapter(a, host, surahs));
                     return;
@@ -172,11 +187,19 @@ public final class TafsirScreen {
 
                 LinearLayout card = Ui.card(a, false);
                 LinearLayout top = Ui.row(a);
+                top.setGravity(Gravity.CENTER_VERTICAL);
+
+                // رقم السورة شارة صغيرة في أول السطر (يمين) جنب الاسم، مش رقم سايب في الطرف
+                TextView n = Ui.text(a, Mushaf.arabic(number), 14, Ui.GOLD, Ui.numbers(a));
+                n.setGravity(Gravity.CENTER);
+                n.setBackground(Ui.rounded(a, Ui.CARD_ALT, 12, Ui.BORDER, 1));
+                n.setPadding(Ui.dp(a, 9), Ui.dp(a, 3), Ui.dp(a, 9), Ui.dp(a, 3));
+                top.addView(n);
+
                 TextView t = Ui.text(a, "سورة " + name, 17, Ui.TEXT, Ui.display(a));
+                t.setPadding(Ui.dp(a, 10), 0, 0, 0);
                 top.addView(t, new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView n = Ui.text(a, Mushaf.arabic(number), 15, Ui.GOLD, Ui.numbers(a));
-                top.addView(n);
                 card.addView(top);
 
                 String sub = Mushaf.arabic(count) + " آية";

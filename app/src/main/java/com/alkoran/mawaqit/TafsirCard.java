@@ -98,7 +98,8 @@ final class TafsirCard {
             openLabel.setText("اقرأ في المصدر — " + s.textSource);
             title.setText("تفسير الآية — " + s.name);
             src.setText("المصدر: " + s.textSource + " — " + s.name + "، " + s.author);
-            srcUrl.setText(s.textSourceUrl(surah, ayah));
+            srcUrl.setText("رابط التحقق: "
+                    + s.textSourceUrl(surah, ayah).replaceFirst("^https?://", ""));
             final String have = TafsirText.cached(a, s, surah, ayah);
             if (!have.isEmpty()) {
                 body.setText(Ui.arabicDigits(have));
