@@ -106,7 +106,9 @@ public class QuranHubTest {
             assertTrue("دعاء رقم " + (i + 1) + " نصه فاضي", text.trim().length() > 20);
             assertTrue("دعاء رقم " + (i + 1) + " مرجعه مش فيه سورة: " + ref,
                     ref.contains("سورة"));
-            boolean hasNumber = ref.matches(".*[٠-٩].*");
+            // المراجع بعضها بأرقام عربية وبعضها لاتينية (زي «سورة آل عمران، 190 – 200»)،
+            // والعرض بيحوّلها عربي؛ المهم إن فيه رقم آية بأي شكل.
+            boolean hasNumber = ref.matches(".*[٠-٩0-9].*");
             assertTrue("دعاء رقم " + (i + 1) + " مرجعه مش فيه رقم آية: " + ref, hasNumber);
         }
     }
