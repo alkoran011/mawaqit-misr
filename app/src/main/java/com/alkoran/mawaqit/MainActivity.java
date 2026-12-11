@@ -472,13 +472,12 @@ public class MainActivity extends Activity {
             TextView nm = Ui.text(this, PRAYERS[idx], 12, Ui.MUTED, Ui.body(this));
             nm.setGravity(Gravity.CENTER);
             cell.addView(nm);
-            TextView tv = Ui.text(this, "--:--", 13, Ui.TEXT, Ui.numbers(this));
+            TextView tv = Ui.text(this, "--:--", 11, Ui.TEXT, Ui.numbers(this));
             tv.setGravity(Gravity.CENTER);
             // «١١:٤٨ ص» أطول من «٩:٤٨ ص» فكان بيلف سطرين ويطوّل خليته لوحده.
-            // سطر واحد وحجم بيتقلّ تلقائيًا عشان يفضل جوه الخلية.
+            // سطر واحد وحجم أصغر شوية عشان يفضل جوه الخلية.
             tv.setMaxLines(1);
-            tv.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1,
-                    android.widget.TextView.AUTOSIZE_TEXT_ALIGN_CENTER);
+            tv.setSingleLine(true);
             cell.addView(tv);
 
             homePrayerNames[k] = nm;
