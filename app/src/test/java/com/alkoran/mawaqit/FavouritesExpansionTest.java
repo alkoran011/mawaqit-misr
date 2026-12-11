@@ -5,6 +5,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -15,6 +17,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 /**
  * المفضلة بعد التوسّع: آية ودعاء وحديث، والمفاتيح القديمة (بلا نوع) لسه بتفتح،
@@ -22,6 +25,7 @@ import org.robolectric.annotation.Config;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class FavouritesExpansionTest {
 
     private Activity activity() {
@@ -41,6 +45,38 @@ public class FavouritesExpansionTest {
             }
         }
         return null;
+    }
+
+    @Test
+    public void theMixedFavouritesPageIsRenderedForReview() throws Exception {
+        Activity a = activity();
+        Favs.toggle(a, Favs.ayah(2, 255));
+        JSONArray items = QuranDuasScreen.items(a);
+        String reference = items.optJSONObject(0).optString("reference");
+        Favs.toggle(a, Favs.dua(QuranDuasScreen.CATEGORY, reference));
+        Favs.toggle(a, Favs.ref("bukhari", 1, "1"));
+
+        View page = ContentScreens.favoritesPage(a);
+        shot(page, 1080, "favourites-mixed.png");
+        assertNotNull(findContaining(page, "سورة البقرة"));
+        assertNotNull(findContaining(page, reference));
+        assertNotNull(findContaining(page, "البخاري"));
+    }
+
+    private void shot(View v, int w, String name) throws Exception {
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int h = Math.max(v.getMeasuredHeight(), 1920);
+        v.layout(0, 0, w, h);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        c.drawColor(0xFFFFFFFF);
+        v.draw(c);
+        java.io.File dir = new java.io.File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
     }
 
     @Test
