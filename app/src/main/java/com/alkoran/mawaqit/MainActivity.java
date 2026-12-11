@@ -1589,6 +1589,49 @@ public class MainActivity extends Activity {
             lp.topMargin = Ui.dp(this, 4);
             adhanCheckBox.addView(card, lp);
         }
+
+        if (AdhanCheck.needsAutostartHint(this)) {
+            LinearLayout hint = new LinearLayout(this);
+            hint.setOrientation(LinearLayout.VERTICAL);
+            hint.setBackground(Ui.rounded(this, Ui.CARD, 14, Ui.BORDER, 1));
+            hint.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+
+            LinearLayout top = Ui.row(this);
+            TextView mark = Ui.text(this, "!", 14, Ui.GOLD, Ui.display(this));
+            mark.setPadding(0, 0, Ui.dp(this, 6), 0);
+            top.addView(mark);
+            TextView label = Ui.text(this, "بدء تلقائي (شاومي/ريد مي)", 14, Ui.TEXT, Ui.body(this));
+            top.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button fix = smallButton("اسمح");
+            fix.setTextSize(11);
+            fix.setOnClickListener(v -> openMiuiAutostart());
+            top.addView(fix);
+            hint.addView(top);
+
+            TextView detail = Ui.text(this,
+                    "شاومي بتقفل تنبيهات التطبيق لو البدء التلقائي مقفول — اسمح مرة واحدة من الشاشة اللي هتفتح",
+                    11, Ui.MUTED, Ui.body(this));
+            detail.setGravity(Gravity.RIGHT);
+            detail.setPadding(0, Ui.dp(this, 2), 0, 0);
+            hint.addView(detail);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = Ui.dp(this, 4);
+            adhanCheckBox.addView(hint, lp);
+        }
+    }
+
+    /** شاشة البدء التلقائي في MIUI؛ لو مش موجودة بنفتح بيانات التطبيق. */
+    private void openMiuiAutostart() {
+        try {
+            Intent i = new Intent();
+            i.setComponent(new android.content.ComponentName("com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+            startActivity(i);
+        } catch (Exception e) {
+            openSystem(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+        }
     }
 
     private void fixAdhan(int fix) {
@@ -1618,11 +1661,27 @@ public class MainActivity extends Activity {
                     openSystem(Settings.ACTION_SETTINGS);
                 }
                 break;
-            case AdhanCheck.FIX_BATTERY:
+            case AdhanCheck.FIX_DND:
                 try {
-                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                    startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                    Toast.makeText(this, "اسمح لتطبيق مواقيتي يشتغل والموبايل صامت",
+                            Toast.LENGTH_LONG).show();
                 } catch (Exception e) {
                     openSystem(Settings.ACTION_SETTINGS);
+                }
+                break;
+            case AdhanCheck.FIX_BATTERY:
+                // طلب مباشر بدل لستة الإعدادات المدفونة: شاشة النظام بتسأل «تسمح؟» على طول
+                try {
+                    Intent direct = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    direct.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(direct);
+                } catch (Exception e) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                    } catch (Exception e2) {
+                        openSystem(Settings.ACTION_SETTINGS);
+                    }
                 }
                 break;
             case AdhanCheck.FIX_VOLUME:

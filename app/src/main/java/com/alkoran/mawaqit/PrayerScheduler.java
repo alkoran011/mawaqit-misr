@@ -139,7 +139,12 @@ public final class PrayerScheduler {
             Uri alarm = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
             return alarm != null ? alarm : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         }
-        return Uri.parse(s);
+        Uri parsed = Uri.parse(s);
+        // معرّف المورد بيتغيّر مع كل بناء، فالرابط المحفوظ من نسخة قديمة ممكن يشاور على مورد
+        // تاني أو مش موجود خالص — وساعتها الصوت بيسكت والتنبيه بييجي لوحده. بنرجع لأذان
+        // التطبيق المختار دلوقتي بدل ما نمشي على معرّف قديم.
+        if ("android.resource".equals(parsed.getScheme())) return bundledSound(ctx);
+        return parsed;
     }
 
     public static boolean hasCustomSound(Context ctx) {
@@ -218,6 +223,31 @@ public final class PrayerScheduler {
         return index == PrayerCalc.FAJR ? channelId(ctx, CHANNEL_FAJR) : channelId(ctx, CHANNEL);
     }
 
+    /** هل المستخدم سامح التطبيق يخرق الوضع الصامت/عدم الإزعاج؟ */
+    public static boolean canBypassDnd(Context ctx) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && nm.isNotificationPolicyAccessGranted();
+    }
+
+    // -------------------------------------------------- آخر محاولة أذان (للتشخيص)
+
+    public static final String KEY_LAST_ADHAN = "last_adhan";
+    public static final String KEY_LAST_ADHAN_AT = "last_adhan_at";
+
+    /** بيسجّل آخر نتيجة لمحاولة تشغيل الأذان عشان تظهر في «فحص الأذان». */
+    public static void noteAdhan(Context ctx, String what) {
+        prefs(ctx).edit().putString(KEY_LAST_ADHAN, what)
+                .putLong(KEY_LAST_ADHAN_AT, System.currentTimeMillis()).apply();
+    }
+
+    public static String lastAdhan(Context ctx) {
+        return prefs(ctx).getString(KEY_LAST_ADHAN, null);
+    }
+
+    public static long lastAdhanAt(Context ctx) {
+        return prefs(ctx).getLong(KEY_LAST_ADHAN_AT, 0L);
+    }
+
     /** بيمسح كل القنوات اللي التطبيق عملها في أي جيل، عشان يبدأ من صفحة بيضا. */
     private static void wipeChannels(Context ctx, NotificationManager nm) {
         for (String id : LEGACY_CHANNELS) {
@@ -239,12 +269,16 @@ public final class PrayerScheduler {
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
+        // خرق الصامت بيرجع لقنوات الصلاة: الإشعار هو المسار الاحتياطي لو خدمة الأذان اترفضت،
+        // ولو ما خرقش الصامت يبقى الاحتياطي سكوت تام على موبايل في الوضع الصامت.
+        boolean bypass = canBypassDnd(ctx);
         NotificationChannel ch = new NotificationChannel(channelId(ctx, CHANNEL), "مواقيت الصلاة",
                 NotificationManager.IMPORTANCE_HIGH);
         ch.setDescription("تنبيه عند دخول وقت كل صلاة");
         ch.enableVibration(false);
         ch.setShowBadge(true);
         ch.setSound(sound, attrs);
+        ch.setBypassDnd(bypass);
         nm.createNotificationChannel(ch);
 
         NotificationChannel fajr = new NotificationChannel(channelId(ctx, CHANNEL_FAJR), "تنبيه الفجر",
@@ -254,6 +288,7 @@ public final class PrayerScheduler {
         fajr.setVibrationPattern(new long[]{0, 400, 250, 400});
         fajr.setShowBadge(true);
         fajr.setSound(sound, attrs);
+        fajr.setBypassDnd(bypass);
         nm.createNotificationChannel(fajr);
 
         // إشعار الصلاة القادمة: صامت وما بيزعجش، عشان يفضل في الشريط من غير صوت ولا اهتزاز
@@ -277,6 +312,7 @@ public final class PrayerScheduler {
                 .build());
         sunrise.enableVibration(true);
         sunrise.setShowBadge(true);
+        sunrise.setBypassDnd(bypass);
         nm.createNotificationChannel(sunrise);
 
         // قناة الأذان اللي بيشغّل الصوت بنفسه: صامتة، عشان الصوت يطلع مرة واحدة بس من المشغّل
@@ -312,6 +348,9 @@ public final class PrayerScheduler {
     public static void schedule(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
+        // الحارس اليومي بيتسلّح قبل أي شرط: لو النظام مسح منبهات التطبيق (توفير بطارية،
+        // تحديث، إعادة تشغيل) بيرجع يجدول لوحده من غير ما المستخدم يفتح التطبيق.
+        armWatchdog(ctx);
         cancelAll(ctx);
         if (!masterOn(ctx)) return;
 
@@ -350,6 +389,33 @@ public final class PrayerScheduler {
                 }
             }
             day.add(Calendar.DAY_OF_MONTH, 1);
+        }
+    }
+
+    /** كود الحارس اليومي، بعيد عن أكواد الصلوات (0..29) والتذكيرات (100..129). */
+    public static final int WATCHDOG_CODE = 900;
+    /** كل ٦ ساعات: أقصر من نافذة الـ٣ أيام بكتير، وخفيف على النظام. */
+    public static final long WATCHDOG_INTERVAL_MS = 6 * 60 * 60 * 1000L;
+
+    /**
+     * حارس بيتكرر كل ٦ ساعات وبيعيد الجدولة، عشان لو النظام مسح منبهات التطبيق السلسلة
+     * ترجع لوحدها. بنلغي القديم قبل ما نحط الجديد عشان مايتكررش مع كل فتحة للتطبيق.
+     */
+    public static void armWatchdog(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, WATCHDOG_CODE,
+                new Intent(ctx, WatchdogReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        long first = System.currentTimeMillis() + WATCHDOG_INTERVAL_MS;
+        try {
+            am.cancel(pi);
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, first, pi);
+        } catch (Exception e) {
+            try {
+                am.set(AlarmManager.RTC_WAKEUP, first, pi);
+            } catch (Exception ignored) {
+            }
         }
     }
 

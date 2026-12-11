@@ -95,12 +95,26 @@ public final class AdhanCheck {
                 exact ? "مسموح" : "غير مسموح — التنبيه ممكن يتأخر",
                 exact ? FIX_NONE : FIX_EXACT, "اسمح"));
 
+        boolean dnd = PrayerScheduler.canBypassDnd(ctx);
+        out.add(new Item("يشتغل والموبايل صامت", dnd,
+                dnd ? "مسموح — التنبيه بيخرق الصامت"
+                        : "غير مسموح — في الصامت الكامل الصوت ممكن يتكتم",
+                dnd ? FIX_NONE : FIX_DND, "اسمح"));
+
+        Uri sound = PrayerScheduler.soundUriFor(ctx);
+        boolean readable = readable(ctx, sound);
+        out.add(new Item("ملف الأذان مقروء", readable,
+                readable ? describe(sound) : "الملف مش مقروء — مفيش صوت هيطلع",
+                readable ? FIX_NONE : FIX_CHOOSE, "خلّيه أذان التطبيق"));
+
         boolean battery = true;
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
         if (pm != null) battery = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
         out.add(new Item("البطارية مش موقفة التطبيق", battery,
                 battery ? "التطبيق مستثنى من تحسين البطارية" : "محتاج تستثنيه عشان التنبيه ما يتأخرش",
-                battery ? FIX_NONE : FIX_BATTERY, "افتح الإعدادات"));
+                battery ? FIX_NONE : FIX_BATTERY, "اسمح"));
+
+        out.add(lastAttempt(ctx));
 
         AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         int vol = audio == null ? 0 : audio.getStreamVolume(AudioManager.STREAM_ALARM);
@@ -112,6 +126,60 @@ public final class AdhanCheck {
                 loud ? FIX_NONE : FIX_VOLUME, "زوّد الصوت"));
 
         return out;
+    }
+
+    /** آخر محاولة تشغيل أذان: خدمة ولا إشعار بس، ومن إمتى. */
+    private static Item lastAttempt(Context ctx) {
+        String last = PrayerScheduler.lastAdhan(ctx);
+        long at = PrayerScheduler.lastAdhanAt(ctx);
+        String when = at <= 0 ? ""
+                : " — من " + Ui.arabicDigits(String.valueOf(Math.max(0,
+                        (System.currentTimeMillis() - at) / 60000L))) + " دقيقة";
+        if (last == null) {
+            return new Item("آخر محاولة أذان", true, "لسه مافيش محاولة على الجهاز", FIX_NONE, "");
+        }
+        if ("playing".equals(last) || "service".equals(last)) {
+            return new Item("آخر محاولة أذان", true,
+                    "خدمة الأذان اشتغلت والصوت بدأ" + when, FIX_NONE, "");
+        }
+        if ("service-refused".equals(last)) {
+            return new Item("آخر محاولة أذان", false,
+                    "النظام رفض خدمة الأذان — اتشغّل إشعار بالصوت بس" + when, FIX_NONE, "");
+        }
+        if ("player-failed".equals(last)) {
+            return new Item("آخر محاولة أذان", false,
+                    "ملف الصوت مشتغلش — اتشغّل إشعار بالصوت بس" + when, FIX_NONE, "");
+        }
+        return new Item("آخر محاولة أذان", false,
+                "الخدمة اترفضت فاتشغّل إشعار عادي" + when, FIX_NONE, "");
+    }
+
+    /** هل الملف اللي هنشغّله موجود ومقروء فعلًا؟ */
+    private static boolean readable(Context ctx, Uri uri) {
+        if (uri == null) return false;
+        try {
+            if ("android.resource".equals(uri.getScheme())) {
+                int id = Integer.parseInt(String.valueOf(uri.getLastPathSegment()));
+                ctx.getResources().getResourceName(id);
+                java.io.InputStream in = ctx.getResources().openRawResource(id);
+                int b = in.read();
+                in.close();
+                return b >= 0;
+            }
+            java.io.InputStream in = ctx.getContentResolver().openInputStream(uri);
+            if (in == null) return false;
+            int b = in.read();
+            in.close();
+            return b >= 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** شاومي/ريد مي/بوكو: النظام بيقفل تنبيهات التطبيق لو البدء التلقائي مقفول، ومفيش طريقة نقراه. */
+    public static boolean needsAutostartHint(Context ctx) {
+        String m = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        return m.contains("xiaomi") || m.contains("redmi") || m.contains("poco");
     }
 
     /** كل حاجة تمام؟ */

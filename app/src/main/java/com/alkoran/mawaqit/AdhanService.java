@@ -103,11 +103,13 @@ public class AdhanService extends Service {
         } catch (Exception e) {
             // النظام رفض يشغّل الخدمة في المقدمة: منسيبش المستخدم ساكت، بننشر الإشعار بصوته
             running = false;
+            PrayerScheduler.noteAdhan(this, "service-refused");
             if (!preview) PrayerScheduler.showNow(this, Math.max(0, prayerIndex), pre, preMin);
             stopSelf();
             return START_NOT_STICKY;
         }
         running = true;
+        PrayerScheduler.noteAdhan(this, "playing");
 
         Uri sound = PrayerScheduler.soundUriFor(this);
         if (sound == null) {
@@ -120,6 +122,7 @@ public class AdhanService extends Service {
         if (!play(sound, pre, preMin)) {
             // الصوت مشتغلش: بننشر إشعار بالصوت العادي عشان مايفضلش ساكت
             running = false;
+            PrayerScheduler.noteAdhan(this, "player-failed");
             stopSelf();
             if (!preview) PrayerScheduler.showNow(this, Math.max(0, prayerIndex), pre, preMin);
             return START_NOT_STICKY;

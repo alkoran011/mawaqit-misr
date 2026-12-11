@@ -54,9 +54,22 @@ public class NotificationReliabilityTest {
         }
     }
 
+    /** منبه الحارس اليومي مش صلاة: بيتشال من حسابات «أقرب صلاة». */
+    private static boolean isWatchdog(Object a) {
+        try {
+            Object op = a.getClass().getField("operation").get(a);
+            android.content.Intent saved = shadowOf((android.app.PendingIntent) op).getSavedIntent();
+            return saved != null && saved.getComponent() != null
+                    && WatchdogReceiver.class.getName().equals(saved.getComponent().getClassName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private long earliest() throws Exception {
         long best = Long.MAX_VALUE;
         for (Object a : scheduled()) {
+            if (isWatchdog(a)) continue;
             long t = triggerOf(a);
             if (t < best) best = t;
         }

@@ -68,6 +68,8 @@ public class ManifestTest {
                 "android.permission.POST_NOTIFICATIONS",
                 "android.permission.SCHEDULE_EXACT_ALARM",
                 "android.permission.USE_FULL_SCREEN_INTENT",
+                "android.permission.ACCESS_NOTIFICATION_POLICY",
+                "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
                 "android.permission.RECEIVE_BOOT_COMPLETED",
                 "android.permission.WAKE_LOCK",
                 "android.permission.FOREGROUND_SERVICE",
@@ -75,10 +77,13 @@ public class ManifestTest {
         for (String p : perms) {
             assertTrue("إذن مش معروف سبب وجوده: " + p, Arrays.asList(allowed).contains(p));
         }
-        // إذن الوضع الصامت مرفوض من Play إلا لو التطبيق بيغيّر وضع الصامت بنفسه،
-        // وإحنا مش بنغيّره: الأذان بيمشي على مسار المنبه (USAGE_ALARM).
-        assertFalse("إذن الوضع الصامت لازم يفضل بره المانيفست",
+        // إذن الوضع الصامت رجع بقرار محمد: الإشعار هو المسار الاحتياطي لو خدمة الأذان
+        // اترفضت، ومن غير الإذن ده الاحتياطي بيتكتم في الوضع الصامت. لازم يتسجّل إقرار
+        // «Notification policy access» في Play Console قبل النشر.
+        assertTrue("إذن خرق الصامت ناقص فالتنبيه بيتكتم في الصامت",
                 perms.contains("android.permission.ACCESS_NOTIFICATION_POLICY"));
+        assertTrue("إذن استثناء البطارية ناقص فالزرار مش هيطلب مباشر",
+                perms.contains("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"));
         assertNotNull(perms);
     }
 }

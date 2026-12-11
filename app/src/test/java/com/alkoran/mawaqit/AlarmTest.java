@@ -50,6 +50,17 @@ public class AlarmTest {
         return Shadows.shadowOf(am(c)).getScheduledAlarms();
     }
 
+    /** منبه الحارس اليومي مش صلاة: بيتشال من حسابات «أقرب صلاة». */
+    private boolean isWatchdog(ShadowAlarmManager.ScheduledAlarm a) {
+        try {
+            android.content.Intent saved = Shadows.shadowOf(a.operation).getSavedIntent();
+            return saved != null && saved.getComponent() != null
+                    && WatchdogReceiver.class.getName().equals(saved.getComponent().getClassName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** أقرب مرة للصلاة دي: النهاردة لو لسه جاية، وإلا بكرة. */
     private long nextAt(Context c, int index) {
         long today = prayerToday(c, index);
@@ -89,6 +100,7 @@ public class AlarmTest {
 
         long earliest = Long.MAX_VALUE;
         for (ShadowAlarmManager.ScheduledAlarm a : list) {
+            if (isWatchdog(a)) continue;
             if (a.triggerAtTime < earliest) earliest = a.triggerAtTime;
         }
         // أول تنبيه لازم يكون أقرب صلاة جاية، أو تنبيه «قبل الصلاة» لو مفعّل

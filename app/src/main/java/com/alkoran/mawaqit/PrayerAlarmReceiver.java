@@ -21,6 +21,7 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
                 // الأذان بيتشغّل من التطبيق نفسه (خدمة في المقدمة) عشان يكمّل لآخره ويطلع على
                 // مسار المنبه. لو النظام رفض تشغيل الخدمة، بنرجع للإشعار العادي بصوته.
                 boolean started = !pre && AdhanService.start(context, index, false, preMin, false);
+                PrayerScheduler.noteAdhan(context, started ? "service" : "notification");
                 if (!started) {
                     PrayerScheduler.showNow(context, index, pre, preMin);
                 }
