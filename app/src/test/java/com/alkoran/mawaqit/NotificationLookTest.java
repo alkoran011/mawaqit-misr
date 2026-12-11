@@ -32,9 +32,9 @@ public class NotificationLookTest {
 
     /** عرض محتوى الإشعار على شاشة ١٠٨٠ زي ما النظام بيرسمه. */
     private static final int NOTIF_W = 984;
-    /** مقاس ويدجت ٤×٢ تقريبًا. */
-    private static final int WIDGET_W = 420;
-    private static final int WIDGET_H = 260;
+    /** مقاس ويدجت ٤×٢ على شاشة xxhdpi (الخلية ~٧٤dp). */
+    private static final int WIDGET_W = 840;
+    private static final int WIDGET_H = 396;
 
     @Test
     public void theNextPrayerNotificationIsNotClipped() throws Exception {
