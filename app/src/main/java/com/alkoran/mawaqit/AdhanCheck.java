@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.PowerManager;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -114,6 +115,7 @@ public final class AdhanCheck {
                 battery ? "التطبيق مستثنى من تحسين البطارية" : "محتاج تستثنيه عشان التنبيه ما يتأخرش",
                 battery ? FIX_NONE : FIX_BATTERY, "اسمح"));
 
+        out.add(clockItem(ctx));
         out.add(lastAttempt(ctx));
 
         AudioManager audio = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
@@ -126,6 +128,26 @@ public final class AdhanCheck {
                 loud ? FIX_NONE : FIX_VOLUME, "زوّد الصوت"));
 
         return out;
+    }
+
+    /**
+     * الساعة دلوقتي والصلاة الجاية والفرق بينهم — بيتحسب في لحظة العرض من ساعة الجهاز،
+     * عشان لو العدّاد في الإشعار اتجمّد نعرف من الشاشة نفسها.
+     */
+    private static Item clockItem(Context ctx) {
+        long now = System.currentTimeMillis();
+        long[] np = PrayerScheduler.nextPrayer(ctx);
+        int index = (int) np[0];
+        long left = Math.max(0, np[1] - now);
+        String text = "الساعة " + hhmm(now) + " • " + PrayerScheduler.PRAYERS[index] + " "
+                + hhmm(np[1]) + " • باقي " + PrayerCalc.duration(left / 60000.0);
+        return new Item("الساعة والصلاة الجاية", true, Ui.arabicDigits(text), FIX_NONE, "");
+    }
+
+    private static String hhmm(long ms) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        return PrayerCalc.hhmm(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE));
     }
 
     /** آخر محاولة تشغيل أذان: خدمة ولا إشعار بس، ومن إمتى. */

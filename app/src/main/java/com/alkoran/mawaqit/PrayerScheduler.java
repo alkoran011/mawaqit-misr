@@ -12,6 +12,7 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.RemoteViews;
 
 import java.util.Calendar;
 
@@ -510,12 +511,8 @@ public final class PrayerScheduler {
     }
 
     /** الصلاة القادمة وكم باقي عليها، في إشعار ثابت بيحدث مع كل جدولة. */
-    public static void showNext(Context ctx) {
-        if (!nextNotificationOn(ctx)) return;
-        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        initChannels(ctx);
-
+    /** فهرس الصلاة القادمة وميعادها بالمللي: {الفهرس، الميعاد}. */
+    public static long[] nextPrayer(Context ctx) {
         long now = System.currentTimeMillis();
         double[] t = timesFor(ctx, now);
         Calendar start = Calendar.getInstance();
@@ -524,40 +521,70 @@ public final class PrayerScheduler {
         start.set(Calendar.SECOND, 0);
         start.set(Calendar.MILLISECOND, 0);
         long startMs = start.getTimeInMillis();
-
-        int next = -1;
-        long at = 0;
         for (int i = 0; i < 6; i++) {
             if (i == PrayerCalc.SUNRISE) continue;
             long when = startMs + Math.round(t[i] * 60000.0);
-            if (when > now) { next = i; at = when; break; }
+            if (when > now) return new long[]{i, when};
         }
-        if (next < 0) {
-            // بعد العشاء: الفجر بتاع بكرة
-            double[] tomorrow = timesFor(ctx, now + 86400000L);
-            next = PrayerCalc.FAJR;
-            at = startMs + 86400000L + Math.round(tomorrow[PrayerCalc.FAJR] * 60000.0);
-        }
+        // بعد العشاء: الفجر بتاع بكرة
+        double[] tomorrow = timesFor(ctx, now + 86400000L);
+        return new long[]{PrayerCalc.FAJR,
+                startMs + 86400000L + Math.round(tomorrow[PrayerCalc.FAJR] * 60000.0)};
+    }
 
-        long left = Math.max(0, at - now);
-        String remaining = PrayerCalc.duration(left / 60000.0);
+    /**
+     * أساس عدّاد الإشعار: «دلوقتي» على ساعة elapsedRealtime + الباقي على الصلاة.
+     * العدّاد بيعرض (الأساس − الوقت الحالي)، فبيقل لوحده من غير إعادة نشر.
+     */
+    public static long countdownBase(long nowMs, long prayerAtMs) {
+        return android.os.SystemClock.elapsedRealtime() + Math.max(0, prayerAtMs - nowMs);
+    }
+
+    /** الباقي اللي العدّاد هيعرضه بعد ما يعدّي elapsedSinceNow مللي من دلوقتي. */
+    public static long countdownLeft(long base, long elapsedSinceNow) {
+        return Math.max(0, base - android.os.SystemClock.elapsedRealtime() - elapsedSinceNow);
+    }
+
+    public static void showNext(Context ctx) {
+        if (!nextNotificationOn(ctx)) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        initChannels(ctx);
+
+        long now = System.currentTimeMillis();
+        double[] t = timesFor(ctx, now);
+        long[] np = nextPrayer(ctx);
+        int next = (int) np[0];
+        long at = np[1];
 
         Intent open = new Intent(ctx, MainActivity.class);
         PendingIntent content = PendingIntent.getActivity(ctx, 401, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        // العدّاد جوه RemoteViews بيتحرك لوحده. قبل كده كان نص ثابت اتكتب وقت النشر وفضل
+        // واقف: الساعة ٣:٤٠ والإشعار بيقول «باقي ٢:١٨» لأن الحساب اتعمل ٢:٣٦.
+        RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.notif_next);
+        String title = Ui.arabicDigits("الصلاة القادمة: " + PRAYERS[next] + " "
+                + PrayerCalc.hhmm(t[next]));
+        views.setTextViewText(R.id.notif_title, title);
+        views.setTextViewText(R.id.notif_city, city(ctx));
+        views.setChronometer(R.id.notif_chrono, countdownBase(now, at), null, true);
+        if (Build.VERSION.SDK_INT >= 24) views.setChronometerCountDown(R.id.notif_chrono, true);
+
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
                 ? new Notification.Builder(ctx, channelId(ctx, CHANNEL_NEXT))
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(Ui.arabicDigits("الصلاة القادمة: " + PRAYERS[next] + " " + PrayerCalc.hhmm(t[next])))
-                .setContentText(Ui.arabicDigits("باقي " + remaining + " • " + city(ctx)))
+                .setContentTitle(title)
+                .setCustomContentView(views)
                 .setContentIntent(content)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setCategory(Notification.CATEGORY_STATUS)
                 .setPriority(Notification.PRIORITY_LOW);
+        // القديم بيتشال قبل الجديد عشان مايفضلش إشعار قديم معلّق بنفس المعرّف
+        nm.cancel(ID_NEXT);
         nm.notify(ID_NEXT, b.build());
     }
 
