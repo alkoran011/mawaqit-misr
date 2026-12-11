@@ -914,7 +914,9 @@ public class MushafView extends View {
         float cy = (row.lineTop + row.lineBottom) / 2f;
         Typeface tf = titleFont != null ? titleFont : quranFont;
         ink.setTypeface(tf);
-        float size = Math.max(Ui.dp(getContext(), 9), Math.min(titleSize, row.lineBottom - row.lineTop) * 0.78f);
+        // حجم الاسم قريب من حجم نص الآيات، والإطار بياخد السطر كله تقريبًا
+        float rowH = row.lineBottom - row.lineTop;
+        float size = Math.max(Ui.dp(getContext(), 9), Math.min(textSize, rowH * 0.80f));
         ink.setTextSize(size);
         float tw = ink.measureText(name);
         float maxW = pageW - 2 * padH - Ui.dp(getContext(), 30);
@@ -925,7 +927,7 @@ public class MushafView extends View {
         }
 
         float padX = Ui.dp(getContext(), 13);
-        float h = Math.min(row.lineBottom - row.lineTop, size * 2.0f);
+        float h = Math.min(rowH, size * 1.95f);
         float left = pageW / 2f - tw / 2f - padX;
         float right = pageW / 2f + tw / 2f + padX;
         float radius = h / 2f;
