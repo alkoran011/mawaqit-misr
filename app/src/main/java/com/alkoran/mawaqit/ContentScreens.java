@@ -1324,7 +1324,7 @@ public final class ContentScreens {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         Ui.paintBackground(page);
-        page.addView(detailHeader(a, "بحث موحّد"));
+        page.addView(detailHeader(a, "بحث في كل الأقسام"));
 
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
