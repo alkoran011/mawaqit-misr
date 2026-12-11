@@ -89,7 +89,7 @@ public class FavouritesExpansionTest {
 
     @Test
     public void theHomeGridKeepsTheOldIconsAndPutsFavouritesLast() {
-        Activity a = activity();
+        MainActivity a = (MainActivity) activity();
         View home = a.visiblePageForTests();
         String[] order = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي", "الخلفيات",
                 "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
