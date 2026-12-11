@@ -35,16 +35,17 @@ public class HadithNumberingPinTest {
             assertNotNull("ملف الأحاديث مش موجود: " + collection, r);
             String line;
             int book = -1;
-            int last = -1;
+            double last = -1;
             while ((line = r.readLine()) != null) {
                 int a = line.indexOf('\t');
                 int b = line.indexOf('\t', a + 1);
                 if (a < 0 || b < 0) continue;
                 int thisBook = Integer.parseInt(line.substring(0, a));
                 String number = line.substring(a + 1, b);
-                int n;
+                // الترقيم فيه أرقام كسرية زي 402.2 (أحاديث مكررة بصيغة فرعية)
+                double n;
                 try {
-                    n = Integer.parseInt(number);
+                    n = Double.parseDouble(number);
                 } catch (NumberFormatException e) {
                     throw new AssertionError(collection + " كتاب " + thisBook
                             + ": رقم حديث مش رقم: " + number);
