@@ -1331,7 +1331,7 @@ public final class ContentScreens {
         body.setPadding(Ui.dp(a, 12), Ui.dp(a, 2), Ui.dp(a, 12), Ui.dp(a, 16));
 
         final EditText box = new EditText(a);
-        box.setHint("ابحث في كل الأقسام");
+        box.setHint("ابحث هنا");
         box.setTextSize(15);
         box.setTextColor(Ui.TEXT);
         box.setHintTextColor(Ui.MUTED);
