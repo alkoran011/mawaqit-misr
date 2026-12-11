@@ -140,7 +140,7 @@ public class AdhanFixTest {
         for (Object a : Shadows.shadowOf(am).getScheduledAlarms()) {
             try {
                 Object op = a.getClass().getField("operation").get(a);
-                Intent saved = Shadows.shadowOf((PendingIntent) op).getSavedIntent();
+                Intent saved = Shadows.shadowOf((android.app.PendingIntent) op).getSavedIntent();
                 if (saved != null && saved.getComponent() != null
                         && WatchdogReceiver.class.getName()
                         .equals(saved.getComponent().getClassName())) return true;
