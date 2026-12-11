@@ -94,7 +94,7 @@ public class UnifiedSearchTest {
         View target = clickableAncestor(icon);
         assertNotNull("أيقونة البحث مش بتتضغط", target);
         target.performClick();
-        TextView title = findText(decor, "بحث موحّد");
+        TextView title = findText(decor, "بحث في كل الأقسام");
         assertNotNull("صفحة البحث مش موجودة", title);
         assertTrue("صفحة البحث مش ظاهرة بعد الضغط", title.isShown());
     }
