@@ -56,21 +56,20 @@ public class NextPrayerCountdownTest {
     public void theCountdownFollowsThePrayerTimeNotThePublishTime() {
         Context c = ctx();
         long now = System.currentTimeMillis();
-        long at = PrayerScheduler.nextPrayer(c)[1];
-        assertTrue("ميعاد الصلاة الجاية في الماضي", at > now);
+        assertTrue("ميعاد الصلاة الجاية في الماضي", PrayerScheduler.nextPrayer(c)[1] > now);
 
+        // ميعاد صناعي بعد ٣ ساعات، عشان الاختبار مايبقاش معتمد على قد إيه فاضل للصلاة
+        long at = now + 3 * 60 * 60 * 1000L;
         long base = PrayerScheduler.countdownBase(now, at);
-        // دلوقتي: الباقي = ميعاد الصلاة − دلوقتي
-        assertEquals("الباقي مش مطابق لميعاد الصلاة", at - now,
+
+        assertEquals("الباقي مش ٣ ساعات", 3 * 60 * 60 * 1000L,
                 PrayerScheduler.countdownLeft(base, 0), 2000);
-
         // بعد ٦٠ دقيقة: الباقي قل ٦٠ دقيقة (مش واقف زي الأول)
-        assertEquals("العدّاد مش بيتحرك مع الوقت", at - now - 60 * 60000L,
+        assertEquals("العدّاد مش بيتحرك مع الوقت", 2 * 60 * 60 * 1000L,
                 PrayerScheduler.countdownLeft(base, 60 * 60000L), 2000);
-
         // بعد الصلاة: صفر مش سالب
         assertEquals("العدّاد بينزل تحت الصفر", 0,
-                PrayerScheduler.countdownLeft(base, at - now + 60000L), 1);
+                PrayerScheduler.countdownLeft(base, 3 * 60 * 60 * 1000L + 60000L), 1);
     }
 
     @Test
