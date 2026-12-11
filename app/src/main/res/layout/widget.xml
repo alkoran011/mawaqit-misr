@@ -25,13 +25,13 @@
         android:textStyle="bold"
         android:text="--:--" />
 
-    <TextView
+    <!-- عدّاد بيتحرك لوحده بدل نص «باقي …» اللي كان بيتجمّد لحد ما الويدجت يتحدّث -->
+    <Chronometer
         android:id="@+id/widget_left"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="#E8C46A"
-        android:textSize="12sp"
-        android:text="باقي" />
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/widget_city"

@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.widget.RemoteViews;
 
 import java.util.Calendar;
@@ -74,7 +75,8 @@ public class MawaqitWidget extends AppWidgetProvider {
     }
 
     private static void onUpdateStatic(Context ctx, AppWidgetManager manager, int[] ids) {
-        String[] texts = textsFor(ctx, System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        String[] texts = textsFor(ctx, now);
 
         Intent open = new Intent(ctx, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(ctx, 0, open,
@@ -84,7 +86,13 @@ public class MawaqitWidget extends AppWidgetProvider {
             RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget);
             views.setTextViewText(R.id.widget_next, "الصلاة القادمة: " + texts[0]);
             views.setTextViewText(R.id.widget_time, texts[1]);
-            views.setTextViewText(R.id.widget_left, texts[2]);
+            // العدّاد بيتحرك لوحده من غير ما الويدجت يتحدّث كل دقيقة
+            views.setChronometer(R.id.widget_left,
+                    PrayerScheduler.countdownBase(now, PrayerScheduler.nextPrayer(ctx)[1]),
+                    "باقي %s", true);
+            if (Build.VERSION.SDK_INT >= 24) {
+                views.setChronometerCountDown(R.id.widget_left, true);
+            }
             views.setTextViewText(R.id.widget_city, Ui.arabicNumber(PrayerScheduler.city(ctx)));
             views.setOnClickPendingIntent(R.id.widget_root, pi);
             manager.updateAppWidget(id, views);
