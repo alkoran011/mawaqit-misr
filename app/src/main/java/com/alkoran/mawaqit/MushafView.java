@@ -789,7 +789,8 @@ public class MushafView extends View {
         canvas.drawText("الجزء " + Mushaf.arabic(page.juz), pageW - padH * 0.7f, headBase, gold);
 
 
-        if (page.surahNames != null && page.surahNames.length() > 0) {
+        // اسم السورة مش بيتكتب في الترويسة لو الصفحة فيها فاصل سورة، عشان مايبقاش مكرر
+        if (page.surahNames != null && page.surahNames.length() > 0 && !hasSurahStart(page)) {
             gold.setTextAlign(Paint.Align.CENTER);
             gold.setColor(Ui.GOLD);
             gold.setTextSize(Math.max(Ui.dp(getContext(), 9), headH * 0.44f));
@@ -926,10 +927,10 @@ public class MushafView extends View {
             tw = ink.measureText(name);
         }
 
-        float padX = Ui.dp(getContext(), 13);
+        // الفاصل بياخد عرض عمود الآيات كله، والاسم متوسّط جواه
         float h = Math.min(rowH, size * 1.95f);
-        float left = pageW / 2f - tw / 2f - padX;
-        float right = pageW / 2f + tw / 2f + padX;
+        float left = padH;
+        float right = pageW - padH;
         float radius = h / 2f;
 
         // الإطار الخارجي والتاني جواه
@@ -944,15 +945,13 @@ public class MushafView extends View {
         box.set(left + inset, cy - h / 2f + inset, right - inset, cy + h / 2f - inset);
         canvas.drawRoundRect(box, radius - inset, radius - inset, gold);
 
-        // خط رفيع من الإطار لحافّتي الصفحة، ومعين صغير على كل جنب
-        gold.setStrokeWidth(Ui.dp(getContext(), 0.8f));
-        gold.setColor(0x77E8C46A);
-        float gap = Ui.dp(getContext(), 7);
-        canvas.drawLine(padH, cy, left - gap, cy, gold);
-        canvas.drawLine(right + gap, cy, pageW - padH, cy, gold);
-        float r = Ui.dp(getContext(), 2.6f);
+        // معين صغير جوه الفاصل على جنب الاسم، زي زخرفة المصحف
         gold.setStyle(Paint.Style.FILL);
-        for (float x : new float[]{left - gap - r * 1.6f, right + gap + r * 1.6f}) {
+        gold.setColor(0xAAE8C46A);
+        float r = Ui.dp(getContext(), 2.6f);
+        float sideGap = Math.max(Ui.dp(getContext(), 12), (right - left) / 2f - tw / 2f - Ui.dp(getContext(), 10));
+        for (float x : new float[]{pageW / 2f - tw / 2f - sideGap, pageW / 2f + tw / 2f + sideGap}) {
+            if (x - r < left + Ui.dp(getContext(), 6) || x + r > right - Ui.dp(getContext(), 6)) continue;
             Path d = new Path();
             d.moveTo(x, cy - r);
             d.lineTo(x + r, cy);
@@ -962,13 +961,22 @@ public class MushafView extends View {
             canvas.drawPath(d, gold);
         }
 
-        // الاسم في النص
+        // الاسم في نص الفاصل
         ink.setColor(0xFFB8892B);
         ink.setTextAlign(Paint.Align.CENTER);
         canvas.drawText(name, pageW / 2f, cy - (ink.descent() + ink.ascent()) / 2f, ink);
         ink.setTextAlign(Paint.Align.RIGHT);
         ink.setTypeface(quranFont);
         ink.setTextSize(textSize);
+    }
+
+    /** هل الصفحة دي فيها بداية سورة (فاصل اسم السورة)؟ */
+    private static boolean hasSurahStart(Mushaf.Page page) {
+        if (page == null) return false;
+        for (Mushaf.Line line : page.lines) {
+            if (line.title != null && !line.title.isEmpty()) return true;
+        }
+        return false;
     }
 
     /** فاصل السورة: خط ذهبي رفيع بمعين في النص، من غير أي كتابة فوق الآيات. */
