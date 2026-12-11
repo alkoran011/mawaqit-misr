@@ -46,6 +46,9 @@ android {
         unitTests {
             includeAndroidResources = true
             all {
+                // البيئة الافتراضية للـCI بتوقيت UTC، فكل لقطة كانت بتطلع المواقيت متأخرة
+                // ساعتين عن القاهرة. بنثبّت توقيت المستخدم عشان الصور تعكس الواقع.
+                systemProperty 'user.timezone', 'Africa/Cairo'
                 testLogging {
                     // عشان رسالة الاختبار الفاشل تبان في اللوج، مش مكان الخطأ بس
                     exceptionFormat = 'full'
