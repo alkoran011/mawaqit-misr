@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 
@@ -132,9 +131,23 @@ public class AdhanFixTest {
         Context c = ctx();
         PrayerScheduler.prefs(c).edit().putBoolean(PrayerScheduler.KEY_MASTER, false).apply();
         PrayerScheduler.schedule(c);
-        assertNotNull("الحارس اليومي مش متسلّح والتنبيهات مقفولة",
-                PendingIntent.getBroadcast(c, PrayerScheduler.WATCHDOG_CODE,
-                        new Intent(c, WatchdogReceiver.class), PendingIntent.FLAG_NO_CREATE));
+        assertTrue("الحارس اليومي مش متسلّح والتنبيهات مقفولة", watchdogScheduled(c));
+    }
+
+    /** هل منبه الحارس اليومي متسلّح فعلًا في AlarmManager؟ */
+    private boolean watchdogScheduled(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        for (Object a : Shadows.shadowOf(am).getScheduledAlarms()) {
+            try {
+                Object op = a.getClass().getField("operation").get(a);
+                Intent saved = Shadows.shadowOf((PendingIntent) op).getSavedIntent();
+                if (saved != null && saved.getComponent() != null
+                        && WatchdogReceiver.class.getName()
+                        .equals(saved.getComponent().getClassName())) return true;
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
     }
 
     @Test

@@ -134,19 +134,26 @@ public class AlarmTest {
         assertTrue("مفيش تنبيه على وقت العصر بعد التعديل", found);
     }
 
+    /** عدد منبهات الصلوات بس (منبه الحارس اليومي مش صلاة). */
+    private int prayerAlarms(Context c) {
+        int n = 0;
+        for (ShadowAlarmManager.ScheduledAlarm a : alarms(c)) if (!isWatchdog(a)) n++;
+        return n;
+    }
+
     @Test
     public void aRebootBringsTheAlarmsBack() {
         Context c = ctx();
         PrayerScheduler.schedule(c);
-        int before = alarms(c).size();
+        int before = prayerAlarms(c);
         assertTrue(before > 0);
 
-        // الموبايل قفل وفتح: كل التنبيهات اتلغت من النظام
+        // الموبايل قفل وفتح: كل منبهات الصلوات اتلغت من النظام
         PrayerScheduler.cancelAll(c);
-        assertEquals("التنبيهات ما اتلغتش", 0, alarms(c).size());
+        assertEquals("التنبيهات ما اتلغتش", 0, prayerAlarms(c));
 
         new BootReceiver().onReceive(c, new Intent(Intent.ACTION_BOOT_COMPLETED));
-        assertEquals("التنبيهات ما رجعتش بعد إعادة التشغيل", before, alarms(c).size());
+        assertEquals("التنبيهات ما رجعتش بعد إعادة التشغيل", before, prayerAlarms(c));
     }
 
     @Test
