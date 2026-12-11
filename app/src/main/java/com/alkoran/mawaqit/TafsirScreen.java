@@ -314,6 +314,21 @@ public final class TafsirScreen {
         text.setContentDescription("نص الآية");
         box.addView(text);
 
+        final String ayahFav = Favs.ayah(surah, ayah);
+        LinearLayout ayahActions = Ui.row(a);
+        final TextView saveAyah = Ui.text(a, Favs.has(a, ayahFav) ? "الآية محفوظة ✓" : "حفظ الآية",
+                11, Favs.has(a, ayahFav) ? Ui.MUTED : Ui.GOLD_DEEP, Ui.body(a));
+        saveAyah.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+        saveAyah.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        saveAyah.setContentDescription("حفظ الآية");
+        saveAyah.setOnClickListener(v -> {
+            boolean now = Favs.toggle(a, ayahFav);
+            saveAyah.setText(now ? "الآية محفوظة ✓" : "حفظ الآية");
+            saveAyah.setTextColor(now ? Ui.MUTED : Ui.GOLD_DEEP);
+        });
+        ayahActions.addView(saveAyah);
+        box.addView(ayahActions);
+
         box.addView(TafsirCard.build(a, surah, ayah, TafsirCard.defaultSource()),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));

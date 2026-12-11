@@ -65,8 +65,10 @@ public class HadithNumberingPinTest {
     @Test
     public void aSavedFavouriteStillPointsAtTheSameHadith() {
         Context c = ctx();
-        // المفتاح اللي بيتحفظ في المفضلة
-        assertEquals("bukhari|1|1", Favs.ref("bukhari", 1, "1"));
+        // المفتاح اللي بيتحفظ في المفضلة بقى فيه نوع المحتوى من الأول
+        assertEquals("hadith|bukhari|1|1", Favs.ref("bukhari", 1, "1"));
+        // والمفتاح القديم بلا نوع لسه بيتقري كحديث
+        assertEquals(Favs.KIND_HADITH, Favs.kind("bukhari|1|1"));
 
         HadithRepo.Item item = HadithRepo.byNumber(c, "bukhari", 1, "1");
         assertNotNull("المفتاح المحفوظ بقى مش لاقي حديثه", item);

@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private String cityName = "القاهرة";
 
     private SharedPreferences prefs;
-    private final View[] pages = new View[26];
+    private final View[] pages = new View[27];
     private int currentPage = 0;
 
     private final java.util.List<TextView> chips = new java.util.ArrayList<>();
@@ -183,6 +183,7 @@ public class MainActivity extends Activity {
         pages[23] = WirdScreen.create(this);
         pages[24] = WallpapersScreen.create(this);
         pages[25] = TafsirScreen.create(this);
+        pages[26] = ContentScreens.favoritesPage(this);
         for (View p : pages) content.addView(p);
 
         final View nav = buildBottomNav();
@@ -499,12 +500,12 @@ public class MainActivity extends Activity {
         String[] gridNames = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي", "الخلفيات",
                 "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
                 "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل",
-                "التفسير"};
+                "التفسير", "المفضلة"};
         int[] gridIcons = {MiniIcon.BEADS, MiniIcon.STAR, MiniIcon.HEART, MiniIcon.CHECK,
                 MiniIcon.IMAGE, MiniIcon.COIN, MiniIcon.BOOK, MiniIcon.HADITH, MiniIcon.STORIES,
                 MiniIcon.MUTTON, MiniIcon.CALENDAR, MiniIcon.QURANDUA, MiniIcon.SALAWAT,
-                MiniIcon.INFO, MiniIcon.CHAT, MiniIcon.TAFSIR};
-        int[] gridTargets = {5, 20, 9, 23, 24, 7, 12, 13, 17, 11, 22, 21, 14, 8, 15, 25};
+                MiniIcon.INFO, MiniIcon.CHAT, MiniIcon.TAFSIR, MiniIcon.BOOKMARK};
+        int[] gridTargets = {5, 20, 9, 23, 24, 7, 12, 13, 17, 11, 22, 21, 14, 8, 15, 25, 26};
 
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);

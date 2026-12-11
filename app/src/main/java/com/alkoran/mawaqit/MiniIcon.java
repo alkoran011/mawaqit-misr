@@ -11,7 +11,8 @@ public class MiniIcon extends android.widget.ImageView {
 
     public static final int BEADS = 0, STAR = 1, HEART = 2, CHECK = 3, IMAGE = 4,
             COIN = 5, BOOK = 6, HADITH = 7, STORIES = 8, MUTTON = 9,
-            CALENDAR = 10, QURANDUA = 11, SALAWAT = 12, INFO = 13, CHAT = 14, TAFSIR = 15;
+            CALENDAR = 10, QURANDUA = 11, SALAWAT = 12, INFO = 13, CHAT = 14, TAFSIR = 15,
+            BOOKMARK = 16;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,6 +98,16 @@ public class MiniIcon extends android.widget.ImageView {
                 path.close();
                 canvas.drawPath(path, p);
                 canvas.drawLine(cx, cy - r * 0.30f, cx, cy + r * 0.85f, p);
+                break;
+            case BOOKMARK:
+                // علامة حفظ: شريط مدبّب من تحت زي فاصل الكتاب
+                path.moveTo(cx - r * 0.55f, cy - r);
+                path.lineTo(cx + r * 0.55f, cy - r);
+                path.lineTo(cx + r * 0.55f, cy + r);
+                path.lineTo(cx, cy + r * 0.35f);
+                path.lineTo(cx - r * 0.55f, cy + r);
+                path.close();
+                canvas.drawPath(path, p);
                 break;
             case TAFSIR:
                 // مصحف مفتوح وعليه سطور: التفسير جنب النص

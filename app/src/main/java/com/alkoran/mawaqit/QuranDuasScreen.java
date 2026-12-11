@@ -80,6 +80,24 @@ public final class QuranDuasScreen {
             ref.setPadding(0, Ui.dp(a, 10), 0, 0);
             card.addView(ref);
 
+            final String favRef = Favs.dua(CATEGORY, d.optString("reference"));
+            LinearLayout actions = Ui.row(a);
+            final TextView save = Ui.text(a, Favs.has(a, favRef) ? "محفوظ ✓" : "حفظ", 11,
+                    Favs.has(a, favRef) ? Ui.MUTED : Ui.GOLD_DEEP, Ui.body(a));
+            save.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+            save.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+            save.setContentDescription("حفظ الدعاء");
+            save.setOnClickListener(v -> {
+                boolean now = Favs.toggle(a, favRef);
+                save.setText(now ? "محفوظ ✓" : "حفظ");
+                save.setTextColor(now ? Ui.MUTED : Ui.GOLD_DEEP);
+            });
+            actions.addView(save);
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            alp.topMargin = Ui.dp(a, 8);
+            card.addView(actions, alp);
+
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = Ui.dp(a, 10);

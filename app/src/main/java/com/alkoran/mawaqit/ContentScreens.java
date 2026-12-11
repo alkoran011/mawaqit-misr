@@ -1078,21 +1078,63 @@ public final class ContentScreens {
         final JSONObject doc = ContentUi.hadiths(a);
         List<String> refs = Favs.all(a);
         if (refs.isEmpty()) {
-            body.addView(Ui.emptyState(a, "مفيش أحاديث محفوظة لسه",
-                    "اضغط «حفظ» على أي حديث وهتلاقيه هنا."));
+            body.addView(Ui.emptyState(a, "مفيش محفوظات لسه",
+                    "اضغط «حفظ» على أي آية أو دعاء أو حديث وهتلاقيه هنا."));
         }
         for (String ref : refs) {
+            String kind = Favs.kind(ref);
             String[] p = ref.split("\\|");
-            if (p.length < 3) continue;
-            int book;
-            try {
-                book = Integer.parseInt(p[1]);
-            } catch (NumberFormatException e) {
+            if (Favs.KIND_AYAH.equals(kind)) {
+                if (p.length < 3) continue;
+                int surah, ayah;
+                try {
+                    surah = Integer.parseInt(p[1]);
+                    ayah = Integer.parseInt(p[2]);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                String head = "سورة " + QuranReader.surahName(a, surah) + "، آية "
+                        + Mushaf.arabic(ayah);
+                String text = QuranReader.ayahTextForDisplay(a, surah + ":" + ayah);
+                if (text == null || text.isEmpty()) continue;
+                body.addView(favTextCard(a, head, text, ref, body));
                 continue;
             }
-            HadithRepo.Item it = HadithRepo.byNumber(a, p[0], book, p[2]);
+            if (Favs.KIND_DUA.equals(kind)) {
+                if (p.length < 3) continue;
+                String category = p[1];
+                String reference = p[2];
+                JSONObject dua = duaByReference(a, category, reference);
+                if (dua == null) continue;
+                body.addView(favTextCard(a, reference, dua.optString("text"), ref, body));
+                continue;
+            }
+            String collection;
+            int book;
+            String number;
+            if (p.length >= 4) {
+                collection = p[1];
+                number = p[3];
+                try {
+                    book = Integer.parseInt(p[2]);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+            } else if (p.length >= 3) {
+                // مفتاح قديم: المجموعة|الكتاب|الرقم
+                collection = p[0];
+                number = p[2];
+                try {
+                    book = Integer.parseInt(p[1]);
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+            HadithRepo.Item it = HadithRepo.byNumber(a, collection, book, number);
             if (it == null) continue;
-            body.addView(favCard(a, it, ref, colName(doc, p[0]), body, host));
+            body.addView(favCard(a, it, ref, colName(doc, collection), body, host));
         }
 
         ScrollView s = new ScrollView(a);
@@ -1102,6 +1144,54 @@ public final class ContentScreens {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         host.addView(page);
         return host;
+    }
+
+    /** دعاء بالقسم والمرجع من duas.json، أو null لو مش موجود. */
+    private static JSONObject duaByReference(Activity a, String category, String reference) {
+        JSONArray cats = ContentUi.array(ContentUi.duas(a), "categories");
+        for (int i = 0; i < cats.length(); i++) {
+            JSONObject cat = cats.optJSONObject(i);
+            if (cat == null || !category.equals(cat.optString("id"))) continue;
+            JSONArray items = ContentUi.array(cat, "items");
+            for (int j = 0; j < items.length(); j++) {
+                JSONObject d = items.optJSONObject(j);
+                if (d != null && reference.equals(d.optString("reference"))) return d;
+            }
+        }
+        return null;
+    }
+
+    /** كارت محفوظ لآية أو دعاء: العنوان والنص وزراري مشاركة وإزالة. */
+    private static View favTextCard(final Activity a, final String head, final String text,
+                                    final String ref, final LinearLayout body) {
+        LinearLayout card = Ui.card(a, false);
+        card.addView(Ui.text(a, head, 12, Ui.GOLD, Ui.body(a)));
+        card.addView(Ui.text(a, text, TextSize.sp(a, 16), Ui.TEXT, Ui.body(a)));
+        LinearLayout row = Ui.row(a);
+        TextView share = Ui.text(a, "مشاركة", 11, Ui.GOLD, Ui.body(a));
+        share.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+        share.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        share.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TEXT, text + "\n\n— " + head + "\n— من تطبيق مواقيتي");
+            a.startActivity(Intent.createChooser(intent, "مشاركة"));
+        });
+        row.addView(share);
+        TextView del = Ui.text(a, "إزالة من المفضلة", 11, Ui.MUTED, Ui.body(a));
+        del.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
+        del.setBackground(Ui.rounded(a, Ui.CARD_ALT, 18, Ui.BORDER, 1));
+        del.setOnClickListener(v -> {
+            Favs.remove(a, ref);
+            body.removeView(card);
+        });
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.leftMargin = Ui.dp(a, 6);
+        row.addView(del, dlp);
+        card.addView(row);
+        card.setLayoutParams(Ui.cardLp(a, 8));
+        return card;
     }
 
     /** اسم مجموعة الحديث من فهرس المحتوى، عشان كل حديث في المفضلة يبان مرجعه. */
