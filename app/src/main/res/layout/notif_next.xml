@@ -38,6 +38,7 @@
             android:id="@+id/notif_chrono"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxLines="1"
             android:textColor="#8A6A20"
             android:textSize="13sp" />
 

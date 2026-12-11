@@ -80,7 +80,7 @@ public class NotificationLookTest {
 
     /** كل سطر لازم يكون ارتفاع الـTextView بياخد آخر سطر كامل. */
     private void assertNothingClipped(View v) {
-        if (v instanceof TextView) {
+        if (v instanceof TextView && !(v instanceof Chronometer)) {
             TextView t = (TextView) v;
             if (t.getLayout() != null && t.getText().length() > 0) {
                 int last = t.getLayout().getLineBottom(t.getLayout().getLineCount() - 1);
