@@ -131,7 +131,7 @@ public final class Mushaf {
         if (hit != null) return hit;
         load(c);
         if (pages == null) return 0;
-        for (int i = pageOfSurah(surah) - 1; i < pages.size(); i++) {
+        for (int i = pageOfSurahLoaded(surah) - 1; i < pages.size(); i++) {
             Page pg = pages.get(i);
             for (Line ln : pg.lines) {
                 for (Word w : ln.words) {
@@ -141,12 +141,23 @@ public final class Mushaf {
                     }
                 }
             }
-            if (pg.number > pageOfSurah(surah) + 40) break;
+            if (pg.number > pageOfSurahLoaded(surah) + 40) break;
         }
         return 0;
     }
 
-    public static int pageOfSurah(int surah) {
+    /**
+     * صفحة أول السورة. لازم تقرا الجدول الأول: قبل كده كانت الخريطة فاضية لأن `load`
+     * ما اتناداتش، فكل سورة كانت بترجع صفحة ١ — يعني اختيار أي سورة كان بيفتح الفاتحة.
+     */
+    public static int pageOfSurah(Context c, int surah) {
+        load(c);
+        Integer p = surahPage.get(surah);
+        return p == null ? 1 : p;
+    }
+
+    /** نسخة داخلية للمكان اللي الجدول فيه متحمّل بالفعل. */
+    private static int pageOfSurahLoaded(int surah) {
         Integer p = surahPage.get(surah);
         return p == null ? 1 : p;
     }

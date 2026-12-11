@@ -456,13 +456,13 @@ public final class MushafScreen {
         String[] labels = new String[surahs.length()];
         for (int i = 0; i < surahs.length(); i++) {
             JSONObject s = surahs.optJSONObject(i);
-            int page = Mushaf.pageOfSurah(i + 1);
+            int page = Mushaf.pageOfSurah(a, i + 1);
             labels[i] = (s == null ? "" : s.optString("name")) + "  —  صفحة " + Mushaf.arabic(page);
         }
         new AlertDialog.Builder(a)
                 .setTitle("فهرس السور")
                 .setItems(labels, (d, which) -> {
-                    current[0] = Mushaf.pageOfSurah(which + 1);
+                    current[0] = Mushaf.pageOfSurah(a, which + 1);
                     QuranReader.setLastPage(a, current[0]);
                     refresh.run();
                 })

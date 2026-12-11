@@ -197,7 +197,7 @@ public final class QuranHub {
             int ayahs = ContentUi.array(s, "ayahs").length();
             labels.add(Mushaf.arabic(i + 1) + ". " + s.optString("name")
                     + " — " + Mushaf.arabic(ayahs) + " آية");
-            pages.add(Mushaf.pageOfSurah(i + 1));
+            pages.add(Mushaf.pageOfSurah(a, i + 1));
         }
         return listPage(a, host, "عرض السورة", labels, pages);
     }

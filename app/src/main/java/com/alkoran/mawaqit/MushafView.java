@@ -742,7 +742,7 @@ public class MushafView extends View {
         ink.setTextAlign(Paint.Align.RIGHT);
         for (Row row : rows) {
             if (row.kind == TITLE) {
-                drawSurahRule(canvas, row);
+                drawSurahTitle(canvas, row);
                 continue;
             }
             ink.setTypeface(quranFont);
@@ -897,6 +897,76 @@ public class MushafView extends View {
             else if (c >= '0' && c <= '9') sb.append((char) ('٠' + (c - '0')));
         }
         return sb.toString();
+    }
+
+    /**
+     * فاصل السورة: اسم السورة جوه إطار مزخرف بخطين، زي المصحف المطبوع، قبل البسملة.
+     * لو الصفحة مالهاش اسم (سطر فاصل قديم) بيرجع للخط الرفيع.
+     */
+    private void drawSurahTitle(Canvas canvas, Row row) {
+        String name = row.source == null || row.source.title == null ? "" : row.source.title.trim();
+        if (name.isEmpty()) {
+            drawSurahRule(canvas, row);
+            return;
+        }
+        if (!name.startsWith("سورة")) name = "سورة " + name;
+
+        float cy = (row.lineTop + row.lineBottom) / 2f;
+        Typeface tf = titleFont != null ? titleFont : quranFont;
+        ink.setTypeface(tf);
+        float size = Math.max(Ui.dp(getContext(), 9), Math.min(titleSize, row.lineBottom - row.lineTop) * 0.78f);
+        ink.setTextSize(size);
+        float tw = ink.measureText(name);
+        float maxW = pageW - 2 * padH - Ui.dp(getContext(), 30);
+        if (tw > maxW && tw > 0f) {
+            size = size * maxW / tw;
+            ink.setTextSize(size);
+            tw = ink.measureText(name);
+        }
+
+        float padX = Ui.dp(getContext(), 13);
+        float h = Math.min(row.lineBottom - row.lineTop, size * 2.0f);
+        float left = pageW / 2f - tw / 2f - padX;
+        float right = pageW / 2f + tw / 2f + padX;
+        float radius = h / 2f;
+
+        // الإطار الخارجي والتاني جواه
+        gold.setStyle(Paint.Style.STROKE);
+        gold.setStrokeWidth(Ui.dp(getContext(), 1.1f));
+        gold.setColor(0xCCE8C46A);
+        box.set(left, cy - h / 2f, right, cy + h / 2f);
+        canvas.drawRoundRect(box, radius, radius, gold);
+        float inset = Ui.dp(getContext(), 2.6f);
+        gold.setStrokeWidth(Ui.dp(getContext(), 0.6f));
+        gold.setColor(0x88E8C46A);
+        box.set(left + inset, cy - h / 2f + inset, right - inset, cy + h / 2f - inset);
+        canvas.drawRoundRect(box, radius - inset, radius - inset, gold);
+
+        // خط رفيع من الإطار لحافّتي الصفحة، ومعين صغير على كل جنب
+        gold.setStrokeWidth(Ui.dp(getContext(), 0.8f));
+        gold.setColor(0x77E8C46A);
+        float gap = Ui.dp(getContext(), 7);
+        canvas.drawLine(padH, cy, left - gap, cy, gold);
+        canvas.drawLine(right + gap, cy, pageW - padH, cy, gold);
+        float r = Ui.dp(getContext(), 2.6f);
+        gold.setStyle(Paint.Style.FILL);
+        for (float x : new float[]{left - gap - r * 1.6f, right + gap + r * 1.6f}) {
+            Path d = new Path();
+            d.moveTo(x, cy - r);
+            d.lineTo(x + r, cy);
+            d.lineTo(x, cy + r);
+            d.lineTo(x - r, cy);
+            d.close();
+            canvas.drawPath(d, gold);
+        }
+
+        // الاسم في النص
+        ink.setColor(0xFFB8892B);
+        ink.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(name, pageW / 2f, cy - (ink.descent() + ink.ascent()) / 2f, ink);
+        ink.setTextAlign(Paint.Align.RIGHT);
+        ink.setTypeface(quranFont);
+        ink.setTextSize(textSize);
     }
 
     /** فاصل السورة: خط ذهبي رفيع بمعين في النص، من غير أي كتابة فوق الآيات. */
