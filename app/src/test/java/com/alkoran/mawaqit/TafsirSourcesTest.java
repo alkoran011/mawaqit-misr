@@ -51,7 +51,9 @@ public class TafsirSourcesTest {
     private static final String[] GRID = {"السبحة", "أسماء الله", "الأدعية", "وردك اليومي",
             "الخلفيات", "الزكاة", "الفقه", "الأحاديث", "قصص الأنبياء", "المتون",
             "تقويم الصلاة", "أدعية قرآنية", "الصلاة على النبي", "من نحن", "التفاعل",
-            "التفسير"};
+            "التفسير",
+            // مكان المفضلة اتضاف آخر الشبكة بقرار محمد: الـ١٥ القديمة ترتيبها مايتغيّرش
+            "المفضلة"};
 
     /** أول كلام ابن كثير في آية الكرسي، منقول من نص المصدر نفسه (quran.com tafsir 14) زي ما التطبيق بيجيبه. */
     private static final String IBN_KATHIR_2_255 =
@@ -113,7 +115,8 @@ public class TafsirSourcesTest {
 
         assertEquals("ترتيب أو عدد أيقونات الرئيسية اتغير", String.join("|", GRID),
                 String.join("|", gridLabels(home)));
-        assertEquals("عدد الأيقونات المرسومة مش ١٦", 16, countMiniIcons(home));
+        assertEquals("عدد الأيقونات المرسومة مش ١٧ (١٥ + التفسير + المفضلة)", 17,
+                countMiniIcons(home));
         assertNull("فيه قسم مصادر زيادة في الرئيسية", findText(home, "مصادر التفسير"));
         assertNull("فيه مصدر تاني اتحط جانب الأيقونات", findText(home, "تفسير الطبري"));
 
