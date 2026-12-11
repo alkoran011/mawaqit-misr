@@ -47,11 +47,42 @@ public final class UnifiedSearch {
 
     private UnifiedSearch() {}
 
-    /** كل النتايج بالترتيب: آيات، أحاديث، فقه، أدعية، متون، قصص. perKind = أقصى عدد لكل قسم. */
+    /**
+     * كل النتايج بالترتيب: آيات، أحاديث، فقه، أدعية، متون، قصص. perKind = أقصى عدد لكل قسم.
+     * بنجرّب الكلمة زي ما هي وبـ«ال» وبدونها، وبعدين بنشيل المكرر: «الصلاة» تلاقي «صلاة»
+     * و«صلاة» تلاقي «الصلاة»، من غير ما نحوّر الكلمة نفسها.
+     */
     public static List<Hit> search(Context c, String query, int perKind) {
-        List<Hit> out = new ArrayList<>();
         String q = norm(query);
+        List<Hit> out = new ArrayList<>();
         if (q.length() < 2) return out;
+        List<String> keys = new ArrayList<>();
+        for (String v : variants(q)) {
+            for (Hit h : searchOne(c, v, perKind)) {
+                String key = h.kind + "|" + h.title + "|" + h.text;
+                if (keys.contains(key)) continue;
+                keys.add(key);
+                out.add(h);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * صور البحث. «ال» بتتضاف لو الكلمة مش بادئة بيها، وبتتشال لو بادئة بيها وباقيها ٣ حروف
+     * على الأقل — عشان «الله» و«الذي» اللام فيهم أصلية مش أداة تعريف، فمابنشيلهاش.
+     */
+    static String[] variants(String q) {
+        if (q == null || q.isEmpty()) return new String[0];
+        if (q.startsWith("ال") && q.length() >= 5) {
+            return new String[]{q, q.substring(2)};
+        }
+        return new String[]{q, "ال" + q};
+    }
+
+    /** بحث بصورة واحدة من صور الكلمة. */
+    private static List<Hit> searchOne(Context c, String q, int perKind) {
+        List<Hit> out = new ArrayList<>();
         out.addAll(quran(c, q, perKind));
         out.addAll(hadith(c, q, perKind));
         out.addAll(fiqh(c, q, perKind));
