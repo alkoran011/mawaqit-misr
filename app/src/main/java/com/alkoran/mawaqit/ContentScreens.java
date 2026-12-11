@@ -1106,7 +1106,10 @@ public final class ContentScreens {
                 String reference = p[2];
                 JSONObject dua = duaByReference(a, category, reference);
                 if (dua == null) continue;
-                body.addView(favTextCard(a, reference, dua.optString("text"), ref, body));
+                // «دعاء» مكتوبة صريحة: مرجع الدعاء شكله زي مرجع الآية، فبدونها الكارت
+                // بيتقري كآية محفوظة مش دعاء.
+                body.addView(favTextCard(a, "دعاء من القرآن — " + reference,
+                        dua.optString("text"), ref, body));
                 continue;
             }
             String collection;
