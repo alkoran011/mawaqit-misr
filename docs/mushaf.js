@@ -128,6 +128,24 @@ var Mushaf = (function () {
     var lbl = document.getElementById("page-label");
     if (lbl) lbl.textContent = "صفحة " + ar(current) + " من ٦٠٤";
     fillSurahSelect();
+    syncSurahSelect();
+  }
+
+  /* القائمة اللي فوق تعكس السورة اللي الصفحة الحالية جواها:
+     آخر سورة بدايتها قبل الصفحة أو عليها. */
+  function syncSurahSelect() {
+    var sel = document.getElementById("surah");
+    if (!sel || !surahPages) return;
+    var best = null;
+    Object.keys(surahPages).forEach(function (s) {
+      var pg = surahPages[s];
+      if (pg <= current && (best === null || pg > surahPages[best])) best = s;
+    });
+    var idx = 0;
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].getAttribute("data-surah") === String(best)) { idx = i; break; }
+    }
+    sel.selectedIndex = idx;
   }
 
   /* كل سطر من ملف الصفحة لازم يطلع سطر واحد بعرض العمود زي التطبيق:
@@ -141,6 +159,7 @@ var Mushaf = (function () {
     svg.setAttribute("aria-hidden", "true");
     var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
     use.setAttribute("href", "#rosette");
+    use.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "#rosette");  // سفاري القديم
     svg.appendChild(use);
     var num = document.createElement("b");
     num.textContent = numText;
@@ -195,11 +214,12 @@ var Mushaf = (function () {
     var sel = document.getElementById("surah");
     if (!sel || sel.options.length) return;
     var o0 = document.createElement("option");
-    o0.value = ""; o0.textContent = "اختار سورة";
+    o0.value = ""; o0.textContent = "اختار سورة"; o0.setAttribute("data-surah", "");
     sel.appendChild(o0);
     Object.keys(surahPages).sort(function (a, b) { return a - b; }).forEach(function (s) {
       var o = document.createElement("option");
       o.value = String(surahPages[s]);
+      o.setAttribute("data-surah", s);
       o.textContent = "سورة " + (surahNames[parseInt(s, 10) - 1] || s);
       sel.appendChild(o);
     });
