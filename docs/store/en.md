@@ -21,7 +21,7 @@ No banners, no interstitials, no rewarded ads, no ads library in the app at all.
 • The full Quran: 114 surahs, 6,236 ayahs in the Uthmani text on the 604-page Madani layout, with the Muyassar tafsir for every ayah, last-position bookmark, a mark, and ayah sharing.
 • Recitation (12 Hafs reciters): each ayah is downloaded once and kept on the device, then plays offline. While it plays, the ayah being recited is highlighted on the page and the page follows along.
 • Hadith: 7 collections, 35,982 full texts bundled offline, with book and chapter indexes and search.
-• Fiqh: 19 books on worship.
+• Fiqh: 21 books on worship, including «فقه المرأة» and «فتاوى المرأة».
 • Adhkar (29 sections) and duas (145 in 10 categories), each with its source.
 • Poetry matns with a classical commentary (Ibn Aqil on the Alfiyya).
 • Stories: 6 sections, every text quoted from its named source.
@@ -30,7 +30,7 @@ No banners, no interstitials, no rewarded ads, no ads library in the app at all.
 • A sources and licences page with the licence texts as they are.
 
 **Internet**
-All core content ships inside the app and works offline. The network is used for two things only: downloading recitation audio (kept on the device after the first play) and the community posts section. No personal data is sent, no ads, no tracking.
+All core content ships inside the app and works offline. The network is used for one thing only: downloading recitation audio (kept on the device after the first play, then it plays offline). No personal data is sent, no ads, no tracking.
 
 **Privacy in short**
 No account, no sign-up, no ads, no tracking. Location stays on the device, used only to compute prayer times and the qibla. Privacy policy: https://alkoran011.github.io/mawaqit-misr/privacy.html

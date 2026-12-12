@@ -4,8 +4,8 @@ An offline Android app and web page for prayer times in Egypt, computed on the
 device with the Egyptian General Authority of Survey method (Fajr 19.5°, Isha 17.5°).
 
 - `app/` — Android app, Java, no third-party libraries. It declares the INTERNET
-  permission only for the optional recitation audio and the community posts section;
-  prayer times, the mushaf and adhkar are read from files inside the APK and work offline.
+  permission for one thing only: downloading the optional recitation audio. Prayer
+  times, the mushaf and adhkar are read from files inside the APK and work offline.
 - `docs/` — the web version (installable PWA), published with GitHub Pages: prayer times,
   qibla, the full 604-page mushaf and adhkar, all computed/read on the device and cached
   by a service worker so they work offline after the first visit. The web version has no
