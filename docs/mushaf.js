@@ -43,11 +43,12 @@ var Mushaf = (function () {
       } else if (kind === "B") {
         cur.push({ kind: "B", bismillah: payload });
       } else if (kind === "W") {
-        var words = payload.split("\u0001").map(function (tok) {
+        var toks = payload.split("\u0001").map(function (tok) {
           var t = tok.split("\u0002");
-          return t[0] || "";
-        }).filter(function (w) { return w.length > 0; });
-        cur.push({ kind: "W", words: words });
+          var w = t[0] || "";
+          return { text: w, ayah: w.charAt(0) === "\u06DD" };
+        }).filter(function (w) { return w.text.length > 0; });
+        cur.push({ kind: "W", tokens: toks });
       }
     }
   }
@@ -91,7 +92,24 @@ var Mushaf = (function () {
       } else {
         var p = document.createElement("p");
         p.className = "mline";
-        p.textContent = row.words.join(" ");
+        row.tokens.forEach(function (tok, i) {
+          if (tok.ayah) {
+            var mark = document.createElement("span");
+            mark.className = "ay";
+            var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute("viewBox", "0 0 40 40");
+            svg.setAttribute("aria-hidden", "true");
+            var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+            use.setAttribute("href", "#rosette");
+            svg.appendChild(use);
+            var num = document.createElement("b");
+            num.textContent = tok.text.slice(1);
+            mark.appendChild(svg); mark.appendChild(num);
+            p.appendChild(mark);
+          } else {
+            p.appendChild(document.createTextNode((i ? " " : "") + tok.text));
+          }
+        });
         box.appendChild(p);
       }
     });

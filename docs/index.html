@@ -71,6 +71,11 @@
   .mline{font-family:"AmiriQuran",serif;font-size:20px;line-height:2.15;text-align:justify;
          text-align-last:justify;word-spacing:.06em;margin:0}
   .mline.b{color:var(--gold);font-size:19px;text-align:center;text-align-last:center}
+  .ay{position:relative;display:inline-block;width:1.35em;height:1.35em;vertical-align:-.34em;margin:0 .1em}
+  .ay svg{width:100%;height:100%;fill:rgba(232,196,106,.16);stroke:#B8892B;stroke-width:1.5;
+          stroke-linejoin:round}
+  .ay b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        font:700 .6em/1 "Segoe UI",Tahoma,sans-serif;color:#6B4E12}
   .mframe{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0;
           border:1px solid var(--gold2);border-radius:999px;padding:6px 10px;background:var(--card2)}
   .mframe .nm{font-family:"AmiriBold",serif;font-size:19px;color:var(--gold)}
@@ -83,6 +88,7 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rosette" viewBox="0 0 40 40"><path d="M20.00,1.00 L25.09,7.71 L33.44,6.56 L32.29,14.91 L39.00,20.00 L32.29,25.09 L33.44,33.44 L25.09,32.29 L20.00,39.00 L14.91,32.29 L6.56,33.44 L7.71,25.09 L1.00,20.00 L7.71,14.91 L6.56,6.56 L14.91,7.71 Z"/></symbol></svg>
 <header>
   <h1>مواقيتي</h1>
   <p>مواقيت الصلاة والقبلة والمصحف — كل حاجة بتتحسب على جهازك</p>
@@ -148,8 +154,8 @@
   <button data-tab="adhkar"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="3.2" r="1.5"/><circle cx="20.2" cy="9.2" r="1.5"/><circle cx="17" cy="19.2" r="1.5"/><circle cx="7" cy="19.2" r="1.5"/><circle cx="3.8" cy="9.2" r="1.5"/></svg></span>الأذكار</button>
 </nav>
 
-<script src="prayer.js?v=20261212c"></script>
-<script src="mushaf.js?v=20261212c"></script>
-<script src="app.js?v=20261212c"></script>
+<script src="prayer.js?v=20261212d"></script>
+<script src="mushaf.js?v=20261212d"></script>
+<script src="app.js?v=20261212d"></script>
 </body>
 </html>
