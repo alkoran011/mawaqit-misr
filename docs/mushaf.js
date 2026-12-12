@@ -113,6 +113,10 @@ var Mushaf = (function () {
         box.appendChild(p);
       }
     });
+    fitLines(box);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { fitLines(box); });
+    }
     var foot = document.createElement("div");
     foot.className = "mfoot";
     foot.textContent = "الصفحة " + ar(current);
@@ -120,6 +124,33 @@ var Mushaf = (function () {
     var lbl = document.getElementById("page-label");
     if (lbl) lbl.textContent = "صفحة " + ar(current) + " من ٦٠٤";
     fillSurahSelect();
+  }
+
+  /* كل سطر من ملف الصفحة لازم يطلع سطر واحد بعرض العمود زي التطبيق:
+     بنقيس أطول سطر في الصفحة ونصغّر الخط لحد ما يدخل، وبعد كده الضبط على الطرفين
+     بيوزّع الكلمات على العرض من غير ما سطر يتكسّر لجزيرتين. */
+  function fitLines(box) {
+    var ps = box.querySelectorAll(".mline");
+    if (!ps.length) return;
+    var cs = window.getComputedStyle(box);
+    var inner = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (!(inner > 0)) return;
+    var meas = document.createElement("span");
+    meas.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;";
+    box.appendChild(meas);
+    var base = parseFloat(window.getComputedStyle(ps[0]).fontSize) || 20;
+    meas.style.fontSize = base + "px";
+    meas.style.fontFamily = window.getComputedStyle(ps[0]).fontFamily;
+    var maxW = 0;
+    for (var i = 0; i < ps.length; i++) {
+      meas.innerHTML = ps[i].innerHTML;
+      if (meas.offsetWidth > maxW) maxW = meas.offsetWidth;
+    }
+    box.removeChild(meas);
+    var size = base;
+    if (maxW > inner && maxW > 0) size = base * inner / maxW;
+    size = Math.max(11, Math.min(24, size));
+    for (var j = 0; j < ps.length; j++) ps[j].style.fontSize = size.toFixed(2) + "px";
   }
 
   function fillSurahSelect() {
@@ -150,6 +181,14 @@ var Mushaf = (function () {
       if (sel.value) render(sel.value);
     });
   }
+
+  var rt = null;
+  window.addEventListener("resize", function () {
+    if (rt) clearTimeout(rt);
+    rt = setTimeout(function () {
+      if (pages) render(current);
+    }, 250);
+  });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
   else bind();

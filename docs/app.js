@@ -92,7 +92,8 @@
       box.appendChild(el);
     }
     $("next-name").textContent = NAMES[np.index];
-    $("next-time").textContent = clock(np.at % 86400000 / 60000);
+    var nd = new Date(np.at);
+    $("next-time").textContent = clock(nd.getHours() * 60 + nd.getMinutes());
     $("next-left").textContent = leftText(np.at - now.getTime());
     var off = tzHours(now);
     $("tz-note").textContent = "الحساب: الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥°، العشاء ١٧٫٥°) • "
