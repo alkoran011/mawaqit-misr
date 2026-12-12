@@ -151,17 +151,18 @@ var Mushaf = (function () {
   function fitLines(box) {
     var ps = box.querySelectorAll(".mline");
     if (!ps.length) return;
+    for (var z = 0; z < ps.length; z++) ps[z].style.fontSize = "";  // ارجع للمقاس الأصلي قبل أي قياس
     var cs = window.getComputedStyle(box);
     var inner = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (!(inner > 0)) return;
-    var meas = document.createElement("span");
-    meas.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;";
-    box.appendChild(meas);
     var first = window.getComputedStyle(ps[0]);
     var base = parseFloat(first.fontSize) || 20;
+    var meas = document.createElement("span");
+    meas.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;";
     meas.style.fontSize = base + "px";
     meas.style.fontFamily = first.fontFamily;
     meas.style.fontWeight = first.fontWeight;
+    box.appendChild(meas);
     var maxW = 0;
     for (var i = 0; i < ps.length; i++) {
       meas.innerHTML = ps[i].innerHTML;
@@ -169,24 +170,25 @@ var Mushaf = (function () {
       if (mw > maxW) maxW = mw;
     }
     box.removeChild(meas);
-    var size = base;
-    if (maxW > inner && maxW > 0) size = base * (inner - 1) / maxW;
+    var size = (maxW > inner && maxW > 0) ? base * (inner - 1) / maxW : base;
     size = Math.max(10, Math.min(24, size));
     var apply = function (sz) {
       for (var j = 0; j < ps.length; j++) ps[j].style.fontSize = sz.toFixed(2) + "px";
     };
     apply(size);
-    /* شبكة أمان: لو أي سطر لسه متكسّر نصغّر شوية لحد ما يستقيم */
-    for (var k = 0; k < 8; k++) {
+    /* شبكة أمان: لو أي سطر لسه طالع في أكتر من سطر واحد نصغّر شوية (بنقيس عدد السطور بالطول) */
+    for (var k = 0; k < 10; k++) {
       var wrapped = false;
       for (var q = 0; q < ps.length; q++) {
-        if (ps[q].scrollHeight > ps[q].clientHeight + 1) { wrapped = true; break; }
+        var lh = parseFloat(window.getComputedStyle(ps[q]).lineHeight) || 1;
+        if (ps[q].getBoundingClientRect().height > lh * 1.4) { wrapped = true; break; }
       }
       if (!wrapped) break;
-      size *= 0.95;
+      size *= 0.97;
       apply(size);
     }
   }
+
 
 
   function fillSurahSelect() {
