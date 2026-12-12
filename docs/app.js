@@ -162,7 +162,10 @@
     ctx.beginPath(); ctx.arc(cx + Math.sin(qa) * (r - 22), cy - Math.cos(qa) * (r - 22), 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#1A1A1A"; ctx.font = "bold 15px Segoe UI, Tahoma, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("الكعبة", cx + Math.sin(qa) * (r - 52), cy - Math.cos(qa) * (r - 52));
+    /* الاسم جنب رأس السهم مش فوقه: إزاحة عمودية على اتجاه القبلة */
+    ctx.fillText("الكعبة",
+      cx + Math.sin(qa) * (r - 52) + Math.cos(qa) * 26,
+      cy - Math.cos(qa) * (r - 52) + Math.sin(qa) * 26);
     ctx.fillStyle = "#B8892B"; ctx.font = "bold 13px Segoe UI, Tahoma, sans-serif";
     ctx.fillText("ش", cx, cy - r + 18);
     ctx.fillText("ج", cx + r - 18, cy);
