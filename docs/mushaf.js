@@ -10,6 +10,10 @@ var Mushaf = (function () {
   var loading = null;
   var current = 1;
 
+  function ar(s) {
+    return String(s).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; });
+  }
+
   function parse(raw) {
     pages = {};
     surahPages = {};
@@ -93,10 +97,10 @@ var Mushaf = (function () {
     });
     var foot = document.createElement("div");
     foot.className = "mfoot";
-    foot.textContent = "الصفحة " + current;
+    foot.textContent = "الصفحة " + ar(current);
     box.appendChild(foot);
     var lbl = document.getElementById("page-label");
-    if (lbl) lbl.textContent = "صفحة " + current + " من ٦٠٤";
+    if (lbl) lbl.textContent = "صفحة " + ar(current) + " من ٦٠٤";
     fillSurahSelect();
   }
 

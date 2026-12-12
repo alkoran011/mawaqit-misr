@@ -1,6 +1,6 @@
 /* service worker: القشرة والبيانات بتتخزّن، فالمصحف والمواقيت بيشتغلوا أوفلاين
    بعد أول فتح. أي طلب تاني بيتمشي على الشبكة عادي. */
-var CACHE = "mawaqit-v1";
+var CACHE = "mawaqit-v2";
 var SHELL = [
   "./", "index.html", "app.js", "prayer.js", "mushaf.js",
   "manifest.webmanifest", "fonts/AmiriQuran.ttf", "fonts/amiri_bold.ttf",
@@ -24,18 +24,29 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
-  e.respondWith(
-    caches.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type !== "opaque") {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      }).catch(function () {
-        return caches.match("index.html");
-      });
-    })
-  );
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  var isPage = req.mode === "navigate" || /\.html$/.test(url.pathname) || url.pathname.slice(-1) === "/";
+  if (isPage) {
+    // الصفحة: الشبكة الأول (عشان التحديثات توصل)، والكاش لو مفيش نت
+    e.respondWith(fetch(req).then(function (res) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) { return hit || caches.match("index.html"); });
+    }));
+    return;
+  }
+  // الملفات الثابتة والبيانات: الكاش الأول
+  e.respondWith(caches.match(req).then(function (hit) {
+    if (hit) return hit;
+    return fetch(req).then(function (res) {
+      if (res && res.status === 200) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    });
+  }));
 });

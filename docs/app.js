@@ -35,12 +35,16 @@
   })();
 
   function $(id) { return document.getElementById(id); }
+  /* الأرقام عربية هندية زي التطبيق في كل حاجة، ما عدا عدّاد الصلاة القادمة */
+  function ar(s) {
+    return String(s).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; });
+  }
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function clock(mins) {
     var m = Math.round(((mins % 1440) + 1440) % 1440);
     var h = Math.floor(m / 60), mm = m % 60;
     var h12 = h % 12; if (h12 === 0) h12 = 12;
-    return h12 + ":" + pad(mm) + (h < 12 ? " ص" : " م");
+    return ar(h12 + ":" + pad(mm) + (h < 12 ? " ص" : " م"));
   }
   function tzHours(d) { return -d.getTimezoneOffset() / 60; }
 
@@ -70,9 +74,9 @@
   function leftText(ms) {
     var mins = Math.max(0, Math.floor(ms / 60000));
     var h = Math.floor(mins / 60), m = mins % 60;
-    if (h <= 0) return "باقي " + m + " دقيقة";
-    if (m === 0) return "باقي " + h + " ساعة";
-    return "باقي " + h + " س " + m + " د";
+    if (h <= 0) return "باقي " + ar(m) + " د";
+    if (m === 0) return "باقي " + ar(h) + " س";
+    return "باقي " + ar(h) + " س " + ar(m) + " د";
   }
 
   function renderTimes() {
@@ -82,7 +86,6 @@
     var box = $("times");
     box.innerHTML = "";
     for (var i = 0; i < 6; i++) {
-      if (i === PrayerCalc.SUNRISE) continue;
       var el = document.createElement("div");
       el.className = "t" + (i === np.index ? " on" : "");
       el.innerHTML = '<div class="n">' + NAMES[i] + '</div><div class="c">' + clock(t[i]) + '</div>';
@@ -93,7 +96,27 @@
     $("next-left").textContent = leftText(np.at - now.getTime());
     var off = tzHours(now);
     $("tz-note").textContent = "الحساب: الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥°، العشاء ١٧٫٥°) • "
-      + place.name + " • توقيت جهازك " + (off >= 0 ? "+" : "") + off + " س";
+      + place.name + " • توقيت جهازك " + ar((off >= 0 ? "+" : "") + off) + " س";
+    renderDate(now);
+  }
+
+  /* التاريخ الهجري بتقويم أم القرى زي التطبيق (HijrahDate)، والميلادي جنبه */
+  function renderDate(now) {
+    var el = $("date-line");
+    if (!el) return;
+    var g, h;
+    try {
+      g = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
+    } catch (e) {
+      g = "";
+    }
+    try {
+      h = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura",
+        { day: "numeric", month: "long", year: "numeric" }).format(now);
+    } catch (e) {
+      h = "";
+    }
+    el.textContent = h ? (g ? h + " — " + g : h) : g;
   }
 
   function fillCities() {
@@ -149,14 +172,15 @@
   function renderQibla() {
     bearing = PrayerCalc.qibla(place.lat, place.lon);
     var km = PrayerCalc.distanceKm(place.lat, place.lon, 21.4225, 39.8262);
-    var txt = "اتجاه القبلة من " + place.name + ": " + bearing.toFixed(1) + "° من الشمال الحقيقي";
+    var txt = "اتجاه القبلة من " + place.name + ": "
+      + ar(bearing.toFixed(1)).replace(".", "٫") + "° من الشمال الحقيقي";
     if (heading !== null) {
       var diff = ((bearing - heading) % 360 + 360) % 360;
-      txt += " • بوصلة الجهاز: " + Math.round(heading) + "° • لف الموبايل " +
-        (diff > 180 ? "-" : "+") + Math.round(diff > 180 ? 360 - diff : diff) + "°";
+      txt += " • بوصلة الجهاز: " + ar(Math.round(heading)) + "° • لف الموبايل " +
+        ar((diff > 180 ? "-" : "+") + Math.round(diff > 180 ? 360 - diff : diff)) + "°";
     }
     $("qmeta").textContent = txt;
-    $("qmeta").textContent += " • المسافة إلى مكة " + Math.round(km) + " كم";
+    $("qmeta").textContent += " • المسافة إلى مكة " + ar(Math.round(km)) + " كم";
     drawCompass();
   }
 
@@ -233,7 +257,7 @@
       }
       if (it.count && it.count > 1) {
         var c = document.createElement("div");
-        c.className = "cnt"; c.textContent = "التكرار: " + it.count;
+        c.className = "cnt"; c.textContent = "التكرار: " + ar(it.count);
         card.appendChild(c);
       }
       box.appendChild(card);
