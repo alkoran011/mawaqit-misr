@@ -92,22 +92,26 @@ var Mushaf = (function () {
       } else {
         var p = document.createElement("p");
         p.className = "mline";
+        /* كل كلمة وعلامة آيتها في وحدة واحدة ما تتكسرش: العلامة عمرها ما تقف لوحدها في سطر */
+        var grp = null;
         row.tokens.forEach(function (tok, i) {
           if (tok.ayah) {
-            var mark = document.createElement("span");
-            mark.className = "ay";
-            var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-            svg.setAttribute("viewBox", "0 0 40 40");
-            svg.setAttribute("aria-hidden", "true");
-            var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-            use.setAttribute("href", "#rosette");
-            svg.appendChild(use);
-            var num = document.createElement("b");
-            num.textContent = tok.text.slice(1);
-            mark.appendChild(svg); mark.appendChild(num);
-            p.appendChild(mark);
+            var mark = ayahEl(tok.text.slice(1));
+            if (grp) {
+              grp.appendChild(document.createTextNode("\u00a0"));
+              grp.appendChild(mark);
+            } else {
+              grp = document.createElement("span");
+              grp.className = "w";
+              grp.appendChild(mark);
+              p.appendChild(grp);
+            }
           } else {
-            p.appendChild(document.createTextNode((i ? " " : "") + tok.text));
+            if (i) p.appendChild(document.createTextNode(" "));
+            grp = document.createElement("span");
+            grp.className = "w";
+            grp.textContent = tok.text;
+            p.appendChild(grp);
           }
         });
         box.appendChild(p);
@@ -129,6 +133,21 @@ var Mushaf = (function () {
   /* كل سطر من ملف الصفحة لازم يطلع سطر واحد بعرض العمود زي التطبيق:
      بنقيس أطول سطر في الصفحة ونصغّر الخط لحد ما يدخل، وبعد كده الضبط على الطرفين
      بيوزّع الكلمات على العرض من غير ما سطر يتكسّر لجزيرتين. */
+  function ayahEl(numText) {
+    var mark = document.createElement("span");
+    mark.className = "ay";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 40 40");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#rosette");
+    svg.appendChild(use);
+    var num = document.createElement("b");
+    num.textContent = numText;
+    mark.appendChild(svg); mark.appendChild(num);
+    return mark;
+  }
+
   function fitLines(box) {
     var ps = box.querySelectorAll(".mline");
     if (!ps.length) return;
@@ -136,22 +155,39 @@ var Mushaf = (function () {
     var inner = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     if (!(inner > 0)) return;
     var meas = document.createElement("span");
-    meas.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;";
+    meas.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;";
     box.appendChild(meas);
-    var base = parseFloat(window.getComputedStyle(ps[0]).fontSize) || 20;
+    var first = window.getComputedStyle(ps[0]);
+    var base = parseFloat(first.fontSize) || 20;
     meas.style.fontSize = base + "px";
-    meas.style.fontFamily = window.getComputedStyle(ps[0]).fontFamily;
+    meas.style.fontFamily = first.fontFamily;
+    meas.style.fontWeight = first.fontWeight;
     var maxW = 0;
     for (var i = 0; i < ps.length; i++) {
       meas.innerHTML = ps[i].innerHTML;
-      if (meas.offsetWidth > maxW) maxW = meas.offsetWidth;
+      var mw = meas.getBoundingClientRect().width;
+      if (mw > maxW) maxW = mw;
     }
     box.removeChild(meas);
     var size = base;
-    if (maxW > inner && maxW > 0) size = base * inner / maxW;
-    size = Math.max(11, Math.min(24, size));
-    for (var j = 0; j < ps.length; j++) ps[j].style.fontSize = size.toFixed(2) + "px";
+    if (maxW > inner && maxW > 0) size = base * (inner - 1) / maxW;
+    size = Math.max(10, Math.min(24, size));
+    var apply = function (sz) {
+      for (var j = 0; j < ps.length; j++) ps[j].style.fontSize = sz.toFixed(2) + "px";
+    };
+    apply(size);
+    /* شبكة أمان: لو أي سطر لسه متكسّر نصغّر شوية لحد ما يستقيم */
+    for (var k = 0; k < 8; k++) {
+      var wrapped = false;
+      for (var q = 0; q < ps.length; q++) {
+        if (ps[q].scrollHeight > ps[q].clientHeight + 1) { wrapped = true; break; }
+      }
+      if (!wrapped) break;
+      size *= 0.95;
+      apply(size);
+    }
   }
+
 
   function fillSurahSelect() {
     var sel = document.getElementById("surah");

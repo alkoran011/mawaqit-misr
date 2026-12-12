@@ -137,23 +137,30 @@
   function drawCompass() {
     var cv = $("compass"), ctx = cv.getContext("2d");
     var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8;
+    var az = heading === null ? 0 : heading;
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#FBF6E9"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = "#E6DCC6"; ctx.lineWidth = 2; ctx.stroke();
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-((heading === null ? 0 : heading) * Math.PI / 180));
+    /* التدرّج والجهات بيتلفّوا مع الهاتف: فوق = الناحية اللي الموبايل متّجه ناحيتها */
     for (var a = 0; a < 360; a += 15) {
-      var rad = a * Math.PI / 180, len = (a % 90 === 0) ? 14 : 7;
+      var rad = (a - az) * Math.PI / 180, len = (a % 90 === 0) ? 14 : 7;
       ctx.strokeStyle = a % 90 === 0 ? "#B8892B" : "#D9CFB6";
       ctx.lineWidth = a % 90 === 0 ? 2 : 1;
       ctx.beginPath();
-      ctx.moveTo(Math.sin(rad) * (r - 4), -Math.cos(rad) * (r - 4));
-      ctx.lineTo(Math.sin(rad) * (r - 4 - len), -Math.cos(rad) * (r - 4 - len));
+      ctx.moveTo(cx + Math.sin(rad) * (r - 4), cy - Math.cos(rad) * (r - 4));
+      ctx.lineTo(cx + Math.sin(rad) * (r - 4 - len), cy - Math.cos(rad) * (r - 4 - len));
       ctx.stroke();
     }
-    ctx.restore();
-    var qa = (bearing - (heading === null ? 0 : heading)) * Math.PI / 180;
+    /* الجهات الأربع بنفس ترتيب التطبيق: ٠ شمال (فوق) ١ شرق (يمين) ٢ جنوب (تحت) ٣ غرب (شمال) */
+    var card = ["شمال", "شرق", "جنوب", "غرب"];
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var i = 0; i < 4; i++) {
+      var ca = (i * 90 - az) * Math.PI / 180;
+      ctx.font = (i === 0 ? "bold 13px " : "13px ") + "Segoe UI, Tahoma, sans-serif";
+      ctx.fillStyle = i === 0 ? "#B8892B" : "#6B6B6B";
+      ctx.fillText(card[i], cx + Math.sin(ca) * (r - 24), cy - Math.cos(ca) * (r - 24));
+    }
+    var qa = (bearing - az) * Math.PI / 180;
     ctx.strokeStyle = "#2E7D4F"; ctx.lineWidth = 5; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.sin(qa) * (r - 30), cy - Math.cos(qa) * (r - 30));
@@ -166,11 +173,6 @@
     ctx.fillText("الكعبة",
       cx + Math.sin(qa) * (r - 52) + Math.cos(qa) * 26,
       cy - Math.cos(qa) * (r - 52) + Math.sin(qa) * 26);
-    ctx.fillStyle = "#B8892B"; ctx.font = "bold 13px Segoe UI, Tahoma, sans-serif";
-    ctx.fillText("ش", cx, cy - r + 18);
-    ctx.fillText("ج", cx + r - 18, cy);
-    ctx.fillText("ق", cx, cy + r - 18);
-    ctx.fillText("غ", cx - r + 18, cy);
   }
 
   function renderQibla() {
