@@ -1,0 +1,136 @@
+/* المصحف في الويب: بيقرا نفس ملف تخطيط الصفحات اللي في تطبيق أندرويد
+   (content/quran-pages.txt) — ٦٠٤ صفحة، كل سطر زي ما هو، وفاصل اسم السورة
+   بعرض عمود الآيات زي النسخة الجديدة. قراءة بس، من غير أي نص مكتوب هنا. */
+var Mushaf = (function () {
+  'use strict';
+
+  var pages = null;          // { pageNo: [ {kind, title, bismillah, words[]}, ... ] }
+  var surahPages = null;     // { surahNo: pageNo }
+  var surahNames = null;     // [ "الفاتحة", ... ] بالترتيب
+  var loading = null;
+  var current = 1;
+
+  function parse(raw) {
+    pages = {};
+    surahPages = {};
+    surahNames = [];
+    var lines = raw.split("\n");
+    var cur = null;
+    for (var i = 0; i < lines.length; i++) {
+      var row = lines[i];
+      if (!row) continue;
+      if (row.charAt(0) === "#") {
+        var h = row.split("\t");
+        if (h.length >= 3 && h[0] === "#surah") {
+          var s = parseInt(h[1], 10), p = parseInt(h[2], 10);
+          if (!isNaN(s) && !isNaN(p)) surahPages[s] = p;
+        }
+        continue;
+      }
+      var f = row.split("\t");
+      if (f.length < 4) continue;
+      var pageNo = parseInt(f[0], 10), kind = f[2], payload = f[3];
+      if (isNaN(pageNo)) continue;
+      if (!pages[pageNo]) { pages[pageNo] = []; cur = pages[pageNo]; }
+      cur = pages[pageNo];
+      if (kind === "T") {
+        cur.push({ kind: "T", title: payload });
+        if (surahNames.indexOf(payload) < 0) surahNames.push(payload);
+      } else if (kind === "B") {
+        cur.push({ kind: "B", bismillah: payload });
+      } else if (kind === "W") {
+        var words = payload.split("\u0001").map(function (tok) {
+          var t = tok.split("\u0002");
+          return t[0] || "";
+        }).filter(function (w) { return w.length > 0; });
+        cur.push({ kind: "W", words: words });
+      }
+    }
+  }
+
+  function load(cb) {
+    if (pages) { cb(); return; }
+    if (loading) { loading.push(cb); return; }
+    loading = [cb];
+    fetch("data/quran-pages.txt").then(function (r) { return r.text(); }).then(function (raw) {
+      parse(raw);
+      var q = loading; loading = null;
+      q.forEach(function (f) { f(); });
+    }).catch(function () {
+      var box = document.getElementById("mushaf");
+      if (box) box.innerHTML = '<p class="mline">تعذّر تحميل المصحف — افتح الصفحة مرة تانية وأنت متصل.</p>';
+    });
+  }
+
+  function render(page) {
+    current = Math.max(1, Math.min(604, parseInt(page, 10) || 1));
+    try { localStorage.setItem("mawaqit.page", String(current)); } catch (e) {}
+    var box = document.getElementById("mushaf");
+    var rows = pages[current];
+    box.innerHTML = "";
+    if (!rows) { box.innerHTML = '<p class="mline">الصفحة مش موجودة</p>'; return; }
+    rows.forEach(function (row) {
+      if (row.kind === "T") {
+        var frame = document.createElement("div");
+        frame.className = "mframe";
+        var d1 = document.createElement("span"); d1.className = "dm"; d1.textContent = "◆";
+        var nm = document.createElement("span"); nm.className = "nm";
+        nm.textContent = /^سورة/.test(row.title) ? row.title : "سورة " + row.title;
+        var d2 = document.createElement("span"); d2.className = "dm"; d2.textContent = "◆";
+        frame.appendChild(d1); frame.appendChild(nm); frame.appendChild(d2);
+        box.appendChild(frame);
+      } else if (row.kind === "B") {
+        var b = document.createElement("p");
+        b.className = "mline b";
+        b.textContent = row.bismillah;
+        box.appendChild(b);
+      } else {
+        var p = document.createElement("p");
+        p.className = "mline";
+        p.textContent = row.words.join(" ");
+        box.appendChild(p);
+      }
+    });
+    var foot = document.createElement("div");
+    foot.className = "mfoot";
+    foot.textContent = "الصفحة " + current;
+    box.appendChild(foot);
+    var lbl = document.getElementById("page-label");
+    if (lbl) lbl.textContent = "صفحة " + current + " من ٦٠٤";
+    fillSurahSelect();
+  }
+
+  function fillSurahSelect() {
+    var sel = document.getElementById("surah");
+    if (!sel || sel.options.length) return;
+    var o0 = document.createElement("option");
+    o0.value = ""; o0.textContent = "اختار سورة";
+    sel.appendChild(o0);
+    Object.keys(surahPages).sort(function (a, b) { return a - b; }).forEach(function (s) {
+      var o = document.createElement("option");
+      o.value = String(surahPages[s]);
+      o.textContent = "سورة " + (surahNames[parseInt(s, 10) - 1] || s);
+      sel.appendChild(o);
+    });
+  }
+
+  function open(page) {
+    load(function () { render(page); });
+  }
+
+  function bind() {
+    var prev = document.getElementById("prev"), next = document.getElementById("next");
+    var sel = document.getElementById("surah"), first = document.getElementById("jump-first");
+    if (prev) prev.addEventListener("click", function () { render(current - 1); });
+    if (next) next.addEventListener("click", function () { render(current + 1); });
+    if (first) first.addEventListener("click", function () { render(1); });
+    if (sel) sel.addEventListener("change", function () {
+      if (sel.value) render(sel.value);
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+
+  return { open: open, render: render, page: function () { return current; } };
+})();

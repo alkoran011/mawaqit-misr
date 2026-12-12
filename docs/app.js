@@ -1,0 +1,298 @@
+/* مواقيتي — ويب آب: المواقيت والقبلة والأذكار.
+   كل الحساب على الجهاز، مفيش أي طلب شبكة غير تحميل الملفات الثابتة.
+   المواقيت بتتحسب بدالة PrayerCalc نفسها اللي في تطبيق أندرويد. */
+(function () {
+  'use strict';
+
+  var CITIES = [
+    ["القاهرة", 30.0444, 31.2357], ["الجيزة", 30.0131, 31.2089], ["الإسكندرية", 31.2001, 29.9187],
+    ["المنصورة", 31.0409, 31.3785], ["طنطا", 30.7865, 31.0004], ["الزقازيق", 30.5877, 31.5020],
+    ["بنها", 30.4667, 31.1833], ["شبين الكوم", 30.5503, 31.0099], ["دمنهور", 31.0341, 30.4682],
+    ["كفر الشيخ", 31.1107, 30.9388], ["دمياط", 31.4165, 31.8133], ["بورسعيد", 31.2653, 32.3019],
+    ["الإسماعيلية", 30.5965, 32.2715], ["السويس", 29.9668, 32.5498], ["الفيوم", 29.3084, 30.8428],
+    ["بني سويف", 29.0661, 31.0994], ["المنيا", 28.1099, 30.7503], ["أسيوط", 27.1809, 31.1837],
+    ["سوهاج", 26.5569, 31.6948], ["قنا", 26.1551, 32.7160], ["الأقصر", 25.6872, 32.6396],
+    ["أسوان", 24.0889, 32.8998], ["الغردقة", 27.2579, 33.8116], ["شرم الشيخ", 27.9158, 34.3300],
+    ["مرسى مطروح", 31.3543, 27.2373], ["العريش", 31.1316, 33.7984], ["الخارجة", 25.4514, 30.5464],
+    ["ميت غمر", 30.7167, 31.2500]
+  ];
+  var NAMES = ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"];
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem("mawaqit." + k); return v === null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem("mawaqit." + k, v); } catch (e) {} }
+  };
+  var place = { name: store.get("city", "القاهرة"), lat: 30.0444, lon: 31.2357 };
+  (function initPlace() {
+    var saved = store.get("lat", null), savedLon = store.get("lon", null);
+    if (saved !== null && savedLon !== null) {
+      place.lat = parseFloat(saved); place.lon = parseFloat(savedLon);
+      place.name = store.get("city", place.name);
+      return;
+    }
+    for (var i = 0; i < CITIES.length; i++) {
+      if (CITIES[i][0] === place.name) { place.lat = CITIES[i][1]; place.lon = CITIES[i][2]; return; }
+    }
+  })();
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function clock(mins) {
+    var m = Math.round(((mins % 1440) + 1440) % 1440);
+    var h = Math.floor(m / 60), mm = m % 60;
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + pad(mm) + (h < 12 ? " ص" : " م");
+  }
+  function tzHours(d) { return -d.getTimezoneOffset() / 60; }
+
+  /* ---------- المواقيت ---------- */
+  function todayTimes(now) {
+    var d = now || new Date();
+    return PrayerCalc.times(d.getFullYear(), d.getMonth() + 1, d.getDate(),
+      place.lat, place.lon, tzHours(d), 0);
+  }
+
+  function nextPrayer(now) {
+    var d = now || new Date();
+    var t = todayTimes(d);
+    var midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+    var i;
+    for (i = 0; i < 6; i++) {
+      if (i === PrayerCalc.SUNRISE) continue;
+      var at = midnight + Math.round(t[i] * 60000);
+      if (at > d.getTime()) return { index: i, at: at };
+    }
+    var tomorrow = new Date(midnight + 86400000);
+    var t2 = PrayerCalc.times(tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate(),
+      place.lat, place.lon, tzHours(tomorrow), 0);
+    return { index: PrayerCalc.FAJR, at: midnight + 86400000 + Math.round(t2[PrayerCalc.FAJR] * 60000) };
+  }
+
+  function leftText(ms) {
+    var mins = Math.max(0, Math.floor(ms / 60000));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h <= 0) return "باقي " + m + " دقيقة";
+    if (m === 0) return "باقي " + h + " ساعة";
+    return "باقي " + h + " س " + m + " د";
+  }
+
+  function renderTimes() {
+    var now = new Date();
+    var t = todayTimes(now);
+    var np = nextPrayer(now);
+    var box = $("times");
+    box.innerHTML = "";
+    for (var i = 0; i < 6; i++) {
+      if (i === PrayerCalc.SUNRISE) continue;
+      var el = document.createElement("div");
+      el.className = "t" + (i === np.index ? " on" : "");
+      el.innerHTML = '<div class="n">' + NAMES[i] + '</div><div class="c">' + clock(t[i]) + '</div>';
+      box.appendChild(el);
+    }
+    $("next-name").textContent = NAMES[np.index];
+    $("next-time").textContent = clock(np.at % 86400000 / 60000);
+    $("next-left").textContent = leftText(np.at - now.getTime());
+    var off = tzHours(now);
+    $("tz-note").textContent = "الحساب: الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥°، العشاء ١٧٫٥°) • "
+      + place.name + " • توقيت جهازك " + (off >= 0 ? "+" : "") + off + " س";
+  }
+
+  function fillCities() {
+    var sel = $("city");
+    sel.innerHTML = "";
+    CITIES.forEach(function (c) {
+      var o = document.createElement("option");
+      o.value = c[0]; o.textContent = c[0];
+      if (c[0] === place.name) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  /* ---------- القبلة ---------- */
+  var bearing = 0, heading = null, compassOn = false;
+
+  function drawCompass() {
+    var cv = $("compass"), ctx = cv.getContext("2d");
+    var w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 8;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#FBF6E9"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#E6DCC6"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-((heading === null ? 0 : heading) * Math.PI / 180));
+    for (var a = 0; a < 360; a += 15) {
+      var rad = a * Math.PI / 180, len = (a % 90 === 0) ? 14 : 7;
+      ctx.strokeStyle = a % 90 === 0 ? "#B8892B" : "#D9CFB6";
+      ctx.lineWidth = a % 90 === 0 ? 2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.sin(rad) * (r - 4), -Math.cos(rad) * (r - 4));
+      ctx.lineTo(Math.sin(rad) * (r - 4 - len), -Math.cos(rad) * (r - 4 - len));
+      ctx.stroke();
+    }
+    ctx.restore();
+    var qa = (bearing - (heading === null ? 0 : heading)) * Math.PI / 180;
+    ctx.strokeStyle = "#2E7D4F"; ctx.lineWidth = 5; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.sin(qa) * (r - 30), cy - Math.cos(qa) * (r - 30));
+    ctx.stroke();
+    ctx.fillStyle = "#B8892B";
+    ctx.beginPath(); ctx.arc(cx + Math.sin(qa) * (r - 22), cy - Math.cos(qa) * (r - 22), 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1A1A1A"; ctx.font = "bold 15px Segoe UI, Tahoma, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("الكعبة", cx + Math.sin(qa) * (r - 52), cy - Math.cos(qa) * (r - 52));
+    ctx.fillStyle = "#B8892B"; ctx.font = "bold 13px Segoe UI, Tahoma, sans-serif";
+    ctx.fillText("ش", cx, cy - r + 18);
+    ctx.fillText("ج", cx + r - 18, cy);
+    ctx.fillText("ق", cx, cy + r - 18);
+    ctx.fillText("غ", cx - r + 18, cy);
+  }
+
+  function renderQibla() {
+    bearing = PrayerCalc.qibla(place.lat, place.lon);
+    var km = PrayerCalc.distanceKm(place.lat, place.lon, 21.4225, 39.8262);
+    var txt = "اتجاه القبلة من " + place.name + ": " + bearing.toFixed(1) + "° من الشمال الحقيقي";
+    if (heading !== null) {
+      var diff = ((bearing - heading) % 360 + 360) % 360;
+      txt += " • بوصلة الجهاز: " + Math.round(heading) + "° • لف الموبايل " +
+        (diff > 180 ? "-" : "+") + Math.round(diff > 180 ? 360 - diff : diff) + "°";
+    }
+    $("qmeta").textContent = txt;
+    $("qmeta").textContent += " • المسافة إلى مكة " + Math.round(km) + " كم";
+    drawCompass();
+  }
+
+  function enableCompass() {
+    if (typeof DeviceOrientationEvent === "undefined") {
+      $("qnote").textContent = "المتصفح ده مابيدعمش حسّاس الاتجاه — الزاوية فوق كافية.";
+      return;
+    }
+    var start = function () {
+      window.addEventListener("deviceorientationabsolute", onOrient, true);
+      window.addEventListener("deviceorientation", onOrient, true);
+      compassOn = true;
+      $("compass-on").classList.add("hidden");
+      $("qnote").textContent = "لو البوصلة بتلف غلط، قرّب الموبايل من حاجة معدنية مرة واحدة أو حرّكه على شكل ٨.";
+    };
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function (state) {
+        if (state === "granted") start();
+        else $("qnote").textContent = "المتصفح رفض إذن البوصلة — الزاوية الرقمية فوق هي المرجع.";
+      }).catch(function () {
+        $("qnote").textContent = "مفيش إذن بوصلة — الزاوية الرقمية فوق هي المرجع.";
+      });
+    } else {
+      start();
+    }
+  }
+
+  function onOrient(e) {
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number") h = e.webkitCompassHeading;
+    else if (typeof e.alpha === "number") h = 360 - e.alpha;
+    if (h === null) return;
+    heading = h;
+    renderQibla();
+  }
+
+  /* ---------- الأذكار ---------- */
+  var adhkar = null;
+
+  function loadAdhkar() {
+    if (adhkar) { renderAdhkar(); return; }
+    fetch("data/adhkar.json").then(function (r) { return r.json(); }).then(function (d) {
+      adhkar = d;
+      var sel = $("adhkar-cat");
+      sel.innerHTML = "";
+      (d.sections || []).forEach(function (s, i) {
+        var o = document.createElement("option");
+        o.value = String(i); o.textContent = s.title || s.id;
+        sel.appendChild(o);
+      });
+      renderAdhkar();
+    }).catch(function () {
+      $("adhkar").innerHTML = '<div class="card">تعذّر تحميل الأذكار — جرّب تفتح الصفحة مرة تانية وأنت متصل.</div>';
+    });
+  }
+
+  function renderAdhkar() {
+    if (!adhkar) return;
+    var idx = parseInt($("adhkar-cat").value || "0", 10) || 0;
+    var sec = (adhkar.sections || [])[idx];
+    var box = $("adhkar");
+    box.innerHTML = "";
+    if (!sec) return;
+    (sec.items || []).forEach(function (it) {
+      var card = document.createElement("div");
+      card.className = "card dhikr";
+      var txt = document.createElement("div");
+      txt.className = "txt"; txt.textContent = it.text || "";
+      card.appendChild(txt);
+      if (it.reference) {
+        var ref = document.createElement("div");
+        ref.className = "ref"; ref.textContent = it.reference;
+        card.appendChild(ref);
+      }
+      if (it.count && it.count > 1) {
+        var c = document.createElement("div");
+        c.className = "cnt"; c.textContent = "التكرار: " + it.count;
+        card.appendChild(c);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  /* ---------- التنقل ---------- */
+  function showTab(name) {
+    ["times", "qibla", "mushaf", "adhkar"].forEach(function (t) {
+      $("s-" + t).classList.toggle("on", t === name);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+      b.classList.toggle("on", b.getAttribute("data-tab") === name);
+    });
+    if (name === "qibla") renderQibla();
+    if (name === "adhkar") loadAdhkar();
+    if (name === "mushaf") Mushaf.open(store.get("page", "1"));
+    store.set("tab", name);
+  }
+
+  /* ---------- التشغيل ---------- */
+  function init() {
+    fillCities();
+    $("city").addEventListener("change", function (e) {
+      var n = e.target.value;
+      for (var i = 0; i < CITIES.length; i++) {
+        if (CITIES[i][0] === n) {
+          place = { name: n, lat: CITIES[i][1], lon: CITIES[i][2] };
+          store.set("city", n); store.set("lat", String(place.lat)); store.set("lon", String(place.lon));
+        }
+      }
+      renderTimes(); renderQibla();
+    });
+    $("locate").addEventListener("click", function () {
+      if (!navigator.geolocation) { $("tz-note").textContent = "المتصفح مابيدعمش تحديد الموقع."; return; }
+      navigator.geolocation.getCurrentPosition(function (p) {
+        place = { name: "موقعي", lat: p.coords.latitude, lon: p.coords.longitude };
+        store.set("city", "موقعي");
+        store.set("lat", String(place.lat)); store.set("lon", String(place.lon));
+        renderTimes(); renderQibla();
+      }, function () {
+        $("tz-note").textContent = "تعذّر تحديد الموقع — بنستخدم المدينة المختارة.";
+      }, { timeout: 8000 });
+    });
+    $("compass-on").addEventListener("click", enableCompass);
+    $("adhkar-cat").addEventListener("change", renderAdhkar);
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"), function (b) {
+      b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); });
+    });
+
+    renderTimes();
+    setInterval(renderTimes, 1000);
+    showTab(store.get("tab", "times"));
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
