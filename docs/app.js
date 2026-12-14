@@ -328,8 +328,18 @@
         reloaded = true;
         location.reload();
       });
+      var nudge = function (w) { try { w.postMessage({ type: "skip" }); } catch (e) {} };
       navigator.serviceWorker.register("sw.js").then(function (reg) {
-        if (reg && reg.update) reg.update();
+        if (!reg) return;
+        if (reg.waiting) nudge(reg.waiting);
+        reg.addEventListener("updatefound", function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener("statechange", function () {
+            if (w.state === "installed" && navigator.serviceWorker.controller) nudge(w);
+          });
+        });
+        if (reg.update) reg.update();
       }).catch(function () {});
     }
   }

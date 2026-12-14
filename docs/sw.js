@@ -21,6 +21,12 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+/* لو نسخة جديدة استنت في الدور، الصفحة بتقولها تاخد الدور فورًا (بدل ما تفضل مستنية
+   لحد ما كل التابات تتقفل، وده اللي كان بيخلّي حد يفضل على كود قديم). */
+self.addEventListener("message", function (e) {
+  if (e.data && e.data.type === "skip") self.skipWaiting();
+});
+
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return;
