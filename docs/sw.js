@@ -1,6 +1,6 @@
 /* service worker: القشرة والبيانات بتتخزّن، فالمصحف والمواقيت بيشتغلوا أوفلاين
    بعد أول فتح. أي طلب تاني بيتمشي على الشبكة عادي. */
-var CACHE = "mawaqit-v4";
+var CACHE = "mawaqit-v5";
 var SHELL = [
   "./", "index.html", "app.js", "prayer.js", "mushaf.js", "stats.js",
   "manifest.webmanifest", "fonts/AmiriQuran.ttf", "fonts/amiri_bold.ttf",
@@ -38,7 +38,18 @@ self.addEventListener("fetch", function (e) {
     }));
     return;
   }
-  // الملفات الثابتة والبيانات: الكاش الأول
+  // الكود (js) والمانيفست: الشبكة الأول، والكاش لو مفيش نت — عشان محدش يعلق على نسخة قديمة
+  if (/\.(?:js|webmanifest)$/i.test(url.pathname)) {
+    e.respondWith(fetch(req).then(function (res) {
+      if (res && res.status === 200) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () { return caches.match(req); }));
+    return;
+  }
+  // البيانات والخطوط والأيقونات: الكاش الأول (كبيرة ومابتتغيرش)
   e.respondWith(caches.match(req).then(function (hit) {
     if (hit) return hit;
     return fetch(req).then(function (res) {

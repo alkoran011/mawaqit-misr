@@ -319,7 +319,18 @@
     showTab(store.get("tab", "times"));
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+      /* الـservice worker بيحدّث نفسه: نسأل عن نسخة جديدة كل فتح، ولو النسخة الجديدة مسكت
+         الصفحة بنعمل reload مرة واحدة — عشان محدش يفضل شغال على كود قديم من الكاش. */
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadController || reloaded) return;
+        reloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        if (reg && reg.update) reg.update();
+      }).catch(function () {});
     }
   }
 
