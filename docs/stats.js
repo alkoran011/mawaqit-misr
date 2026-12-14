@@ -60,6 +60,7 @@ var Stats = (function () {
   }
 
   function start() {
+    if (off) return;   /* ?nocount=1: ما بيكتبش حتى علامة الجلسة، فما بيأثرش على أي عدّ تاني */
     /* زيارة: مرة واحدة في كل جلسة */
     if (!ses('visited')) { ses('visited', '1'); hit('visits'); }
     /* فتح */
