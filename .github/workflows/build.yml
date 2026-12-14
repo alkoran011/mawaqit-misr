@@ -65,25 +65,29 @@ jobs:
             app/build/outputs/bundle/release/*.aab
             alarm-report.md
 
+      # كل بناء بياخد ريليز لوحده بترقيمه (b1474)، ومفيش أي حذف لأي أصل —
+      # عشان عدّاد التحميل يفضل تراكمي على كل نسخة. اللينك الثابت للمستخدم
+      # بقى releases/latest/download/mawaqit-latest.apk (بيشاور على آخر ريليز).
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
-          # 1.9.0 -> 1.9 عشان الـtag والاسم الثابت يفضلوا زي ما هما (v1.9.0 / mawaqity-1.9.apk)
-          case "$V" in
-            *.*.*) SHORT="${V%.*}" ;;
-            *) SHORT="$V" ;;
-          esac
-          TAG="v${SHORT}.0"
-          # اسم ثابت للنسخة: لينك التحميل مبيتغيرش مع كل تشغيل
-          cp app/build/outputs/apk/release/*.apk "/tmp/mawaqity-${SHORT}.apk"
-          echo "release $TAG"
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" \
-            app/build/outputs/apk/release/*.apk \
-            "/tmp/mawaqity-${SHORT}.apk" \
-            app/build/outputs/bundle/release/*.aab \
-            alarm-report.md \
-            --title "مواقيتي $V — بيتا" \
-            --notes-file CHANGELOG.md
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+          CODE=$(basename "$APK" | sed -n 's/^mawaqity-\([0-9]*\)-release\.apk$/\1/p')
+          if [ -z "$CODE" ]; then CODE="$GITHUB_RUN_NUMBER"; fi
+          TAG="b${CODE}"
+          cp "$APK" "/tmp/mawaqit-latest.apk"
+          echo "release $TAG (versionCode $CODE, versionName $V)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # إعادة تشغيل لنفس الرقم: نرفع فوق الملفات الموجودة بس، من غير حذف الريليز
+            gh release upload "$TAG" "$APK" "$AAB" /tmp/mawaqit-latest.apk alarm-report.md --clobber
+          else
+            gh release create "$TAG" \
+              "$APK" "$AAB" /tmp/mawaqit-latest.apk alarm-report.md \
+              --title "بناء ${CODE} — مواقيتي ${V}" \
+              --notes-file CHANGELOG.md
+          fi
+          echo "permalink: https://github.com/${{ github.repository }}/releases/download/${TAG}/$(basename "$APK")"
+          echo "stable:   https://github.com/${{ github.repository }}/releases/latest/download/mawaqit-latest.apk"
