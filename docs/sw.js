@@ -1,8 +1,8 @@
 /* service worker: القشرة والبيانات بتتخزّن، فالمصحف والمواقيت بيشتغلوا أوفلاين
    بعد أول فتح. أي طلب تاني بيتمشي على الشبكة عادي. */
-var CACHE = "mawaqit-v3";
+var CACHE = "mawaqit-v4";
 var SHELL = [
-  "./", "index.html", "app.js", "prayer.js", "mushaf.js",
+  "./", "index.html", "app.js", "prayer.js", "mushaf.js", "stats.js",
   "manifest.webmanifest", "fonts/AmiriQuran.ttf", "fonts/amiri_bold.ttf",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png",
   "data/adhkar.json", "data/quran-pages.txt"
