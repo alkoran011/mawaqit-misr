@@ -3,6 +3,8 @@ package com.alkoran.mawaqit;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
 
 /**
  * سؤال أول تشغيل: صوت الأذان. بيتسأل مرة واحدة بس، وبعد كده الاختيار بيفضل من الإعدادات.
@@ -35,6 +37,44 @@ public final class FirstRun {
         } else {
             PrayerScheduler.setDeviceSound(c);
         }
+    }
+
+    /** سؤال إذن الإشعارات بيتسأل مرة واحدة بس، ولو رفض ما بنسألش تاني. */
+    public static final String KEY_NOTIF_ASKED = "notif_asked";
+
+    public static boolean notificationsAsked(Context c) {
+        return PrayerScheduler.prefs(c).getBoolean(KEY_NOTIF_ASKED, false);
+    }
+
+    static void markNotificationsAsked(Context c) {
+        PrayerScheduler.prefs(c).edit().putBoolean(KEY_NOTIF_ASKED, true).apply();
+    }
+
+    /** أندرويد ١٣+ بس، والإذن لسه مش ممنوح، وما سألناش قبل كده. */
+    public static boolean shouldAskNotifications(Activity a) {
+        if (Build.VERSION.SDK_INT < 33) return false;
+        if (notificationsAsked(a)) return false;
+        return a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * أول تشغيل: نشرح ليه محتاجين إذن الإشعارات قبل ما نطلبه.
+     * العلامة بتتكتب قبل الطلب، فلو المستخدم رفض مش هنسأله تاني.
+     */
+    public static void askNotificationsIfFirstRun(final Activity a) {
+        if (a.isFinishing() || !shouldAskNotifications(a)) return;
+        markNotificationsAsked(a);
+        new AlertDialog.Builder(a)
+                .setTitle("تنبيه وقت الصلاة")
+                .setMessage("عشان مواقيتي ينبهك في وقت كل صلاة، محتاج إذن الإشعارات.\n\n"
+                        + "الحساب كله بيحصل على جهازك، ومفيش أي بيانات بتطلع من التطبيق. "
+                        + "وتقدر تقفله في أي وقت من إعدادات الموبايل.")
+                .setPositiveButton("اسمح بالإشعارات", (d, w) -> a.requestPermissions(
+                        new String[]{"android.permission.POST_NOTIFICATIONS"},
+                        MainActivity.REQ_NOTIFICATIONS))
+                .setNegativeButton("مش دلوقتي", null)
+                .show();
     }
 
     /** شاشة أول تشغيل: أذان التطبيق / نغمة الجهاز / بدون صوت. */

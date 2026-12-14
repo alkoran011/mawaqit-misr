@@ -49,7 +49,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_LOCATION = 7;
-    private static final int REQ_NOTIFICATIONS = 8;
+    public static final int REQ_NOTIFICATIONS = 8;
     private static final int REQ_SOUND_FILE = 9;
     private static final int REQ_RINGTONE = 10;
     private static final String PREFS = "mawaqit";
@@ -101,6 +101,7 @@ public class MainActivity extends Activity {
     private TextView soundLabel, methodButton;
     private final Button[] preButtons = new Button[6];
     private final TextView[] offsetViews = new TextView[6];
+    private final Button[] soundButtons = new Button[6];
     private Toggle masterSwitch;
     private LinearLayout adhanCheckBox;
     private Button reciterButton;
@@ -143,6 +144,7 @@ public class MainActivity extends Activity {
         AdhkarReminders.schedule(this);
         handleIntent(getIntent());
         FirstRun.showSoundChoiceIfFirstRun(this);
+        FirstRun.askNotificationsIfFirstRun(this);
     }
 
     // ------------------------------------------------------------------ shell
@@ -1085,14 +1087,28 @@ public class MainActivity extends Activity {
         body.addView(masterRow);
 
         for (final int index : PRAYER_INDEXES) {
-            body.addView(toggleRow(index == PrayerCalc.SUNRISE
+            LinearLayout row = toggleRow(index == PrayerCalc.SUNRISE
                     ? "الشروق (تنبيه بطلوع الشمس، من غير أذان)"
                     : PRAYERS[index], PrayerScheduler.prayerOn(this, index), (t, checked) -> {
                 PrayerScheduler.setPrayerOn(this, index, checked);
                 if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
                 MawaqitWidget.refreshAll(this);
                 refreshBells();
-            }));
+            });
+            if (index != PrayerCalc.SUNRISE) {
+                // صوت/صامت لكل صلاة لوحدها (الشروق مش صلاة فمالهاش أذان)
+                boolean silent = PrayerScheduler.prayerSilent(this, index);
+                Button snd = smallButton(silent ? "صامت" : "صوت");
+                snd.setTextSize(12);
+                snd.setTextColor(silent ? Ui.MUTED : Ui.GOLD);
+                snd.setOnClickListener(v -> togglePrayerSound(index));
+                LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                slp.setMarginStart(Ui.dp(this, 8));
+                row.addView(snd, slp);
+                soundButtons[index] = snd;
+            }
+            body.addView(row);
         }
 
         body.addView(toggleRow("إشعار ثابت بالصلاة القادمة",
@@ -1441,6 +1457,20 @@ public class MainActivity extends Activity {
 
     private String preLabel(int minutes) {
         return minutes == 0 ? "بدون" : minutes + " د";
+    }
+
+    /** صوت/صامت لكل صلاة لوحدها. */
+    private void togglePrayerSound(int index) {
+        boolean silent = !PrayerScheduler.prayerSilent(this, index);
+        PrayerScheduler.setPrayerSilent(this, index, silent);
+        Button b = soundButtons[index];
+        if (b != null) {
+            b.setText(silent ? "صامت" : "صوت");
+            b.setTextColor(silent ? Ui.MUTED : Ui.GOLD);
+        }
+        Toast.makeText(this, silent
+                ? "صلاة " + PRAYERS[index] + " بقت صامتة — إشعار من غير صوت"
+                : "صلاة " + PRAYERS[index] + " بقت بصوت", Toast.LENGTH_SHORT).show();
     }
 
     private void cyclePre(int index) {

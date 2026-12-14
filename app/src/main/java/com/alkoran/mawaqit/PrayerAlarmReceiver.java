@@ -17,6 +17,10 @@ public class PrayerAlarmReceiver extends BroadcastReceiver {
             if (index == PrayerCalc.SUNRISE) {
                 // الشروق مش صلاة: تنبيه بنغمة عادية، مفيش أذان
                 PrayerScheduler.showSunrise(context);
+            } else if (PrayerScheduler.prayerSilent(context, index)) {
+                // صلاة مختار لها «صامت»: إشعار بس، من غير خدمة أذان ولا صوت
+                PrayerScheduler.noteAdhan(context, "silent");
+                PrayerScheduler.showNow(context, index, pre, preMin);
             } else {
                 // الأذان بيتشغّل من التطبيق نفسه (خدمة في المقدمة) عشان يكمّل لآخره ويطلع على
                 // مسار المنبه. لو النظام رفض تشغيل الخدمة، بنرجع للإشعار العادي بصوته.

@@ -85,6 +85,18 @@ public final class PrayerScheduler {
         return PrayerCalc.METHOD_NAMES[m];
     }
 
+    /** صامت لكل صلاة لوحدها: الإشعار بيظهر من غير صوت ولا اهتزاز. */
+    public static final String KEY_SILENT = "prayer_silent_";
+    public static final String CHANNEL_SILENT = "prayer_silent";
+
+    public static boolean prayerSilent(Context ctx, int index) {
+        return prefs(ctx).getBoolean(KEY_SILENT + index, false);
+    }
+
+    public static void setPrayerSilent(Context ctx, int index, boolean silent) {
+        prefs(ctx).edit().putBoolean(KEY_SILENT + index, silent).apply();
+    }
+
     public static boolean masterOn(Context ctx) {
         return prefs(ctx).getBoolean(KEY_MASTER, false);
     }
@@ -257,7 +269,7 @@ public final class PrayerScheduler {
         int gen = prefs(ctx).getInt(KEY_CHANNEL_GEN, 0);
         for (int g = 0; g <= gen; g++) {
             String suffix = g == 0 ? "" : "_g" + g;
-            for (String base : new String[]{CHANNEL, CHANNEL_FAJR, CHANNEL_NEXT, CHANNEL_SUNRISE}) {
+            for (String base : new String[]{CHANNEL, CHANNEL_FAJR, CHANNEL_NEXT, CHANNEL_SUNRISE, CHANNEL_SILENT}) {
                 try { nm.deleteNotificationChannel(base + suffix); } catch (Exception ignored) { }
             }
         }
@@ -291,6 +303,15 @@ public final class PrayerScheduler {
         fajr.setSound(sound, attrs);
         fajr.setBypassDnd(bypass);
         nm.createNotificationChannel(fajr);
+
+        // قناة صامتة: للصلوات اللي المستخدم مختار لها «صامت» — الإشعار بيظهر من غير صوت
+        NotificationChannel quiet = new NotificationChannel(channelId(ctx, CHANNEL_SILENT),
+                "تنبيه صامت", NotificationManager.IMPORTANCE_DEFAULT);
+        quiet.setDescription("إشعار صلاة من غير صوت — للصلوات اللي مختار لها «صامت»");
+        quiet.setSound(null, null);
+        quiet.enableVibration(false);
+        quiet.setShowBadge(true);
+        nm.createNotificationChannel(quiet);
 
         // إشعار الصلاة القادمة: صامت وما بيزعجش، عشان يفضل في الشريط من غير صوت ولا اهتزاز
         NotificationChannel next = new NotificationChannel(channelId(ctx, CHANNEL_NEXT), "الصلاة القادمة",
@@ -473,8 +494,9 @@ public final class PrayerScheduler {
                 ? "بعد " + preMin + " دقيقة — " + time + " • " + city(ctx)
                 : city(ctx) + " — " + time;
 
+        boolean silent = prayerSilent(ctx, index);
         Notification.Builder b = (Build.VERSION.SDK_INT >= 26)
-                ? new Notification.Builder(ctx, channelFor(ctx, index))
+                ? new Notification.Builder(ctx, silent ? channelId(ctx, CHANNEL_SILENT) : channelFor(ctx, index))
                 : new Notification.Builder(ctx);
         b.setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
@@ -484,7 +506,10 @@ public final class PrayerScheduler {
                 .setCategory(pre ? Notification.CATEGORY_REMINDER : Notification.CATEGORY_ALARM)
                 .setPriority(pre ? Notification.PRIORITY_DEFAULT : Notification.PRIORITY_MAX)
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
-        if (!pre) {
+        if (silent) {
+            // صامت: مفيش شاشة أذان فوق القفل ومفيش صوت — إشعار عادي بس
+            b.setPriority(Notification.PRIORITY_DEFAULT);
+        } else if (!pre) {
             // full-screen intent: the adhan screen comes up over the lock screen like a call.
             b.setFullScreenIntent(content, true);
         }
