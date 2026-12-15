@@ -85,15 +85,22 @@
     var np = nextPrayer(now);
     var box = $("times");
     box.innerHTML = "";
+    /* بعد العشاء الصلاة الجاية هي فجر بكرة، ومفيش خلية في جدول النهاردة تخصها —
+       فما بنعلّمش على أي خلية، والكارت بيقول «(غدًا)» زي التطبيق بالظبط. */
+    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    var tomorrowNext = np.at >= midnight + 86400000;
     for (var i = 0; i < 6; i++) {
       var el = document.createElement("div");
-      el.className = "t" + (i === np.index ? " on" : "");
+      el.className = "t" + (i === np.index && !tomorrowNext ? " on" : "");
       el.innerHTML = '<div class="n">' + NAMES[i] + '</div><div class="c">' + clock(t[i]) + '</div>';
       box.appendChild(el);
     }
-    $("next-name").textContent = NAMES[np.index];
+    $("next-name").textContent = NAMES[np.index] + (tomorrowNext ? " (غدًا)" : "");
     var nd = new Date(np.at);
-    $("next-time").textContent = clock(nd.getHours() * 60 + nd.getMinutes());
+    /* نفس تنسيق الجدول بالظبط: clock() بتقرّب الدقايق، فلازم نمرر الدقايق بالثواني
+       كسر عشري — قبل كده كنا بنمرر دقايق صحيحة (بدون ثواني) فالكارت كان بيقص
+       الدقيقة بينما الشبكة بتقرّب، فيختلفوا دقيقة على أي وقت ثوانيه ٣٠ أو أكتر. */
+    $("next-time").textContent = clock(nd.getHours() * 60 + nd.getMinutes() + nd.getSeconds() / 60);
     $("next-left").textContent = leftText(np.at - now.getTime());
     var off = tzHours(now);
     $("tz-note").textContent = "الحساب: الهيئة المصرية العامة للمساحة (الفجر ١٩٫٥°، العشاء ١٧٫٥°) • "
