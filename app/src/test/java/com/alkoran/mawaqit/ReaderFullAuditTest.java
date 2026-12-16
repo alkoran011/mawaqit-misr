@@ -172,37 +172,119 @@ public class ReaderFullAuditTest {
         assertEquals("عدد صفحات المصحف", 604, Mushaf.PAGES);
     }
 
-    /** ٥) نص المصحف اللي بيرسمه التطبيق مقابل quran.json (تقرير، مش تصليح). */
-    @Test
-    public void mushafWordsMatchTheQuranFile() throws Exception {
-        JSONArray surahs = new JSONObject(ContentUi.read(ctx(), "content/quran.json"))
-                .getJSONArray("surahs");
-        int matched = 0, different = 0;
-        List<String> first = new ArrayList<>();
-        for (int s = 1; s <= 114; s++) {
+    /* ---------- مقارنة النص نفسه: حروف بس، من غير علامات وقف ولا أرقام آيات ---------- */
+
+    /** الحروف فقط: من غير تشكيل ولا علامات وقف ولا تطويل. */
+    private static String letters(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x064B && c <= 0x065F) continue;   // تشكيل
+            if (c == 0x0670 || (c >= 0x0653 && c <= 0x0655)) continue;
+            if (c >= 0x06D6 && c <= 0x06ED) continue;   // علامات صغيرة ووقف
+            if (c == 0x0640) continue;                  // تطويل
+            sb.append(c);
+        }
+        return sb.toString().trim();
+    }
+
+    /** كلمات الآيات من quran.json في نطاق، بحروف بس (البسملة في أول السورة بتتشال). */
+    private static List<String> quranWords(JSONArray surahs, int fromSurah, int fromAyah,
+                                           int toSurah, int toAyah) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (int s = fromSurah; s <= toSurah; s++) {
             JSONArray ayahs = surahs.getJSONObject(s - 1).getJSONArray("ayahs");
-            List<String> ref = new ArrayList<>();
-            for (int a = 0; a < ayahs.length(); a++) {
-                for (String w : ayahs.getJSONObject(a).getString("text").trim().split("\\s+")) {
-                    if (!w.isEmpty()) ref.add(w);
+            int a0 = s == fromSurah ? fromAyah : 1;
+            int a1 = s == toSurah ? toAyah : ayahs.length();
+            for (int a = a0; a <= a1; a++) {
+                String text = ayahs.getJSONObject(a - 1).getString("text").trim();
+                // quran.json بيحط البسملة جوه أول آية من السورة (ما عدا الفاتحة والتوبة)
+                if (a == 1 && s != 1 && s != 9 && text.startsWith("بِسْمِ")) {
+                    int space = text.indexOf(' ');
+                    while (space > 0 && letters(text.substring(0, space)).length() < 4) {
+                        space = text.indexOf(' ', space + 1);
+                    }
+                    if (space > 0) text = text.substring(space + 1).trim();
+                }
+                for (String w : text.split("\\s+")) {
+                    String l = letters(w);
+                    if (!l.isEmpty()) out.add(l);
                 }
             }
-            int firstPage = Mushaf.pageOfSurah(ctx(), s);
-            int lastPage = s < 114
-                    ? Math.max(firstPage, Mushaf.pageOfSurah(ctx(), s + 1) - 1) : Mushaf.PAGES;
-            ReaderClip clip = ReaderClip.of(s, 1, s, Mushaf.ayahCount(ctx(), s));
+        }
+        return out;
+    }
+
+    /** الكلمات المرسومة بحروف بس: من غير أرقام الآيات (اللي بتترسم في الوردة). */
+    private static List<String> drawnLetters(Mushaf.Page page, ReaderClip clip) {
+        List<String> out = new ArrayList<>();
+        for (Mushaf.Line ln : page.lines) {
+            for (Mushaf.Word w : clip.keptWords(ln)) {
+                if (w.end) continue;             // رقم الآية مش كلمة قرآن
+                String l = letters(w.text);
+                if (!l.isEmpty()) out.add(l);
+            }
+        }
+        return out;
+    }
+
+    /** النص نفسه: كل سورة، حروف مرسومة = حروف quran.json، صفر فرق. */
+    @Test
+    public void everySurahTextMatchesTheQuranFile() throws Exception {
+        JSONArray surahs = new JSONObject(ContentUi.read(ctx(), "content/quran.json"))
+                .getJSONArray("surahs");
+        int matched = 0;
+        List<String> problems = new ArrayList<>();
+        for (int s = 1; s <= 114; s++) {
+            int count = Mushaf.ayahCount(ctx(), s);
+            int first = Mushaf.pageOfSurah(ctx(), s);
+            int last = s < 114 ? Math.max(first, Mushaf.pageOfSurah(ctx(), s + 1) - 1) : Mushaf.PAGES;
+            ReaderClip clip = ReaderClip.of(s, 1, s, count);
             List<String> drawn = new ArrayList<>();
-            for (int p = firstPage; p <= lastPage; p++) drawn.addAll(drawn(Mushaf.page(ctx(), p), clip));
+            for (int p = first; p <= last; p++) drawn.addAll(drawnLetters(Mushaf.page(ctx(), p), clip));
+            List<String> ref = quranWords(surahs, s, 1, s, count);
             int diff = firstDiff(drawn, ref);
             if (diff < 0) {
                 matched++;
+            } else if (problems.size() < 20) {
+                problems.add("سورة " + s + " — " + describe(diff, drawn, ref));
             } else {
-                different++;
-                if (first.size() < 15) first.add("سورة " + s + " — " + describe(diff, drawn, ref));
+                problems.add("سورة " + s);
             }
         }
-        System.out.println("AUDIT نص المصحف مقابل quran.json: مطابق " + matched
-                + "/114، مختلف " + different);
-        for (String f : first) System.out.println("AUDIT-DIFF " + f);
+        System.out.println("AUDIT نص السور مقابل quran.json: مطابق " + matched
+                + "/114، فيه فرق " + (114 - matched));
+        assertTrue("فروق نصية:\n" + String.join("\n", problems), problems.isEmpty());
+    }
+
+    /** النص نفسه: كل جزء (بيعدي سور) حروف مرسومة = حروف quran.json. */
+    @Test
+    public void everyJuzTextMatchesTheQuranFile() throws Exception {
+        JSONArray surahs = new JSONObject(ContentUi.read(ctx(), "content/quran.json"))
+                .getJSONArray("surahs");
+        int matched = 0;
+        List<String> problems = new ArrayList<>();
+        for (int j = 1; j <= 30; j++) {
+            int[] start = Mushaf.juzStart(ctx(), j);
+            int[] end = Mushaf.juzEnd(ctx(), j);
+            int first = Mushaf.pageOfAyah(ctx(), start[0], start[1]);
+            int last = Mushaf.pageOfAyah(ctx(), end[0], end[1]);
+            ReaderClip clip = ReaderClip.of(start[0], start[1], end[0], end[1]);
+            List<String> drawn = new ArrayList<>();
+            for (int p = first; p <= last; p++) drawn.addAll(drawnLetters(Mushaf.page(ctx(), p), clip));
+            List<String> ref = quranWords(surahs, start[0], start[1], end[0], end[1]);
+            int diff = firstDiff(drawn, ref);
+            if (diff < 0) {
+                matched++;
+            } else if (problems.size() < 20) {
+                problems.add("جزء " + j + " — " + describe(diff, drawn, ref));
+            } else {
+                problems.add("جزء " + j);
+            }
+        }
+        System.out.println("AUDIT نص الأجزاء مقابل quran.json: مطابق " + matched
+                + "/30، فيه فرق " + (30 - matched));
+        assertTrue("فروق نصية في الأجزاء:\n" + String.join("\n", problems), problems.isEmpty());
     }
 }
