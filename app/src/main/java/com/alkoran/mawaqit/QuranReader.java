@@ -58,8 +58,33 @@ public final class QuranReader {
                 .putString(SCOPE_LABEL, label == null ? "" : label).apply();
     }
 
+    /* حدود الآيات نفسها: الصفحات بتحدد مساحة العرض، والآيات بتحدد اللي بيتقص منها
+       على صفحتي الحدود، عشان ما يظهرش من السورة أو الجزء اللي جنبها حاجة. */
+    public static final String SCOPE_FROM_SURAH = "mushaf_scope_from_surah";
+    public static final String SCOPE_FROM_AYAH = "mushaf_scope_from_ayah";
+    public static final String SCOPE_TO_SURAH = "mushaf_scope_to_surah";
+    public static final String SCOPE_TO_AYAH = "mushaf_scope_to_ayah";
+
+    public static void setAyahScope(Context c, int fromSurah, int fromAyah,
+                                    int toSurah, int toAyah) {
+        p(c).edit()
+                .putInt(SCOPE_FROM_SURAH, fromSurah).putInt(SCOPE_FROM_AYAH, fromAyah)
+                .putInt(SCOPE_TO_SURAH, toSurah).putInt(SCOPE_TO_AYAH, toAyah).apply();
+    }
+
+    public static int scopeFromSurah(Context c) { return p(c).getInt(SCOPE_FROM_SURAH, 0); }
+    public static int scopeFromAyah(Context c) { return p(c).getInt(SCOPE_FROM_AYAH, 0); }
+    public static int scopeToSurah(Context c) { return p(c).getInt(SCOPE_TO_SURAH, 0); }
+    public static int scopeToAyah(Context c) { return p(c).getInt(SCOPE_TO_AYAH, 0); }
+
+    public static boolean hasAyahScope(Context c) {
+        return scopeFromSurah(c) > 0 && scopeToSurah(c) > 0;
+    }
+
     public static void clearScope(Context c) {
-        p(c).edit().remove(SCOPE_FIRST).remove(SCOPE_LAST).remove(SCOPE_LABEL).apply();
+        p(c).edit().remove(SCOPE_FIRST).remove(SCOPE_LAST).remove(SCOPE_LABEL)
+                .remove(SCOPE_FROM_SURAH).remove(SCOPE_FROM_AYAH)
+                .remove(SCOPE_TO_SURAH).remove(SCOPE_TO_AYAH).apply();
     }
 
     /** "2:255" or null. */

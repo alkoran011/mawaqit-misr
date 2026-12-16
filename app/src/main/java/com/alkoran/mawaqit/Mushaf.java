@@ -234,6 +234,80 @@ public final class Mushaf {
         return indexOf(rubSurah, rubAyah, Integer.parseInt(k[0]), Integer.parseInt(k[1]));
     }
 
+    /* ---------- حدود الجزء بالسورة والآية (من نفس جدول الأحزاب) ---------- */
+
+    /** عدد آيات سورة من بيانات المصحف نفسه. */
+    public static int ayahCount(Context c, int surah) {
+        try {
+            org.json.JSONArray list = ContentUi.array(ContentUi.quran(c), "surahs");
+            if (surah < 1 || surah > list.length()) return 0;
+            return ContentUi.array(list.getJSONObject(surah - 1), "ayahs").length();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** أول آية في الجزء: بداية الحزب (٢×الجزء−١). {سورة، آية} أو null. */
+    public static int[] juzStart(Context c, int juz) {
+        loadHizb(c);
+        int idx = (Math.max(1, Math.min(30, juz)) - 1) * 2;
+        if (hizbSurah.length <= idx) return null;
+        return new int[]{hizbSurah[idx], hizbAyah[idx]};
+    }
+
+    /** آخر آية في الجزء: اللي قبل بداية الجزء اللي بعده. {سورة، آية} أو null. */
+    public static int[] juzEnd(Context c, int juz) {
+        loadHizb(c);
+        if (hizbSurah.length == 0) return null;
+        if (juz >= 30) return new int[]{114, Math.max(1, ayahCount(c, 114))};
+        int idx = Math.max(1, Math.min(30, juz)) * 2;
+        if (hizbSurah.length <= idx) return null;
+        return previousAyah(c, hizbSurah[idx], hizbAyah[idx]);
+    }
+
+    private static int[] previousAyah(Context c, int surah, int ayah) {
+        if (ayah > 1) return new int[]{surah, ayah - 1};
+        int s = surah - 1;
+        while (s > 1 && ayahCount(c, s) <= 0) s--;
+        int n = ayahCount(c, s);
+        return new int[]{s, Math.max(1, n)};
+    }
+
+    /** الجزء اللي فيه الآية دي (١..٣٠) من جدول الأحزاب. */
+    public static int juzOfAyah(Context c, String ayah) {
+        int h = hizbOfAyah(c, ayah);
+        return h <= 0 ? 0 : (h + 1) / 2;
+    }
+
+    /** الحزب اللي فيه الآية دي (١..٦٠). */
+    public static int hizbOfAyah(Context c, String ayah) {
+        loadHizb(c);
+        if (ayah == null || hizbSurah.length == 0) return 0;
+        int[] k = split(ayah);
+        if (k == null) return 0;
+        return indexOf(hizbSurah, hizbAyah, k[0], k[1]);
+    }
+
+    /** الربع اللي فيه الآية دي (١..٢٤٠). */
+    public static int rubOfAyah(Context c, String ayah) {
+        loadHizb(c);
+        if (ayah == null || rubSurah.length == 0) return 0;
+        int[] k = split(ayah);
+        if (k == null) return 0;
+        return indexOf(rubSurah, rubAyah, k[0], k[1]);
+    }
+
+    private static int[] split(String ayah) {
+        int c = ayah.indexOf(':');
+        if (c <= 0) return null;
+        try {
+            return new int[]{Integer.parseInt(ayah.substring(0, c).trim()),
+                    Integer.parseInt(ayah.substring(c + 1).trim())};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     /** Arabic-Indic digits, the way a printed mushaf numbers its pages. */
     public static String arabic(int n) {
         final char[] d = {'٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'};

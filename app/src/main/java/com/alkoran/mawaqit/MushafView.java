@@ -28,6 +28,8 @@ public class MushafView extends View {
         void onSwipe(boolean next);
         /** الصفحة اتغيّرت بالسحب المتصل (مش بالزرار) — الشريط العلوي بيتحدّث بيها. */
         default void onPageChanged(int page) {}
+        /** موضع القراءة اتغيّر جوه الصفحة — الحزب والربع بيتحدّثوا من أول سطر ظاهر. */
+        default void onPosition() {}
     }
 
     private static Typeface quranFont, titleFont;
@@ -83,6 +85,8 @@ public class MushafView extends View {
         Mushaf.Page page;
         List<Row> rows = new ArrayList<>();
         List<Placed> placed = new ArrayList<>();
+        /** الآيات اللي اترسمت فعلًا على الصفحة دي بعد القص (للاختبارات وللتأكيد). */
+        final List<String> ayahs = new ArrayList<>();
         int offset;                  // -1 اللي فوق، 0 الحالية، +1 اللي تحت
         float textSize, lineH, titleSize, bismSize;
     }
@@ -286,6 +290,80 @@ public class MushafView extends View {
     int rangeFirstForTests() { return rangeFirst; }
     int rangeLastForTests() { return rangeLast; }
 
+    /* حدود الآيات: بتتقص منها صفحتي الحدود بس، عشان ما يظهرش على أول صفحة
+       أو آخر صفحة آيات من السورة أو الجزء اللي جنب النطاق. */
+    private int scopeFromSurah, scopeFromAyah, scopeToSurah, scopeToAyah;
+
+    public void setAyahScope(int fromSurah, int fromAyah, int toSurah, int toAyah) {
+        scopeFromSurah = Math.max(0, fromSurah);
+        scopeFromAyah = Math.max(0, fromAyah);
+        scopeToSurah = Math.max(0, toSurah);
+        scopeToAyah = Math.max(0, toAyah);
+        if (scopeFromSurah <= 0 || scopeToSurah <= 0) {
+            scopeFromSurah = scopeFromAyah = scopeToSurah = scopeToAyah = 0;
+        }
+        layoutPage(getWidth(), getHeight());
+        invalidate();
+    }
+
+    boolean hasAyahScope() { return scopeFromSurah > 0 && scopeToSurah > 0; }
+
+    /** الصفحة دي من صفحتي الحدود؟ (الباقي جوه النطاق كامل أصلًا) */
+    private boolean clipsPage(int number) {
+        return hasAyahScope() && (number == rangeFirst || number == rangeLast);
+    }
+
+    private boolean inScope(String ayah) {
+        if (!hasAyahScope()) return true;
+        if (ayah == null) return false;
+        int c = ayah.indexOf(':');
+        if (c <= 0) return false;
+        int s, y;
+        try {
+            s = Integer.parseInt(ayah.substring(0, c).trim());
+            y = Integer.parseInt(ayah.substring(c + 1).trim());
+        } catch (NumberFormatException e) {
+            return true;
+        }
+        boolean afterStart = s > scopeFromSurah || (s == scopeFromSurah && y >= scopeFromAyah);
+        boolean beforeEnd = s < scopeToSurah || (s == scopeToSurah && y <= scopeToAyah);
+        return afterStart && beforeEnd;
+    }
+
+    /** ارتفاع السطر الحالي (للاختبارات: بنمرّر بمقدار سطر سطر). */
+    float lineHForTests() { return lineH; }
+
+    /** الآيات اللي اترسمت على الصفحة الحالية، بالترتيب (للاختبارات). */
+    List<String> drawnAyahsForTests() {
+        Sheet s = activeSheet();
+        return s == null ? new ArrayList<>() : s.ayahs;
+    }
+
+    /** تمرير للاختبارات: بنحرّك موضع القراءة جوه الصفحة ونبلّغ المستمع. */
+    void scrollToForTests(float y) {
+        scrollY = y;
+        clampScroll();
+        if (listener != null) listener.onPosition();
+        invalidate();
+    }
+
+    /** أول آية ظاهرة على الشاشة دلوقتي (مش أول آية في الصفحة) — للحزب والربع. */
+    public String firstVisibleAyah() {
+        if (page == null) return null;
+        if (rows == null || rows.isEmpty() || lineH <= 0.5f) return Mushaf.firstAyah(page);
+        int idx = (int) Math.floor(Math.max(0f, scrollY) / lineH);
+        if (idx < 0) idx = 0;
+        if (idx >= rows.size()) idx = rows.size() - 1;
+        for (int i = idx; i < rows.size(); i++) {
+            Row r = rows.get(i);
+            if (r.source == null || r.text == null || r.text.isEmpty()) continue;
+            for (Mushaf.Word w : r.source.words) {
+                if (w.ayah != null) return w.ayah;
+            }
+        }
+        return Mushaf.firstAyah(page);
+    }
+
     public void setPage(Mushaf.Page p) {
         this.page = p;
         scrollX = 0;
@@ -321,6 +399,7 @@ public class MushafView extends View {
     /** نفس مسار السحب بالظبط من غير إيماءات (للاختبارات). */
     void scrollByForTests(float dy) {
         scrollY += dy;
+        if (listener != null) listener.onPosition();
         clampScroll();
         advanceIfNeeded();
         invalidate();
@@ -500,19 +579,40 @@ public class MushafView extends View {
 
         // تقسيم السطور جاي من بيانات المصحف نفسها (سطر بسطر)، مش من تدفق الكلمات
         // على عرض الشاشة: كل سطر في البيانات = سطر واحد مرسوم كوحدة واحدة.
+        // صفحة حدّ: بنشيل منها الآيات اللي برّه النطاق، وبنسيب السطر مكانه بارتفاعه
+        // عشان رصّ الصفحة ما يتغيّرش، والسطر الفاضي ما بيترسمش منه حاجة.
+        final boolean clip = clipsPage(pg.number);
+        final boolean keepHead = clip && scopeFromAyah == 1 && scopeToSurah == scopeFromSurah;
+        // نصوص الصفحة الأصلية كاملة: حجم الخط بيتحسب منها، عشان النص المقصوص
+        // يفضل بنفس حجم المطبوع وما يتكبّرش لما يفضل منه سطرين.
+        final List<String> fullTexts = new ArrayList<>();
+        if (clip) {
+            for (Mushaf.Line ln : pg.lines) {
+                if (ln.words == null || ln.words.isEmpty()) continue;
+                StringBuilder fb = new StringBuilder();
+                for (Mushaf.Word w : ln.words) {
+                    if (fb.length() > 0) fb.append(' ');
+                    fb.append(fitForFont(w.text));
+                }
+                fullTexts.add(fb.toString());
+            }
+        }
         for (Mushaf.Line line : pg.lines) {
             Row row = new Row();
             row.source = line;
             if (line.title != null) {
                 row.kind = TITLE;
+                if (clip && !keepHead) row.text = "";
             } else if (line.bismillah != null) {
                 row.kind = BISMILLAH;
-                row.text = fitForFont(line.bismillah);
+                row.text = (clip && !keepHead) ? "" : fitForFont(line.bismillah);
             } else if (line.words != null && !line.words.isEmpty()) {
                 row.kind = WORD;
                 StringBuilder sb = new StringBuilder();
                 StringBuilder seg = new StringBuilder();
                 for (Mushaf.Word word : line.words) {
+                    if (clip && !inScope(word.ayah)) continue;
+                    if (word.ayah != null && !s.ayahs.contains(word.ayah)) s.ayahs.add(word.ayah);
                     if (sb.length() > 0) sb.append(' ');
                     sb.append(fitForFont(word.text));
                     if (word.end) {
@@ -542,9 +642,13 @@ public class MushafView extends View {
             float mid = (lo + hi) / 2f;
             ink.setTextSize(mid);
             float widest = 0f;
-            for (Row row : s.rows) {
-                if (row.kind == TITLE) continue;
-                widest = Math.max(widest, ink.measureText(row.text));
+            if (clip && !fullTexts.isEmpty()) {
+                for (String t : fullTexts) widest = Math.max(widest, ink.measureText(t));
+            } else {
+                for (Row row : s.rows) {
+                    if (row.kind == TITLE) continue;
+                    widest = Math.max(widest, ink.measureText(row.text));
+                }
             }
             if (widest <= avail) {
                 best = mid;
@@ -1130,6 +1234,7 @@ public class MushafView extends View {
         scrollY = keep;
         clampScroll();
         if (listener != null) listener.onPageChanged(t);
+        if (listener != null) listener.onPosition();
         invalidate();
     }
 
@@ -1250,6 +1355,7 @@ public class MushafView extends View {
         if (fling != null && fling.computeScrollOffset()) {
             scrollX = fling.getCurrX();
             scrollY = fling.getCurrY();
+        if (listener != null) listener.onPosition();
             clampScroll();
             if (advanceIfNeeded() && (Math.abs(flingVX) > 200f || Math.abs(flingVY) > 200f)) {
                 // بنكمّل بنفس سرعة السحب من مكان الصفحة الجديدة

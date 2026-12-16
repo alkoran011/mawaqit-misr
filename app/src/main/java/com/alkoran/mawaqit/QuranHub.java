@@ -148,9 +148,41 @@ public final class QuranHub {
         host.addView(MushafScreen.create(a, () -> hostPush(a, host, create(a, host))));
     }
 
+    /** نفس الفتح، ومعاه حدود الآيات: "s:110" سورة، "j:8" جزء. */
+    static void openMushaf(final Activity a, final FrameLayout host, int page,
+                           int first, int last, String label, String key) {
+        QuranReader.setScope(a, first, last, label);
+        setAyahScope(a, key);
+        QuranReader.setLastPage(a, Math.max(first, Math.min(last, page)));
+        host.removeAllViews();
+        host.addView(MushafScreen.create(a, () -> hostPush(a, host, create(a, host))));
+    }
+
+    /** حدود الآيات بتتحدد من البيانات: السورة من عدد آياتها، والجزء من بدايات الأحزاب. */
+    private static void setAyahScope(Activity a, String key) {
+        if (key == null || key.length() < 3) return;
+        try {
+            if (key.startsWith("s:")) {
+                int surah = Integer.parseInt(key.substring(2));
+                int n = Mushaf.ayahCount(a, surah);
+                if (n > 0) QuranReader.setAyahScope(a, surah, 1, surah, n);
+            } else if (key.startsWith("j:")) {
+                int juz = Integer.parseInt(key.substring(2));
+                int[] start = Mushaf.juzStart(a, juz);
+                int[] end = Mushaf.juzEnd(a, juz);
+                if (start != null && end != null) {
+                    QuranReader.setAyahScope(a, start[0], start[1], end[0], end[1]);
+                }
+            }
+        } catch (NumberFormatException e) {
+            // مفتاح مش مفهوم: بنسيب الحدود على مستوى الصفحات زي ما كانت
+        }
+    }
+
     private static View listPage(final Activity a, final FrameLayout host, String title,
                                  List<String> labels, final List<Integer> pages,
-                                 final List<Integer> lasts, final List<String> scopes) {
+                                 final List<Integer> lasts, final List<String> scopes,
+                                 final List<String> keys) {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         Ui.rtl(page);
@@ -192,7 +224,7 @@ public final class QuranHub {
             TextView pg = Ui.text(a, "صفحة " + Mushaf.arabic(pageNo), 11, Ui.MUTED, Ui.body(a));
             row.addView(pg);
             row.setOnClickListener(v -> openMushaf(a, host, pageNo,
-                    pageNo, lasts.get(idx), scopes.get(idx)));
+                    pageNo, lasts.get(idx), scopes.get(idx), keys.get(idx)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = Ui.dp(a, 6);
@@ -211,6 +243,7 @@ public final class QuranHub {
         JSONArray list = ContentUi.array(ContentUi.quran(a), "surahs");
         List<Integer> lasts = new ArrayList<>();
         List<String> scopes = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
         for (int i = 0; i < list.length(); i++) {
             JSONObject s = list.optJSONObject(i);
             int ayahs = ContentUi.array(s, "ayahs").length();
@@ -223,8 +256,9 @@ public final class QuranHub {
             pages.add(first);
             lasts.add(last);
             scopes.add("سورة " + s.optString("name"));
+            keys.add("s:" + (i + 1));
         }
-        return listPage(a, host, "عرض السورة", labels, pages, lasts, scopes);
+        return listPage(a, host, "عرض السورة", labels, pages, lasts, scopes, keys);
     }
 
     static View juzList(Activity a, FrameLayout host) {
@@ -245,14 +279,16 @@ public final class QuranHub {
         // آخر صفحة في الجزء = اللي قبل أول صفحة في الجزء اللي بعده
         List<Integer> lasts = new ArrayList<>();
         List<String> scopes = new ArrayList<>();
+        List<String> keys = new ArrayList<>();
         for (int i = 0; i < firsts.size(); i++) {
             int last = (i + 1 < firsts.size())
                     ? Math.max(firsts.get(i), firsts.get(i + 1) - 1)
                     : Mushaf.PAGES;
             lasts.add(last);
             scopes.add(labels.get(i));
+            keys.add("j:" + (i + 1));
         }
-        return listPage(a, host, "عرض الجزء", labels, pages, lasts, scopes);
+        return listPage(a, host, "عرض الجزء", labels, pages, lasts, scopes, keys);
     }
 
     /** العلامات: الآية اللي علّمها المستخدم من جوه المصحف. */

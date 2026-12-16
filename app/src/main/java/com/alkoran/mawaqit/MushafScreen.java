@@ -126,6 +126,11 @@ public final class MushafScreen {
         // ---- page
         final MushafView view = new MushafView(a);
         view.setPageRange(lo, hi);
+        // حدود الآيات: أول وآخر صفحة بيتقص منهم اللي برّه السورة/الجزء المختار
+        if (scoped && QuranReader.hasAyahScope(a)) {
+            view.setAyahScope(QuranReader.scopeFromSurah(a), QuranReader.scopeFromAyah(a),
+                    QuranReader.scopeToSurah(a), QuranReader.scopeToAyah(a));
+        }
         view.setZoom(PrayerScheduler.prefs(a).getFloat("mushaf_zoom", 1f));
         // شكل رقم الآية: وردة زي المطبوع (الافتراضي) أو قوسين — الاختيار بيتحفظ
         view.setParensMarks("parens".equals(
@@ -207,12 +212,16 @@ public final class MushafScreen {
         header[0] = () -> {
             Mushaf.Page shown = Mushaf.page(a, current[0]);
             String surah = shown.surahNames == null ? "" : shown.surahNames.trim();
-            int hizb = Mushaf.hizbOf(a, shown);
-            // الربع = ربع الحزب اللي الصفحة فيه (١..٤)، جنب رقم الحزب زي هامش المصحف المطبوع
-            int rub = Mushaf.rubOf(a, shown);
+            // الحزب والربع من أول آية ظاهرة على الشاشة، مش من أول آية في الصفحة:
+            // الربع في المصحف بيبدأ في نص الصفحة، فرقمه لازم يتغيّر مع موضع القراءة.
+            String posAyah = view.firstVisibleAyah();
+            int hizb = Mushaf.hizbOfAyah(a, posAyah);
+            int rub = Mushaf.rubOfAyah(a, posAyah);
             int quarter = rub > 0 ? ((rub - 1) % 4) + 1 : 0;
+            int juzNow = Mushaf.juzOfAyah(a, posAyah);
+            if (juzNow <= 0) juzNow = shown.juz;
             pageChip.setText(Mushaf.arabic(current[0]) + "/" + Mushaf.arabic(Mushaf.PAGES)
-                    + " • الجزء " + Mushaf.arabic(shown.juz)
+                    + " • الجزء " + Mushaf.arabic(juzNow)
                     + (hizb > 0 ? " • ح " + Mushaf.arabic(hizb) : "")
                     + (quarter > 0 ? " • ر " + Mushaf.arabic(quarter) : "")
                     + (surah.isEmpty() ? "" : " • " + surah));
@@ -265,6 +274,9 @@ public final class MushafScreen {
         view.setListener(new MushafView.Listener() {
             @Override public void onAyah(String ayah) {
                 openAyah(a, ayah, current[0], paint[0], starter[0]);
+            }
+            @Override public void onPosition() {
+                header[0].run();
             }
             @Override public void onSwipe(boolean nextPage) {
                 go[0].accept(nextPage ? current[0] + 1 : current[0] - 1);
