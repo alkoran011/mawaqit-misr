@@ -235,7 +235,10 @@ public final class MushafScreen {
                     + " • الجزء " + Mushaf.arabic(juzNow)
                     + (hizb > 0 ? " • ح " + Mushaf.arabic(hizb) : "")
                     + (quarter > 0 ? " • ر " + Mushaf.arabic(quarter) : "")
-                    + (surah.isEmpty() ? "" : " • " + surah));
+                    // في نطاق مختار بنعرض اسم السورة المختارة بس: أسماء السور التانية
+                    // اللي على نفس الصفحة المطبوعة بتتناقض مع اللي معروض قدام المستخدم
+                    + (scoped && !scopeLabel.isEmpty() ? " • " + scopeLabel
+                        : (surah.isEmpty() ? "" : " • " + surah)));
             String mark = QuranReader.markLabel(a);
             markRow.setVisibility(mark.isEmpty() ? View.GONE : View.VISIBLE);
             markChip.setText("العلامة: " + mark);

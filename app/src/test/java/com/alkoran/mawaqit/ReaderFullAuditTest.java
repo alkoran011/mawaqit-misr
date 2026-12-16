@@ -174,6 +174,40 @@ public class ReaderFullAuditTest {
         assertEquals("عدد صفحات المصحف", 604, Mushaf.PAGES);
     }
 
+    /** أعداد الآيات: quran.json وعدده المعلن وآخر رقم في المصحف المطبوع — كلها متطابقة. */
+    @Test
+    public void ayahCountsAgreeAcrossSources() throws Exception {
+        JSONArray surahs = new JSONObject(ContentUi.read(ctx(), "content/quran.json"))
+                .getJSONArray("surahs");
+        int[] layoutMax = new int[115];
+        for (int p = 1; p <= Mushaf.PAGES; p++) {
+            for (Mushaf.Line ln : Mushaf.page(ctx(), p).lines) {
+                for (Mushaf.Word w : ln.words) {
+                    if (w.ayah == null) continue;
+                    int[] k = parse(w.ayah);
+                    if (k[0] >= 1 && k[0] <= 114) layoutMax[k[0]] = Math.max(layoutMax[k[0]], k[1]);
+                }
+            }
+        }
+        int ok = 0;
+        List<String> problems = new ArrayList<>();
+        for (int s = 1; s <= 114; s++) {
+            JSONArray ayahs = surahs.getJSONObject(s - 1).getJSONArray("ayahs");
+            int count = ayahs.length();
+            int declared = surahs.getJSONObject(s - 1).optInt("ayah_count", -1);
+            int lastNumber = ayahs.getJSONObject(count - 1).getInt("number");
+            boolean good = count == declared && count == layoutMax[s] && lastNumber == count;
+            if (good) {
+                ok++;
+            } else {
+                problems.add("سورة " + s + ": عدد " + count + " / معلن " + declared
+                        + " / آخر رقم في المصحف " + layoutMax[s] + " / آخر رقم في الملف " + lastNumber);
+            }
+        }
+        System.out.println("AUDIT أعداد الآيات: " + ok + "/114");
+        assertTrue("اختلاف أعداد الآيات:\n" + String.join("\n", problems), problems.isEmpty());
+    }
+
     /* ---------- مقارنة النص نفسه: حروف بس، من غير علامات وقف ولا أرقام آيات ---------- */
 
     /** الحروف فقط: من غير تشكيل ولا علامات وقف ولا تطويل. */

@@ -337,6 +337,26 @@ public class ReaderClipTest {
         shot(a.getWindow().getDecorView(), "reader-header-positions.png");
     }
 
+    /** الشريحة على صفحة محدَّدة بتعرض اسم السورة المختارة بس، مش سور الصفحة التانية. */
+    @Test
+    public void headerChipNamesOnlyTheSelectedSurah() throws Exception {
+        int count = Mushaf.ayahCount(ctx(), 110);
+        int page = Mushaf.pageOfSurah(ctx(), 110);
+        int lastPage = Mushaf.pageOfAyah(ctx(), 110, count);
+        QuranReader.setScope(ctx(), page, lastPage, "سورة النصر");
+        applyAyahScope("s:110");
+        MainActivity a = open(page);
+        List<String> all = new ArrayList<>();
+        collectTexts(a.getWindow().getDecorView(), all);
+        String chip = null;
+        for (String t : all) if (t.contains("/") && t.contains("• الجزء")) { chip = t; break; }
+        assertNotNull("مفيش شريحة: " + all, chip);
+        assertTrue("اسم السورة المختارة مش في الشريحة: " + chip, chip.contains("النصر"));
+        assertTrue("شريحة السورة المختارة فيها اسم سورة تانية: " + chip,
+                !chip.contains("الكافرون") && !chip.contains("المسد"));
+        shot(a.getWindow().getDecorView(), "reader-header-chip-only-surah.png");
+    }
+
     /** جدول الأحزاب هو مصدر حدود الجزء: الجزء ٨ يبدأ من بداية الحزب ١٥. */
     @Test
     public void juzLimitsComeFromTheHizbTable() throws Exception {
