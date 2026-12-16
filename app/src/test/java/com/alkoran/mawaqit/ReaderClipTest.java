@@ -160,6 +160,13 @@ public class ReaderClipTest {
         }
         assertTrue("آخر آية في النصر مش ظاهرة", drawn.contains("110:3"));
         assertEquals("أول آية ظاهرة لازم تكون أول آية في النطاق", "110:1", drawn.get(0));
+        // مفيش أثر لكلمة اتشالت: ولا علامة آية ولا نقطة تشكيل معلّقة في الفراغ
+        List<String> placed = view.placedAyahsForTests();
+        assertTrue("مفيش أي مكان اتبنى للآيات", placed.size() > 0);
+        for (String ayah : placed) {
+            assertEquals("أثر آية برّه النطاق على الصفحة: " + ayah,
+                    "110", ayah.split(":")[0]);
+        }
         assertEquals("الصفحة الوحيدة في النطاق", page, view.rangeFirstForTests());
         assertEquals("الصفحة الوحيدة في النطاق", page, view.rangeLastForTests());
         shot(root, "reader-clip-surah-110.png");

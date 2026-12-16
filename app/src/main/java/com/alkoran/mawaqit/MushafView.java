@@ -330,6 +330,17 @@ public class MushafView extends View {
         return afterStart && beforeEnd;
     }
 
+    /** الآيات اللي اتبنى لها مكان على الصفحة (كلمات وعلامات آيات) — للاختبارات. */
+    List<String> placedAyahsForTests() {
+        Sheet s = activeSheet();
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        for (Placed p : s.placed) {
+            if (p.ayah != null && !out.contains(p.ayah)) out.add(p.ayah);
+        }
+        return out;
+    }
+
     /** ارتفاع السطر الحالي (للاختبارات: بنمرّر بمقدار سطر سطر). */
     float lineHForTests() { return lineH; }
 
@@ -633,6 +644,8 @@ public class MushafView extends View {
         }
         if (s.rows.isEmpty()) return s;
 
+        final int gridRows = s.rows.size();
+
         // عنوان سورة أو بسملة ما فضلش تحتها ولا آية جوه النطاق: بنشيله هو كمان،
         // عشان صفحة الحدود ما تعرضش اسم سورة مش داخلة في الاختيار.
         if (clip) {
@@ -651,6 +664,14 @@ public class MushafView extends View {
                     r.text = "";
                 }
             }
+            // الصفوف اللي فضلت فاضية بتتشال خالص، فالآيات بتطلع من فوق بمسافات
+            // المصحف الطبيعية، والفراغ بيفضل تحت الصفحة مش بين السطور.
+            for (int i = s.rows.size() - 1; i >= 0; i--) {
+                Row r = s.rows.get(i);
+                if (r.kind == TITLE) continue;   // شريط اسم السورة بيتقصد يبقى فاضي من النص
+                if (r.text == null || r.text.isEmpty()) s.rows.remove(i);
+            }
+            if (s.rows.isEmpty()) return s;
         }
 
         ink.setTypeface(quranFont);
@@ -679,7 +700,9 @@ public class MushafView extends View {
         }
         s.textSize = best;
 
-        s.lineH = linesArea / s.rows.size();
+        // ارتفاع السطر من شبكة الصفحة الأصلية (١٥ سطر)، عشان السطر ما يتمطّطش
+        // لما يفضل من الصفحة آيات قليلة.
+        s.lineH = linesArea / Math.max(1, clip ? gridRows : s.rows.size());
         ink.setTextSize(s.textSize);
         Paint.FontMetrics fm = ink.getFontMetrics();
         float inkHeight = fm.descent - fm.ascent;
@@ -727,7 +750,7 @@ public class MushafView extends View {
             } else {
                 row.scaleX = row.natural > 0f ? avail / row.natural : 1f;
             }
-            addWordBoxes(row, s.placed);
+            addWordBoxes(row, s.placed, clip);
             if (row.kind == WORD && !row.markers.isEmpty()) {
                 StringBuilder before = new StringBuilder();
                 for (int sIdx = 0; sIdx < row.segments.size(); sIdx++) {
@@ -746,7 +769,7 @@ public class MushafView extends View {
     }
 
     /** حدود كل كلمة جوه السطر المرسوم (للمس والتمييز)، محسوبة من نص السطر نفسه. */
-    private void addWordBoxes(Row row, List<Placed> out) {
+    private void addWordBoxes(Row row, List<Placed> out, boolean clip) {
         float sx = row.scaleX;
         if (row.source == null || row.source.words == null || row.source.words.isEmpty()) {
             Placed p = new Placed();
@@ -762,6 +785,9 @@ public class MushafView extends View {
         }
         StringBuilder prefix = new StringBuilder();
         for (Mushaf.Word word : row.source.words) {
+            // الكلمة اللي اتشالت بالقص ما بيتبناش لها مكان ولا علامة آية،
+            // وإلا تفضل نقط التشكيل وعلامات الآيات معلّقة في الفراغ.
+            if (clip && !inScope(word.ayah)) continue;
             if (prefix.length() > 0) prefix.append(' ');
             float start = prefix.length() == 0 ? 0f : ink.measureText(prefix.toString());
             prefix.append(word.text);
