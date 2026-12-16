@@ -80,6 +80,23 @@ public final class MushafScreen {
         top.addView(pageChip);
         root.addView(top);
 
+        // الحدود المختارة: الجزء أو السورة اللي المستخدم فتحها من الفهرس
+        final boolean scoped = QuranReader.hasScope(a);
+        final int lo = scoped ? QuranReader.scopeFirst(a) : 1;
+        final int hi = scoped ? QuranReader.scopeLast(a) : Mushaf.PAGES;
+        final String scopeLabel = QuranReader.scopeLabel(a);
+        final TextView scopeChip = chip(a, "", true);
+        if (scoped) {
+            scopeChip.setText("محدَّد: " + scopeLabel + " — من صفحة "
+                    + Mushaf.arabic(lo) + " لصفحة " + Mushaf.arabic(hi));
+            LinearLayout scopeRow = new LinearLayout(a);
+            scopeRow.setOrientation(LinearLayout.HORIZONTAL);
+            scopeRow.setGravity(Gravity.CENTER);
+            scopeRow.setPadding(0, 0, 0, Ui.dp(a, 4));
+            scopeRow.addView(scopeChip);
+            root.addView(scopeRow);
+        }
+
         // ---- شريط علوي زي المصحف: إستماع / التالي / السابق
         LinearLayout actions = new LinearLayout(a);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -108,6 +125,7 @@ public final class MushafScreen {
 
         // ---- page
         final MushafView view = new MushafView(a);
+        view.setPageRange(lo, hi);
         view.setZoom(PrayerScheduler.prefs(a).getFloat("mushaf_zoom", 1f));
         // شكل رقم الآية: وردة زي المطبوع (الافتراضي) أو قوسين — الاختيار بيتحفظ
         view.setParensMarks("parens".equals(
@@ -190,9 +208,13 @@ public final class MushafScreen {
             Mushaf.Page shown = Mushaf.page(a, current[0]);
             String surah = shown.surahNames == null ? "" : shown.surahNames.trim();
             int hizb = Mushaf.hizbOf(a, shown);
+            // الربع = ربع الحزب اللي الصفحة فيه (١..٤)، جنب رقم الحزب زي هامش المصحف المطبوع
+            int rub = Mushaf.rubOf(a, shown);
+            int quarter = rub > 0 ? ((rub - 1) % 4) + 1 : 0;
             pageChip.setText(Mushaf.arabic(current[0]) + "/" + Mushaf.arabic(Mushaf.PAGES)
                     + " • الجزء " + Mushaf.arabic(shown.juz)
                     + (hizb > 0 ? " • ح " + Mushaf.arabic(hizb) : "")
+                    + (quarter > 0 ? " • ر " + Mushaf.arabic(quarter) : "")
                     + (surah.isEmpty() ? "" : " • " + surah));
             String mark = QuranReader.markLabel(a);
             markRow.setVisibility(mark.isEmpty() ? View.GONE : View.VISIBLE);
@@ -205,11 +227,32 @@ public final class MushafScreen {
         paint[0] = () -> {
             view.setPage(Mushaf.page(a, current[0]));
             header[0].run();
+            next.setAlpha(current[0] >= hi ? 0.35f : 1f);
+            prev.setAlpha(current[0] <= lo ? 0.35f : 1f);
         };
 
         // مسار واحد للتقليب: السحب والزرارين بينادوا نفس الحاجة
         final java.util.function.IntConsumer[] go = new java.util.function.IntConsumer[1];
         go[0] = target -> {
+            int t = Math.max(lo, Math.min(hi, target));
+            if (t == current[0]) {
+                // واقف على حد الحدود المختارة: نقوله يرجع للفهرس بدل ما يفضل يسحب
+                if (scoped && target > hi) {
+                    Toast.makeText(a, "ده آخر صفحة في «" + scopeLabel
+                            + "» — ارجع للفهرس تختار اللي بعده", Toast.LENGTH_LONG).show();
+                } else if (scoped && target < lo) {
+                    Toast.makeText(a, "ده أول صفحة في «" + scopeLabel + "»", Toast.LENGTH_SHORT).show();
+                }
+                return;
+            }
+            current[0] = t;
+            QuranReader.setLastPage(a, t);
+            paint[0].run();
+        };
+
+        /* التلاوة بتعدّي حدود العرض من غير ما نقفلها: الصوت بيكمل، والشاشة بتتنقّل
+           للصفحة اللي بتتقرا حتى لو برّه الحدود المختارة. */
+        final java.util.function.IntConsumer jump = target -> {
             int t = Math.max(1, Math.min(Mushaf.PAGES, target));
             if (t == current[0]) return;
             current[0] = t;
@@ -227,6 +270,14 @@ public final class MushafScreen {
                 go[0].accept(nextPage ? current[0] + 1 : current[0] - 1);
             }
             @Override public void onPageChanged(int page) {
+                if (page < lo || page > hi) {
+                    // الشبكة أمان: ما ينفعش نعرض صفحة برّه الحدود المختارة
+                    current[0] = Math.max(lo, Math.min(hi, page));
+                    QuranReader.setLastPage(a, current[0]);
+                    view.setPage(Mushaf.page(a, current[0]));
+                    header[0].run();
+                    return;
+                }
                 // السحب المتصل عدّى حد الصفحة: نحدّث الرقم ونحفظ آخر صفحة من غير ما
                 // نعيد ضبط الصفحة (لو عملنا كده السكرول هيرجع لأوله)
                 current[0] = page;
@@ -244,7 +295,7 @@ public final class MushafScreen {
                 @Override public void onAyah(int s, int ay) {
                     a.runOnUiThread(() -> {
                         int page = Mushaf.pageOfAyah(a, s, ay);
-                        if (page > 0 && page != current[0]) go[0].accept(page);
+                        if (page > 0 && page != current[0]) jump.accept(page);
                         view.setPlaying(s + ":" + ay);
                         view.focusAyah(s + ":" + ay);
                         playStatus.setText("بيتقرا: " + QuranReader.surahName(a, s)

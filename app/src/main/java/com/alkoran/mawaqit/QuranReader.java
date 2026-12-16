@@ -30,6 +30,38 @@ public final class QuranReader {
         p(c).edit().putInt(LAST_PAGE, page).apply();
     }
 
+    /* ---------- حدود القراءة: الجزء أو السورة اللي المستخدم اختارها ---------- */
+    public static final String SCOPE_FIRST = "mushaf_scope_first";
+    public static final String SCOPE_LAST = "mushaf_scope_last";
+    public static final String SCOPE_LABEL = "mushaf_scope_label";
+
+    /** أول صفحة في الحدود، ٠ يعني مفيش حدود (المصحف كله). */
+    public static int scopeFirst(Context c) {
+        return p(c).getInt(SCOPE_FIRST, 0);
+    }
+
+    public static int scopeLast(Context c) {
+        return p(c).getInt(SCOPE_LAST, 0);
+    }
+
+    public static String scopeLabel(Context c) {
+        String s = p(c).getString(SCOPE_LABEL, "");
+        return s == null ? "" : s;
+    }
+
+    public static boolean hasScope(Context c) {
+        return scopeFirst(c) > 0 && scopeLast(c) >= scopeFirst(c);
+    }
+
+    public static void setScope(Context c, int first, int last, String label) {
+        p(c).edit().putInt(SCOPE_FIRST, first).putInt(SCOPE_LAST, last)
+                .putString(SCOPE_LABEL, label == null ? "" : label).apply();
+    }
+
+    public static void clearScope(Context c) {
+        p(c).edit().remove(SCOPE_FIRST).remove(SCOPE_LAST).remove(SCOPE_LABEL).apply();
+    }
+
     /** "2:255" or null. */
     public static String mark(Context c) {
         String s = p(c).getString(MARK_AYAH, null);

@@ -129,13 +129,28 @@ public final class QuranHub {
     }
 
     static void openMushaf(final Activity a, final FrameLayout host, int page) {
-        QuranReader.setLastPage(a, page);
+        // لو فيه حدود مختارة قبل كده، بنفضل جواها لحد ما المستخدم يختار غيرها من الفهرس
+        int p = page;
+        if (QuranReader.hasScope(a)) {
+            p = Math.max(QuranReader.scopeFirst(a), Math.min(QuranReader.scopeLast(a), page));
+        }
+        QuranReader.setLastPage(a, p);
+        host.removeAllViews();
+        host.addView(MushafScreen.create(a, () -> hostPush(a, host, create(a, host))));
+    }
+
+    /** فتح المصحف على صفحة جوه حدود مختارة (جزء أو سورة). */
+    static void openMushaf(final Activity a, final FrameLayout host, int page,
+                           int first, int last, String label) {
+        QuranReader.setScope(a, first, last, label);
+        QuranReader.setLastPage(a, Math.max(first, Math.min(last, page)));
         host.removeAllViews();
         host.addView(MushafScreen.create(a, () -> hostPush(a, host, create(a, host))));
     }
 
     private static View listPage(final Activity a, final FrameLayout host, String title,
-                                 List<String> labels, final List<Integer> pages) {
+                                 List<String> labels, final List<Integer> pages,
+                                 final List<Integer> lasts, final List<String> scopes) {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         Ui.rtl(page);
@@ -175,7 +190,8 @@ public final class QuranHub {
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView pg = Ui.text(a, "صفحة " + Mushaf.arabic(pageNo), 11, Ui.MUTED, Ui.body(a));
             row.addView(pg);
-            row.setOnClickListener(v -> openMushaf(a, host, pageNo));
+            row.setOnClickListener(v -> openMushaf(a, host, pageNo,
+                    pageNo, lasts.get(i), scopes.get(i)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = Ui.dp(a, 6);
@@ -192,30 +208,50 @@ public final class QuranHub {
         List<String> labels = new ArrayList<>();
         List<Integer> pages = new ArrayList<>();
         JSONArray list = ContentUi.array(ContentUi.quran(a), "surahs");
+        List<Integer> lasts = new ArrayList<>();
+        List<String> scopes = new ArrayList<>();
         for (int i = 0; i < list.length(); i++) {
             JSONObject s = list.optJSONObject(i);
             int ayahs = ContentUi.array(s, "ayahs").length();
             labels.add(Mushaf.arabic(i + 1) + ". " + s.optString("name")
                     + " — " + Mushaf.arabic(ayahs) + " آية");
-            pages.add(Mushaf.pageOfSurah(a, i + 1));
+            int first = Mushaf.pageOfSurah(a, i + 1);
+            int last = (i + 1 < list.length())
+                    ? Math.max(first, Mushaf.pageOfSurah(a, i + 2) - 1)
+                    : Mushaf.PAGES;
+            pages.add(first);
+            lasts.add(last);
+            scopes.add("سورة " + s.optString("name"));
         }
-        return listPage(a, host, "عرض السورة", labels, pages);
+        return listPage(a, host, "عرض السورة", labels, pages, lasts, scopes);
     }
 
     static View juzList(Activity a, FrameLayout host) {
         List<String> labels = new ArrayList<>();
         List<Integer> pages = new ArrayList<>();
         int seen = 0;
+        List<Integer> firsts = new ArrayList<>();
         for (int p = 1; p <= Mushaf.PAGES; p++) {
             Mushaf.Page pg = Mushaf.page(a, p);
             if (pg.juz > seen) {
                 seen = pg.juz;
                 labels.add("الجزء " + Mushaf.arabic(seen));
                 pages.add(p);
+                firsts.add(p);
             }
             if (seen >= 30) break;
         }
-        return listPage(a, host, "عرض الجزء", labels, pages);
+        // آخر صفحة في الجزء = اللي قبل أول صفحة في الجزء اللي بعده
+        List<Integer> lasts = new ArrayList<>();
+        List<String> scopes = new ArrayList<>();
+        for (int i = 0; i < firsts.size(); i++) {
+            int last = (i + 1 < firsts.size())
+                    ? Math.max(firsts.get(i), firsts.get(i + 1) - 1)
+                    : Mushaf.PAGES;
+            lasts.add(last);
+            scopes.add(labels.get(i));
+        }
+        return listPage(a, host, "عرض الجزء", labels, pages, lasts, scopes);
     }
 
     /** العلامات: الآية اللي علّمها المستخدم من جوه المصحف. */
@@ -270,7 +306,11 @@ public final class QuranHub {
             open.setGravity(Gravity.CENTER);
             open.setPadding(0, Ui.dp(a, 12), 0, 0);
             card.addView(open);
-            card.setOnClickListener(v -> openMushaf(a, host, pageNo));
+            // العلامة مقصد صريح: بنشيل حدود الجزء/السورة عشان تفتح صفحتها هي
+            card.setOnClickListener(v -> {
+                QuranReader.clearScope(a);
+                openMushaf(a, host, pageNo);
+            });
             body.addView(card, Ui.cardLp(a, 10));
         }
 

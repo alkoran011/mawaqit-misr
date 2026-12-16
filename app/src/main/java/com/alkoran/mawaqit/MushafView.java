@@ -272,6 +272,20 @@ public class MushafView extends View {
 
     public float zoom() { return zoom; }
 
+    /** حدود القراءة: قبل الأول وبعد الآخر ما بيتجهزوش، فالسحب المتصل بيقف عندهم. */
+    private int rangeFirst = 1, rangeLast = Mushaf.PAGES;
+
+    public void setPageRange(int first, int last) {
+        rangeFirst = Math.max(1, Math.min(first, Mushaf.PAGES));
+        rangeLast = Math.max(rangeFirst, Math.min(last, Mushaf.PAGES));
+        layoutPage(getWidth(), getHeight());
+        clampScroll();
+        invalidate();
+    }
+
+    int rangeFirstForTests() { return rangeFirst; }
+    int rangeLastForTests() { return rangeLast; }
+
     public void setPage(Mushaf.Page p) {
         this.page = p;
         scrollX = 0;
@@ -431,12 +445,12 @@ public class MushafView extends View {
 
         // الصفحة الحالية، ومعاها اللي قبلها واللي بعدها عشان السكرول يعدّي الحدود من غير
         // ما الصفحة تقفز: المستخدم بيسحب فيلاقي الصفحة اللي بعدها بتطلع مكانها.
-        if (continuous && page.number > 1) {
+        if (continuous && page.number > rangeFirst) {
             sheets.add(buildSheet(Mushaf.page(getContext(), page.number - 1), -1,
                     avail, linesArea));
         }
         sheets.add(buildSheet(page, 0, avail, linesArea));
-        if (continuous && page.number < Mushaf.PAGES) {
+        if (continuous && page.number < rangeLast) {
             sheets.add(buildSheet(Mushaf.page(getContext(), page.number + 1), 1,
                     avail, linesArea));
         }
@@ -1098,11 +1112,11 @@ public class MushafView extends View {
         if (!continuous) return false;
         float pagePx = pageH * zoom;
         if (pagePx <= 1f) return false;
-        if (scrollY >= pagePx - 0.5f && sheetWithOffset(1) != null) {
+        if (scrollY >= pagePx - 0.5f && page.number < rangeLast && sheetWithOffset(1) != null) {
             showPageAt(page.number + 1, scrollY - pagePx);
             return true;
         }
-        if (scrollY <= -pagePx + 0.5f && sheetWithOffset(-1) != null) {
+        if (scrollY <= -pagePx + 0.5f && page.number > rangeFirst && sheetWithOffset(-1) != null) {
             showPageAt(page.number - 1, scrollY + pagePx);
             return true;
         }
@@ -1110,7 +1124,7 @@ public class MushafView extends View {
     }
 
     private void showPageAt(int number, float keep) {
-        int t = Math.max(1, Math.min(Mushaf.PAGES, number));
+        int t = Math.max(rangeFirst, Math.min(rangeLast, number));
         page = Mushaf.page(getContext(), t);
         layoutPage(getWidth(), getHeight());
         scrollY = keep;
