@@ -79,6 +79,11 @@ public final class MushafScreen {
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final TextView pageChip = chip(a, "", true);
+        // الشريحة فيها أرقام كتير واسم السورة: بنحدد عرضها بسطر واحد وقصّ من الآخر،
+        // عشان عنوان الشاشة ما يتزنقش جنبها على عرض الموبايل.
+        pageChip.setSingleLine(true);
+        pageChip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        pageChip.setMaxWidth((int) (a.getResources().getDisplayMetrics().widthPixels * 0.66f));
         top.addView(pageChip);
         root.addView(top);
 
@@ -226,9 +231,8 @@ public final class MushafScreen {
             pageChip.setText(Mushaf.arabic(current[0]) + "/" + Mushaf.arabic(Mushaf.PAGES)
                     + " • الجزء " + Mushaf.arabic(juzNow)
                     + (hizb > 0 ? " • ح " + Mushaf.arabic(hizb) : "")
-                    + (quarter > 0 ? " • ر " + Mushaf.arabic(quarter) : ""));
-            // اسم السورة بيتكتب في ترويسة الصفحة نفسها، فالشريحة بتفضل أرقام بس
-            // عشان ما تتزاحمش مع عنوان الشاشة على عرض الموبايل.
+                    + (quarter > 0 ? " • ر " + Mushaf.arabic(quarter) : "")
+                    + (surah.isEmpty() ? "" : " • " + surah));
             String mark = QuranReader.markLabel(a);
             markRow.setVisibility(mark.isEmpty() ? View.GONE : View.VISIBLE);
             markChip.setText("العلامة: " + mark);
