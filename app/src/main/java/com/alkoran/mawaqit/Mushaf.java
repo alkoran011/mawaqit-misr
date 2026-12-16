@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The 604-page Madani mushaf layout. Every character comes from the Tanzil text in
- * content/quran.json; this file only says which line of which page each word sits on.
+ * The 604-page Madani mushaf layout. The words that get drawn, with their characters and
+ * diacritics, come from content/quran-pages.txt itself (one word per record, with its ayah).
+ * content/quran.json is a separate copy of the text used by other screens (ayah of the day,
+ * search, tafsir, adhkar) and by the audit tests; nothing in the mushaf drawing reads it.
  */
 public final class Mushaf {
 

@@ -600,7 +600,7 @@ public class MainActivity extends Activity {
         return quranTf;
     }
 
-    /** آية اليوم: النص من quran.json بكود، والليّاوت مافيهوش ولا حرف منها. */
+    /** آية اليوم: النص من quran.json بكود (مش من ملف صفحات المصحف اللي بيرسم المصحف). */
     private void setAyahOfDay() {
         if (homeAyah == null) return;
         String raw = QuranReader.ayahOfTheDay(this);
