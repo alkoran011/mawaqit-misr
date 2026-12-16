@@ -179,6 +179,7 @@ public final class QuranHub {
 
         for (int i = 0; i < labels.size(); i++) {
             final int pageNo = pages.get(i);
+            final int idx = i;
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -191,7 +192,7 @@ public final class QuranHub {
             TextView pg = Ui.text(a, "صفحة " + Mushaf.arabic(pageNo), 11, Ui.MUTED, Ui.body(a));
             row.addView(pg);
             row.setOnClickListener(v -> openMushaf(a, host, pageNo,
-                    pageNo, lasts.get(i), scopes.get(i)));
+                    pageNo, lasts.get(idx), scopes.get(idx)));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = Ui.dp(a, 6);
