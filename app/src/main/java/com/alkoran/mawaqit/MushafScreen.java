@@ -75,17 +75,20 @@ public final class MushafScreen {
         TextView title = Ui.text(a, "المصحف", 19, Ui.GOLD, Ui.display(a));
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final TextView pageChip = chip(a, "", true);
-        // الشريحة فيها أرقام كتير واسم السورة: بنحدد عرضها بسطر واحد وقصّ من الآخر،
-        // عشان عنوان الشاشة ما يتزنقش جنبها على عرض الموبايل.
-        pageChip.setSingleLine(true);
-        pageChip.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        pageChip.setMaxWidth((int) (a.getResources().getDisplayMetrics().widthPixels * 0.66f));
-        top.addView(pageChip);
         root.addView(top);
+
+        // شريحة الصفحة في صف لوحدها بعرض الشاشة: أرقام الصفحة والجزء والحزب والربع
+        // واسم السورة كلهم في سطر واحد من غير ما يزنقوا عنوان الشاشة.
+        final TextView pageChip = chip(a, "", true);
+        pageChip.setSingleLine(true);
+        LinearLayout chipRow = new LinearLayout(a);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setGravity(Gravity.CENTER);
+        chipRow.setPadding(Ui.dp(a, 10), 0, Ui.dp(a, 10), Ui.dp(a, 4));
+        chipRow.addView(pageChip);
+        root.addView(chipRow);
 
         // الحدود المختارة: الجزء أو السورة اللي المستخدم فتحها من الفهرس
         final boolean scoped = QuranReader.hasScope(a);
