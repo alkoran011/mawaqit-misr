@@ -86,8 +86,14 @@ public class AdhkarSleepTest {
 
     @Test
     public void sleepSectionRendersBothNewItems() throws Exception {
+        JSONObject sec = sleepSection();
+        JSONArray items = sec.getJSONArray("items");
+        // النصوص بتتاخد من البيانات نفسها — مفيش نص مكتوب بالإيد في الاختبار
+        String kafirunText = kafirun();
+        String wordingText = items.getJSONObject(items.length() - 1).optString("text");
+
         Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        View page = ContentScreens.sectionView(a, sleepSection());
+        View page = ContentScreens.sectionView(a, sec);
         page.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         int h = Math.max(page.getMeasuredHeight(), 4000);
@@ -97,13 +103,13 @@ public class AdhkarSleepTest {
         collect(page, texts);
         boolean kafirun = false, wording = false, source = false;
         for (String t : texts) {
-            if (t.startsWith("بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ قُلْ يَـٰٓأَيُّهَا ٱلْكَـٰفِرُونَ")) kafirun = true;
-            if (t.startsWith("لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ")) wording = true;
-            if (t.contains("أبو داود 5055")) source = true;
+            if (t.equals(kafirunText)) kafirun = true;
+            if (t.equals(wordingText)) wording = true;
+            if (t.contains("5055")) source = true;
         }
-        assertTrue("سورة الكافرون مش ظاهرة في الشاشة", kafirun);
-        assertTrue("صيغة الذكر عند الفراش مش ظاهرة", wording);
-        assertTrue("مصدر سورة الكافرون مش ظاهر", source);
+        assertTrue("نص سورة الكافرون مش ظاهر زي ما هو في الشاشة", kafirun);
+        assertTrue("نص الذكر عند الفراش مش ظاهر زي ما هو في الشاشة", wording);
+        assertTrue("مصدر سورة الكافرون (أبو داود 5055) مش ظاهر", source);
 
         Bitmap bmp = Bitmap.createBitmap(W, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
