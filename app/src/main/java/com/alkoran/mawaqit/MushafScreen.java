@@ -215,8 +215,9 @@ public final class MushafScreen {
             // الحزب والربع من أول آية ظاهرة على الشاشة، مش من أول آية في الصفحة:
             // الربع في المصحف بيبدأ في نص الصفحة، فرقمه لازم يتغيّر مع موضع القراءة.
             String posAyah = view.firstVisibleAyah();
-            int hizb = Mushaf.hizbOfAyah(a, posAyah);
-            int rub = Mushaf.rubOfAyah(a, posAyah);
+            // قبل أول رسم مفيش سطر ظاهر، فبنرجع لبيانات الصفحة نفسها
+            int hizb = posAyah == null ? Mushaf.hizbOf(a, shown) : Mushaf.hizbOfAyah(a, posAyah);
+            int rub = posAyah == null ? Mushaf.rubOf(a, shown) : Mushaf.rubOfAyah(a, posAyah);
             int quarter = rub > 0 ? ((rub - 1) % 4) + 1 : 0;
             int juzNow = Mushaf.juzOfAyah(a, posAyah);
             if (juzNow <= 0) juzNow = shown.juz;
