@@ -267,6 +267,31 @@ public class ReaderClipTest {
         shot(a.getWindow().getDecorView(), "reader-quarter-page-" + page + ".png");
     }
 
+    /** الشريحة اللي فوق لازم تظهر بالنص الكامل على صفحة محدَّدة (مش باج فاضي). */
+    @Test
+    public void headerChipIsVisibleAndFullOnScopedPage() throws Exception {
+        int page = Mushaf.pageOfSurah(ctx(), 110);
+        QuranReader.setScope(ctx(), page, page, "سورة النصر");
+        applyAyahScope("s:110");
+        MainActivity a = open(page);
+        View root = a.getWindow().getDecorView();
+        List<String> all = new ArrayList<>();
+        collectTexts(root, all);
+        String chip = null;
+        for (String t : all) {
+            if (t.contains("/") && t.contains("• الجزء")) { chip = t; break; }
+        }
+        assertNotNull("شريحة الصفحة مش موجودة على صفحة محدَّدة: " + all, chip);
+        assertTrue("الشريحة مش فيها الحزب: " + chip, chip.contains("• ح "));
+        assertTrue("الشريحة مش فيها الربع: " + chip, chip.contains("• ر "));
+        assertTrue("الشريحة مش فيها اسم السورة: " + chip, chip.contains("النصر"));
+        // والعنوان لازم يفضل موجود في نفس الصف
+        boolean title = false;
+        for (String t : all) if ("المصحف".equals(t)) title = true;
+        assertTrue("عنوان الشاشة مش موجود: " + all, title);
+        shot(root, "reader-header-chip-110.png");
+    }
+
     /** جدول الأحزاب هو مصدر حدود الجزء: الجزء ٨ يبدأ من بداية الحزب ١٥. */
     @Test
     public void juzLimitsComeFromTheHizbTable() throws Exception {
