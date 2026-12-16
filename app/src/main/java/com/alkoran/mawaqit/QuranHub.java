@@ -250,9 +250,10 @@ public final class QuranHub {
             labels.add(Mushaf.arabic(i + 1) + ". " + s.optString("name")
                     + " — " + Mushaf.arabic(ayahs) + " آية");
             int first = Mushaf.pageOfSurah(a, i + 1);
-            int last = (i + 1 < list.length())
-                    ? Math.max(first, Mushaf.pageOfSurah(a, i + 2) - 1)
-                    : Mushaf.PAGES;
+            // آخر صفحة = صفحة آخر آية في السورة. لو حسبناها كـ«الصفحة اللي قبل بداية
+            // السورة اللي بعدها»، بنقطّع آخر آية لما السورة اللي بعدها تبدأ في نفس الصفحة.
+            int lastPage = Mushaf.pageOfAyah(a, i + 1, Math.max(1, ayahs));
+            int last = lastPage > 0 ? Math.max(first, lastPage) : Mushaf.PAGES;
             pages.add(first);
             lasts.add(last);
             scopes.add("سورة " + s.optString("name"));

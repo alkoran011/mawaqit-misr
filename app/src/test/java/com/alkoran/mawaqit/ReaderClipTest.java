@@ -144,10 +144,12 @@ public class ReaderClipTest {
     /** سورة قصيرة في صفحة مشتركة (النصر: ٣ آيات في صفحة ٦٠٤ مع الإخلاص والفلق والناس). */
     @Test
     public void shortSurahOnSharedPageShowsOnlyItsOwnVerses() throws Exception {
-        int page = Mushaf.pageOfSurah(ctx(), 110);
         int count = Mushaf.ayahCount(ctx(), 110);
         assertTrue("عدد آيات النصر لازم يكون ٣", count == 3);
-        QuranReader.setScope(ctx(), page, page, "سورة النصر");
+        int page = Mushaf.pageOfSurah(ctx(), 110);
+        int lastPage = Mushaf.pageOfAyah(ctx(), 110, count);
+        assertTrue("صفحة آخر آية في النصر مش معروفة", lastPage >= page);
+        QuranReader.setScope(ctx(), page, lastPage, "سورة النصر");
         applyAyahScope("s:110");
 
         MainActivity a = open(page);

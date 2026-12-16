@@ -79,7 +79,8 @@ public class ReaderFullAuditTest {
         for (int s = 1; s <= 114; s++) {
             int count = Mushaf.ayahCount(ctx(), s);
             int first = Mushaf.pageOfSurah(ctx(), s);
-            int last = s < 114 ? Math.max(first, Mushaf.pageOfSurah(ctx(), s + 1) - 1) : Mushaf.PAGES;
+            int lastPage = Mushaf.pageOfAyah(ctx(), s, Math.max(1, count));
+            int last = lastPage > 0 ? Math.max(first, lastPage) : Mushaf.PAGES;
             ReaderClip clip = ReaderClip.of(s, 1, s, count);
             List<String> a = new ArrayList<>(), b = new ArrayList<>();
             for (int p = first; p <= last; p++) {
@@ -136,7 +137,8 @@ public class ReaderFullAuditTest {
         for (int s = 1; s <= 114; s++) {
             int count = Mushaf.ayahCount(ctx(), s);
             int first = Mushaf.pageOfSurah(ctx(), s);
-            int last = s < 114 ? Math.max(first, Mushaf.pageOfSurah(ctx(), s + 1) - 1) : Mushaf.PAGES;
+            int lastPage = Mushaf.pageOfAyah(ctx(), s, Math.max(1, count));
+            int last = lastPage > 0 ? Math.max(first, lastPage) : Mushaf.PAGES;
             ReaderClip clip = ReaderClip.of(s, 1, s, count);
             int kept = 0, stray = 0;
             for (int p = first; p <= last; p++) {
@@ -243,7 +245,8 @@ public class ReaderFullAuditTest {
         for (int s = 1; s <= 114; s++) {
             int count = Mushaf.ayahCount(ctx(), s);
             int first = Mushaf.pageOfSurah(ctx(), s);
-            int last = s < 114 ? Math.max(first, Mushaf.pageOfSurah(ctx(), s + 1) - 1) : Mushaf.PAGES;
+            int lastPage = Mushaf.pageOfAyah(ctx(), s, Math.max(1, count));
+            int last = lastPage > 0 ? Math.max(first, lastPage) : Mushaf.PAGES;
             ReaderClip clip = ReaderClip.of(s, 1, s, count);
             List<String> drawn = new ArrayList<>();
             for (int p = first; p <= last; p++) drawn.addAll(drawnLetters(Mushaf.page(ctx(), p), clip));
