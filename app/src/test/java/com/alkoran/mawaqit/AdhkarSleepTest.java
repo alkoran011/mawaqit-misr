@@ -91,6 +91,14 @@ public class AdhkarSleepTest {
         // النصوص بتتاخد من البيانات نفسها — مفيش نص مكتوب بالإيد في الاختبار
         String kafirunText = kafirun();
         String wordingText = items.getJSONObject(items.length() - 1).optString("text");
+        // المصدر بيتقرا من نفس عنصر البيانات، وبنفس تحويل الأرقام اللي التطبيق بيعمله في Ui.text
+        String kafirunRef = null;
+        for (int i = 0; i < items.length(); i++) {
+            if (kafirunText.equals(items.getJSONObject(i).optString("text"))) {
+                kafirunRef = Ui.arabicDigits(items.getJSONObject(i).optString("reference"));
+            }
+        }
+        assertNotNull("مفيش مصدر لعنصر سورة الكافرون في البيانات", kafirunRef);
 
         Activity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         View page = ContentScreens.sectionView(a, sec);
@@ -105,11 +113,11 @@ public class AdhkarSleepTest {
         for (String t : texts) {
             if (t.equals(kafirunText)) kafirun = true;
             if (t.equals(wordingText)) wording = true;
-            if (t.contains("5055")) source = true;
+            if (t.equals(kafirunRef)) source = true;
         }
         assertTrue("نص سورة الكافرون مش ظاهر زي ما هو في الشاشة", kafirun);
         assertTrue("نص الذكر عند الفراش مش ظاهر زي ما هو في الشاشة", wording);
-        assertTrue("مصدر سورة الكافرون (أبو داود 5055) مش ظاهر", source);
+        assertTrue("مصدر سورة الكافرون مش ظاهر زي ما هو في البيانات", source);
 
         Bitmap bmp = Bitmap.createBitmap(W, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
