@@ -633,6 +633,26 @@ public class MushafView extends View {
         }
         if (s.rows.isEmpty()) return s;
 
+        // عنوان سورة أو بسملة ما فضلش تحتها ولا آية جوه النطاق: بنشيله هو كمان،
+        // عشان صفحة الحدود ما تعرضش اسم سورة مش داخلة في الاختيار.
+        if (clip) {
+            for (int i = 0; i < s.rows.size(); i++) {
+                Row r = s.rows.get(i);
+                if (r.kind != TITLE && r.kind != BISMILLAH) continue;
+                boolean kept = false;
+                for (int j = i + 1; j < s.rows.size(); j++) {
+                    Row nxt = s.rows.get(j);
+                    if (nxt.kind == TITLE || nxt.kind == BISMILLAH) continue;
+                    kept = nxt.text != null && !nxt.text.isEmpty();
+                    break;
+                }
+                if (!kept) {
+                    r.kind = WORD;
+                    r.text = "";
+                }
+            }
+        }
+
         ink.setTypeface(quranFont);
         // أكبر حجم خط بتدخل بيه أطول سطر في الصفحة جوه الهامش
         float lo = Ui.dp(getContext(), 4);
