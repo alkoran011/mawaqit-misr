@@ -183,7 +183,11 @@ public class ReaderFullAuditTest {
             if (c >= 0x064B && c <= 0x065F) continue;   // تشكيل
             if (c == 0x0670 || (c >= 0x0653 && c <= 0x0655)) continue;
             if (c >= 0x06D6 && c <= 0x06ED) continue;   // علامات صغيرة ووقف
-            if (c == 0x0640) continue;                  // تطويل
+            if (c == 0x0640 || c == 0x06E1) continue;   // تطويل وعلامة صغيرة
+            if (c == 0x0671 || c == 0x0623 || c == 0x0625 || c == 0x0622) {
+                sb.append('ا');                          // كل صور الألف = ألف
+                continue;
+            }
             sb.append(c);
         }
         return sb.toString().trim();
@@ -198,19 +202,19 @@ public class ReaderFullAuditTest {
             int a0 = s == fromSurah ? fromAyah : 1;
             int a1 = s == toSurah ? toAyah : ayahs.length();
             for (int a = a0; a <= a1; a++) {
-                String text = ayahs.getJSONObject(a - 1).getString("text").trim();
-                // quran.json بيحط البسملة جوه أول آية من السورة (ما عدا الفاتحة والتوبة)
-                if (a == 1 && s != 1 && s != 9 && text.startsWith("بِسْمِ")) {
-                    int space = text.indexOf(' ');
-                    while (space > 0 && letters(text.substring(0, space)).length() < 4) {
-                        space = text.indexOf(' ', space + 1);
-                    }
-                    if (space > 0) text = text.substring(space + 1).trim();
-                }
-                for (String w : text.split("\\s+")) {
+                List<String> tokens = new ArrayList<>();
+                for (String w : ayahs.getJSONObject(a - 1).getString("text").split("\\s+")) {
                     String l = letters(w);
-                    if (!l.isEmpty()) out.add(l);
+                    if (!l.isEmpty()) tokens.add(l);
                 }
+                // quran.json بيحط البسملة جوه أول آية من السورة (ما عدا الفاتحة والتوبة)،
+                // وبنشيلها بمقارنة الحروف عشان صور الألف والتشكيل تختلف بين المصدرين
+                if (a == 1 && s != 1 && s != 9 && tokens.size() >= 4
+                        && "بسم".equals(tokens.get(0)) && "الله".equals(tokens.get(1))
+                        && "الرحمن".equals(tokens.get(2)) && "الرحيم".equals(tokens.get(3))) {
+                    tokens = new ArrayList<>(tokens.subList(4, tokens.size()));
+                }
+                out.addAll(tokens);
             }
         }
         return out;
