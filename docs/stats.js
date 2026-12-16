@@ -45,6 +45,23 @@ var Stats = (function () {
     } catch (e) { return false; }
   }
 
+  /* ضغطة على أي زرار تحميل/تثبيت/فتح لينك التطبيق: عدّاد واحد مجهول، من غير أي تفاصيل
+     عن مين ولا من فين ولا أي زرار بالظبط — رقم واحد بس عشان نعرف إن الزرار بيتلمس. */
+  function countCtaTap() {
+    hit('cta_taps');
+  }
+
+  function wireCtas() {
+    var sel = '#install, a[href$=".apk"], a[href*="play.google.com"], [data-cta]';
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document) {
+        if (t.matches && t.matches(sel)) { countCtaTap(); return; }
+        t = t.parentNode;
+      }
+    }, true);
+  }
+
   /* التثبيت بيتعدّ مرة واحدة لكل جهاز */
   function countInstall() {
     if (mem('installed')) return;
@@ -68,12 +85,15 @@ var Stats = (function () {
     /* متثبت: فتح من التطبيق المتثبت + أول تثبيت على الجهاز */
     if (installed()) { hit('standalone_opens'); countInstall(); }
 
+    /* أي ضغطة على زرار تحميل/تثبيت */
+    wireCtas();
+
     /* رجع للتطبيق بعد ما سابه: فتح جديد */
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') return;
       if (!openedNow()) return;
       hit('opens');
-      if (installed()) hit('standalone_opens');
+      if (installed()) { hit('standalone_opens'); countInstall(); }
     });
 
     /* التثبيت على أندرويد/كروم */

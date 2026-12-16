@@ -39,7 +39,8 @@ var KEYS = [
   ["visits", "زيارات"],
   ["opens", "مرات فتح التطبيق"],
   ["installs", "تثبيت (جهاز)"],
-  ["standalone_opens", "فتحات من التطبيق المتثبت"]
+  ["standalone_opens", "فتحات من التطبيق المتثبت"],
+  ["cta_taps", "ضغطات زرار التحميل/التثبيت"]
 ];
 function ar(s){ return String(s).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
 function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
