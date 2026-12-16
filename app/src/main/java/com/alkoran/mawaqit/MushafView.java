@@ -313,21 +313,13 @@ public class MushafView extends View {
         return hasAyahScope() && (number == rangeFirst || number == rangeLast);
     }
 
+    /** حدود الآيات الحالية بنفس الدالة اللي الفحص بيستخدمها. */
+    ReaderClip clip() {
+        return ReaderClip.of(scopeFromSurah, scopeFromAyah, scopeToSurah, scopeToAyah);
+    }
+
     private boolean inScope(String ayah) {
-        if (!hasAyahScope()) return true;
-        if (ayah == null) return false;
-        int c = ayah.indexOf(':');
-        if (c <= 0) return false;
-        int s, y;
-        try {
-            s = Integer.parseInt(ayah.substring(0, c).trim());
-            y = Integer.parseInt(ayah.substring(c + 1).trim());
-        } catch (NumberFormatException e) {
-            return true;
-        }
-        boolean afterStart = s > scopeFromSurah || (s == scopeFromSurah && y >= scopeFromAyah);
-        boolean beforeEnd = s < scopeToSurah || (s == scopeToSurah && y <= scopeToAyah);
-        return afterStart && beforeEnd;
+        return clip().inScope(ayah);
     }
 
     /** الآيات اللي اتبنى لها مكان على الصفحة (كلمات وعلامات آيات) — للاختبارات. */
@@ -593,7 +585,8 @@ public class MushafView extends View {
         // صفحة حدّ: بنشيل منها الآيات اللي برّه النطاق، وبنسيب السطر مكانه بارتفاعه
         // عشان رصّ الصفحة ما يتغيّرش، والسطر الفاضي ما بيترسمش منه حاجة.
         final boolean clip = clipsPage(pg.number);
-        final boolean keepHead = clip && scopeFromAyah == 1 && scopeToSurah == scopeFromSurah;
+        final ReaderClip scope = clip();
+        final boolean keepHead = clip && scope.keepHead();
         // نصوص الصفحة الأصلية كاملة: حجم الخط بيتحسب منها، عشان النص المقصوص
         // يفضل بنفس حجم المطبوع وما يتكبّرش لما يفضل منه سطرين.
         final List<String> fullTexts = new ArrayList<>();
@@ -621,8 +614,7 @@ public class MushafView extends View {
                 row.kind = WORD;
                 StringBuilder sb = new StringBuilder();
                 StringBuilder seg = new StringBuilder();
-                for (Mushaf.Word word : line.words) {
-                    if (clip && !inScope(word.ayah)) continue;
+                for (Mushaf.Word word : (clip ? scope.keptWords(line) : line.words)) {
                     if (word.ayah != null && !s.ayahs.contains(word.ayah)) s.ayahs.add(word.ayah);
                     if (sb.length() > 0) sb.append(' ');
                     sb.append(fitForFont(word.text));
@@ -652,13 +644,8 @@ public class MushafView extends View {
             for (int i = 0; i < s.rows.size(); i++) {
                 Row r = s.rows.get(i);
                 if (r.kind != TITLE && r.kind != BISMILLAH) continue;
-                boolean kept = false;
-                for (int j = i + 1; j < s.rows.size(); j++) {
-                    Row nxt = s.rows.get(j);
-                    if (nxt.kind == TITLE || nxt.kind == BISMILLAH) continue;
-                    kept = nxt.text != null && !nxt.text.isEmpty();
-                    break;
-                }
+                int lineIndex = r.source == null ? -1 : pg.lines.indexOf(r.source);
+                boolean kept = keepHead && lineIndex >= 0 && scope.headHasContent(pg, lineIndex);
                 if (!kept) {
                     r.kind = WORD;
                     r.text = "";

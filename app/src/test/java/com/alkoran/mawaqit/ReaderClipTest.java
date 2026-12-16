@@ -77,6 +77,9 @@ public class ReaderClipTest {
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         root.layout(0, 0, W, H);
         a.openMushafForTests(page);
+        // الشاشة بتتبني على الـmain looper: بنخليه يخلص قبل القياس والرسم،
+        // وإلا الصورة بتطلع من حالة قديمة (شريحة فاضية).
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         root = a.getWindow().getDecorView();
         root.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
@@ -290,6 +293,46 @@ public class ReaderClipTest {
         for (String t : all) if ("المصحف".equals(t)) title = true;
         assertTrue("عنوان الشاشة مش موجود: " + all, title);
         shot(root, "reader-header-chip-110.png");
+    }
+
+    /** الحزب والربع في الشريحة يطابقوا hizb.json لأول آية ظاهرة، في ٥ مواضع. */
+    @Test
+    public void headerNumbersMatchTheVisibleAyahAtFivePositions() throws Exception {
+        QuranReader.clearScope(ctx());
+        MainActivity a = open(142);
+        View root = a.getWindow().getDecorView();
+        MushafView view = findView(root);
+        assertNotNull(view);
+        float step = Math.max(1f, view.lineHForTests());
+        int checked = 0;
+        List<String> seen = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            view.scrollToForTests(step * i);
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            String ayah = view.firstVisibleAyah();
+            assertNotNull("مفيش آية ظاهرة عند الموضع " + i, ayah);
+            int hizb = Mushaf.hizbOfAyah(ctx(), ayah);
+            int rub = Mushaf.rubOfAyah(ctx(), ayah);
+            int quarter = rub > 0 ? ((rub - 1) % 4) + 1 : 0;
+            assertTrue("الآية " + ayah + " مش في جدول الأحزاب", hizb > 0 && quarter > 0);
+            String chip = null;
+            List<String> all = new ArrayList<>();
+            collectTexts(root, all);
+            for (String t : all) if (t.contains("/") && t.contains("• ح ")) { chip = t; break; }
+            assertNotNull("مفيش شريحة عند الموضع " + i, chip);
+            String wantHizb = "• ح " + Mushaf.arabic(hizb);
+            String wantRub = "• ر " + Mushaf.arabic(quarter);
+            assertTrue("الحزب مش مطابق لأول آية ظاهرة (" + ayah + "): " + chip,
+                    chip.contains(wantHizb));
+            assertTrue("الربع مش مطابق لأول آية ظاهرة (" + ayah + "): " + chip,
+                    chip.contains(wantRub));
+            seen.add(ayah + "=" + wantHizb + "/" + wantRub);
+            checked++;
+        }
+        System.out.println("AUDIT هيدر مواضع: " + seen);
+        assertEquals(5, checked);
+        view.scrollToForTests(0);
+        shot(a.getWindow().getDecorView(), "reader-header-positions.png");
     }
 
     /** جدول الأحزاب هو مصدر حدود الجزء: الجزء ٨ يبدأ من بداية الحزب ١٥. */
