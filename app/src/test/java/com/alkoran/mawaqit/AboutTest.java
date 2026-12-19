@@ -61,6 +61,21 @@ public class AboutTest {
         assertTrue(new File(dir, name).length() > 5000);
     }
 
+    /** صورة طويلة: بتصوّر شاشة «من نحن» كلها لحد آخرها، مش أول شاشة بس. */
+    private void shotTall(View v, String name, int h) throws Exception {
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, h);
+        Bitmap bmp = Bitmap.createBitmap(W, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(bmp));
+        File dir = new File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        FileOutputStream out = new FileOutputStream(new File(dir, name));
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue(new File(dir, name).length() > 5000);
+    }
+
     private void collect(View v, List<TextView> out) {
         if (v instanceof TextView) out.add((TextView) v);
         if (v instanceof ViewGroup) {
@@ -134,6 +149,19 @@ public class AboutTest {
                 backPos[0] > titlePos[0]);
 
         shot(about, "about-screen.png");
+
+        // بلوك المشاركة تحت الطية: صورة طويلة تشمل اللينك والزرار، واختبار إنهم موجودين
+        shotTall(about, "about-share.png", 3200);
+        List<TextView> all = new ArrayList<>();
+        collect(about, all);
+        boolean hasLink = false, hasShare = false;
+        for (TextView t : all) {
+            String txt = t.getText() == null ? "" : t.getText().toString();
+            if (txt.contains(AboutScreen.DOWNLOAD_URL)) hasLink = true;
+            if ("مشاركة لينك التحميل".contentEquals(txt)) hasShare = true;
+        }
+        assertTrue("لينك التحميل مش في شاشة «من نحن»", hasLink);
+        assertTrue("زرار المشاركة مش في شاشة «من نحن»", hasShare);
     }
 
     @Test
