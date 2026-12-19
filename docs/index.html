@@ -90,14 +90,21 @@
   .wonly{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 0}
   .install{display:block;margin:10px auto 0;background:none;border:1px solid var(--gold);color:var(--gold);
            font-family:inherit;font-size:13px;padding:7px 16px;border-radius:999px}
+  .apk{display:block;margin:12px auto 0;background:var(--gold);border:1px solid var(--gold);color:#fff;
+       font-family:inherit;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;
+       text-align:center;text-decoration:none;max-width:320px;box-shadow:var(--shadow)}
+  .apk small{display:block;font-size:10.5px;font-weight:400;opacity:.92;margin-top:2px}
+  .sub2{font-size:11.5px;color:var(--muted);text-align:center;margin:4px 0 0}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="rosette" viewBox="0 0 40 40"><path d="M20.00,1.00 L25.09,7.71 L33.44,6.56 L32.29,14.91 L39.00,20.00 L32.29,25.09 L33.44,33.44 L25.09,32.29 L20.00,39.00 L14.91,32.29 L6.56,33.44 L7.71,25.09 L1.00,20.00 L7.71,14.91 L6.56,6.56 L14.91,7.71 Z"/></symbol></svg>
 <header>
   <h1>مواقيتي</h1>
-  <p>مواقيت الصلاة والقبلة والمصحف — كل حاجة بتتحسب على جهازك</p>
-  <button id="install" class="install hidden">ثبّت التطبيق</button>
+  <p>مواقيت الصلاة والقبلة والمصحف والأذكار — كل حاجة بتتحسب على جهازك</p>
+  <p class="sub2">من غير إعلانات ومن غير اشتراك، وبتشتغل من غير إنترنت بعد أول فتحة.</p>
+  <a id="apk" class="apk" href="https://github.com/alkoran011/mawaqit-misr/releases/latest/download/mawaqit-latest.apk" rel="noopener">تحميل تطبيق الأندرويد (APK)<small>أندرويد ٨ وأحدث · بيتسطب فوق أي نسخة قديمة</small></a>
+  <button id="install" class="install hidden">ثبّت نسخة الويب على الشاشة</button>
   <p class="wonly">الإشعارات في نسخة الأندرويد بس — نسخة الويب مابتيعتش تنبيهات.</p>
 </header>
 
