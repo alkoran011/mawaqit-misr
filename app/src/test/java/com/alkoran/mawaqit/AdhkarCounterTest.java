@@ -103,7 +103,7 @@ public class AdhkarCounterTest {
     }
 
     @Test
-    public void reachingTheTargetResetsToZero() {
+    public void reachingTheTargetShowsCompleteThenResetsOnNextTap() {
         Activity a = activity();
         PrayerScheduler.prefs(a).edit().clear().commit();
 
@@ -117,9 +117,16 @@ public class AdhkarCounterTest {
         View v = ContentScreens.sectionView(a, sec);
         TextView counter = findText(v, zero);
         assertNotNull(counter);
+        // العدّاد بيقف عند الهدف ويبان «مكمّل»، وبعد كده الضغطة اللي بعدها بتصفّره
         for (int k = 0; k < target; k++) counter.performClick();
+        assertEquals("العدّاد ماوصلش الهدف", target, PrayerScheduler.prefs(a).getInt(key, 0));
 
-        assertEquals("العدّاد رجع صفر بعد الهدف", 0, PrayerScheduler.prefs(a).getInt(key, 0));
+        View done = ContentScreens.sectionView(a, sec);
+        String full = DuaScreen.arabic(target) + " / " + DuaScreen.arabic(target);
+        assertEquals("حالة الاكتمال مش ظاهرة", 1, countText(done, full));
+
+        counter.performClick();
+        assertEquals("العدّاد مااتصفّرش بعد الهدف", 0, PrayerScheduler.prefs(a).getInt(key, 0));
         assertTrue("المفتاح متغيّرش", key.startsWith("adhkar_count_"));
     }
 }
