@@ -134,6 +134,11 @@ public final class ContentScreens {
         host.addView(sectionView(a, sec));
     }
 
+    /** مفتاح عدّاد ذكر واحد: القسم + رقم الذكر جوه القسم. */
+    static String adhkarCounterKey(JSONObject sec, int index) {
+        return "adhkar_count_" + (sec == null ? "?" : sec.optString("id", "?")) + "_" + index;
+    }
+
     /** One adhkar section, as a page of its own: the tests render it without a finger. */
     static View sectionView(Activity a, JSONObject sec) {
         JSONArray items = ContentUi.array(sec, "items");
@@ -167,15 +172,20 @@ public final class ContentScreens {
             // الأدعية مش حاجة بتتعدّ: العدّاد يظهر للذكر اللي ليه عدد بس
             if (!item.has("count")) { body.addView(card, Ui.cardLp(a, 8)); continue; }
             final int target = Math.max(1, item.optInt("count", 1));
-            final TextView counter = Ui.text(a, DuaScreen.arabic(0) + " / " + DuaScreen.arabic(target),
+            // العدّاد بيتحفظ: المستخدم بيقفل التطبيق ويرجع يكمل من نفس العدد.
+            final String key = adhkarCounterKey(sec, i);
+            final int saved = Math.min(target, PrayerScheduler.prefs(a).getInt(key, 0));
+            final TextView counter = Ui.text(a,
+                    DuaScreen.arabic(saved) + " / " + DuaScreen.arabic(target),
                     13, Ui.GOLD, Ui.numbers(a));
             counter.setGravity(Gravity.CENTER);
             counter.setPadding(Ui.dp(a, 12), Ui.dp(a, 5), Ui.dp(a, 12), Ui.dp(a, 5));
             counter.setBackground(Ui.rounded(a, Ui.CARD_ALT, 20, Ui.BORDER, 1));
-            final int[] taps = {0};
+            final int[] taps = {saved};
             counter.setOnClickListener(v -> {
                 taps[0] = taps[0] >= target ? 0 : taps[0] + 1;
                 counter.setText(DuaScreen.arabic(taps[0]) + " / " + DuaScreen.arabic(target));
+                PrayerScheduler.prefs(a).edit().putInt(key, taps[0]).apply();
             });
             row.addView(counter);
             card.addView(row);
