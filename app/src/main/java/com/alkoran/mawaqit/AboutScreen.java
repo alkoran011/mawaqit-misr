@@ -19,6 +19,20 @@ public final class AboutScreen {
     /** لينك صفحتها. سيبها فاضية لحد ما يوصل من صاحب التطبيق. */
     public static final String PAGE_URL = "https://www.facebook.com/share/1F1VZhpEzM/";
 
+    /** لينك تحميل التطبيق: ظاهر جوه التطبيق وبيتشارك بيه، فالمستخدم يقدر يوصّله لغيره. */
+    public static final String DOWNLOAD_URL =
+            "https://github.com/alkoran011/mawaqit-misr/releases/latest/download/mawaqit-latest.apk";
+
+    /** نسخة الويب اللي بتفتح من أي متصفح من غير تثبيت. */
+    public static final String WEB_URL = "https://alkoran011.github.io/mawaqit-misr/";
+
+    /** نص المشاركة: اسم التطبيق، واللينكين. */
+    static String shareText() {
+        return "مواقيتي — مواقيت الصلاة والقبلة والمصحف والأذكار، من غير إعلانات وبيشتغل من غير إنترنت.\n"
+                + "تحميل للأندرويد: " + DOWNLOAD_URL + "\n"
+                + "نسخة الويب: " + WEB_URL;
+    }
+
 
 
     static final String T_FREE =
@@ -112,6 +126,37 @@ public final class AboutScreen {
         vNote.setLineSpacing(Ui.dp(a, 4), 1f);
         ver.addView(vNote);
         body.addView(ver, Ui.cardLp(a, 8));
+
+        // مشاركة التطبيق: اللينك مكتوب على الشاشة (ينفع يتحدد ويتنسخ) وزرار بيبعته لأي حد
+        LinearLayout shareCard = Ui.card(a, false);
+        shareCard.addView(Ui.text(a, "شارك التطبيق", 16, Ui.TEXT, Ui.display(a)));
+        TextView link = Ui.text(a, DOWNLOAD_URL, 11, Ui.MUTED, Ui.body(a));
+        link.setTextDirection(View.TEXT_DIRECTION_LTR);
+        link.setTextIsSelectable(true);
+        link.setLineSpacing(Ui.dp(a, 4), 1f);
+        link.setPadding(0, Ui.dp(a, 6), 0, 0);
+        shareCard.addView(link);
+        body.addView(shareCard, Ui.cardLp(a, 8));
+
+        Button share = new Button(a);
+        share.setText("مشاركة لينك التحميل");
+        share.setAllCaps(false);
+        share.setTextSize(15);
+        share.setTextColor(Ui.BG);
+        share.setBackground(Ui.rounded(a, Ui.GOLD, 14));
+        share.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, shareText());
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                a.startActivity(Intent.createChooser(i, "شارك التطبيق"));
+            } catch (Exception e) {
+                android.widget.Toast.makeText(a, "مش قادر أفتح المشاركة من هنا",
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        body.addView(share, Ui.cardLp(a, 10));
 
         ScrollView s = new ScrollView(a);
         s.setFillViewport(true);
