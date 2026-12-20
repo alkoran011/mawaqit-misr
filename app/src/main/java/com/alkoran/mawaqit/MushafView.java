@@ -94,8 +94,10 @@ public class MushafView extends View {
     private final List<Sheet> sheets = new ArrayList<>();
     /** السكرول المتصل شغال دايمًا؛ الاختبارات بتقدر تقفله عشان تقيس صفحة واحدة. */
     private boolean continuous = true;
-    /** فاصل بين الصفحات في السحب المتصل: خط ذهبي رفيع ورقم الصفحة اللي بتبدأ تحته. */
-    private boolean pageDividers = true;
+    /** فاصل السورة (اسم + مكية/مدنية + عدد الآيات). الاختبارات بتقدر تقفله للمقارنة. */
+    private boolean surahMeta = true;
+    /** ذاكرة صغيرة: اسم السورة ← «مكية · ٧ آية»، عشان ما نقراش الملف مع كل رسمة. */
+    private final java.util.Map<String, String> surahMetaCache = new java.util.HashMap<>();
     private final RectF box = new RectF();
     private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
     private Typeface markerFont;
@@ -410,9 +412,10 @@ public class MushafView extends View {
         invalidate();
     }
 
-    /** للاختبارات: تشغيل/إطفاء الفاصل بين الصفحات عشان نقارن الصور. */
-    void setPageDividersForTests(boolean on) {
-        pageDividers = on;
+    /** للاختبارات: إطفاء بيانات السورة في الفاصل عشان نقارن الصور قبل/بعد. */
+    void setSurahMetaForTests(boolean on) {
+        surahMeta = on;
+        surahMetaCache.clear();
         invalidate();
     }
 
@@ -858,39 +861,10 @@ public class MushafView extends View {
             canvas.restore();
         }
         activate(activeSheet());
-        if (continuous && pageDividers) drawPageDividers(canvas);
 
         canvas.restore();
     }
 
-    /**
-     * فاصل بين كل صفحتين في السحب المتصل: خط ذهبي رفيع بعرض الصفحة، وفي نصه رقم
-     * الصفحة اللي بتبدأ تحته، عشان المستخدم يعرف الصفحة خلصت فين.
-     */
-    private void drawPageDividers(Canvas canvas) {
-        for (int i = 0; i < sheets.size() - 1; i++) {
-            Sheet above = sheets.get(i), below = sheets.get(i + 1);
-            if (below.offset != above.offset + 1) continue;
-            float y = below.offset * pageH;
-            String label = Mushaf.arabic(below.page.number);
-            gold.setTypeface(Ui.body(getContext()));
-            gold.setTextAlign(Paint.Align.CENTER);
-            // الرقم أصغر من رقم التذييل عشان يبقى في المسافة بين تذييل الصفحة اللي فوق
-            // وترويسة الصفحة اللي تحت، وما يلزقش فيهم
-            gold.setTextSize(Math.max(Ui.dp(getContext(), 9), footH * 0.30f));
-            float gap = gold.measureText(label) / 2f + Ui.dp(getContext(), 8);
-            gold.setColor(0x99E8C46A);
-            gold.setStyle(Paint.Style.STROKE);
-            gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
-            canvas.drawLine(padH * 0.6f, y, pageW / 2f - gap, y, gold);
-            canvas.drawLine(pageW / 2f + gap, y, pageW - padH * 0.6f, y, gold);
-            gold.setStyle(Paint.Style.FILL);
-            gold.setColor(Ui.GOLD_DEEP);
-            Paint.FontMetrics fm = gold.getFontMetrics();
-            float base = y - (fm.ascent + fm.descent) / 2f;
-            canvas.drawText(label, pageW / 2f, base, gold);
-        }
-    }
 
     /** صفحة واحدة: الورقة، الترويسة، أرقام الآيات، والسطور. */
     private void drawSheet(Canvas canvas, int w) {
@@ -1100,6 +1074,9 @@ public class MushafView extends View {
             return;
         }
         if (!name.startsWith("سورة")) name = "سورة " + name;
+        // المطبوع بيكتب مع اسم السورة: مكية ولا مدنية، وعدد آياتها
+        String meta = surahMeta(row.source == null ? "" : row.source.title.trim());
+        String label = meta.isEmpty() ? name : name + " · " + meta;
 
         float cy = (row.lineTop + row.lineBottom) / 2f;
         Typeface tf = titleFont != null ? titleFont : quranFont;
@@ -1108,12 +1085,12 @@ public class MushafView extends View {
         float rowH = row.lineBottom - row.lineTop;
         float size = Math.max(Ui.dp(getContext(), 9), Math.min(textSize, rowH * 0.80f));
         ink.setTextSize(size);
-        float tw = ink.measureText(name);
+        float tw = ink.measureText(label);
         float maxW = pageW - 2 * padH - Ui.dp(getContext(), 30);
         if (tw > maxW && tw > 0f) {
             size = size * maxW / tw;
             ink.setTextSize(size);
-            tw = ink.measureText(name);
+            tw = ink.measureText(label);
         }
 
         // الفاصل بياخد عرض عمود الآيات كله، والاسم متوسّط جواه
@@ -1153,10 +1130,51 @@ public class MushafView extends View {
         // الاسم في نص الفاصل
         ink.setColor(0xFFB8892B);
         ink.setTextAlign(Paint.Align.CENTER);
-        canvas.drawText(name, pageW / 2f, cy - (ink.descent() + ink.ascent()) / 2f, ink);
+        canvas.drawText(label, pageW / 2f, cy - (ink.descent() + ink.ascent()) / 2f, ink);
         ink.setTextAlign(Paint.Align.RIGHT);
         ink.setTypeface(quranFont);
         ink.setTextSize(textSize);
+    }
+
+    /**
+     * «مكية · ٧ آية» لاسم سورة: من quran.json نفسه (نفس بيانات شاشة الفهرس)،
+     * مش نص مكتوب في الكود. لو الاسم مش معروف بترجع فاضي، والفاصل بيفضل زي ما هو.
+     */
+    private String surahMeta(String title) {
+        if (!surahMeta || title == null || title.isEmpty()) return "";
+        if (surahMetaCache.containsKey(title)) return surahMetaCache.get(title);
+        String out = "";
+        Context c = getContext();
+        if (c instanceof android.app.Activity) {
+            android.app.Activity a = (android.app.Activity) c;
+            int n = TafsirScreen.surahByName(a, title);
+            org.json.JSONArray surahs = ContentUi.array(ContentUi.quran(a), "surahs");
+            for (int i = 0; n > 0 && i < surahs.length(); i++) {
+                org.json.JSONObject s = surahs.optJSONObject(i);
+                if (s == null || s.optInt("number", -1) != n) continue;
+                String where = s.optString("revelation");
+                String rev = "Meccan".equalsIgnoreCase(where) ? "مكية"
+                        : "Medinan".equalsIgnoreCase(where) ? "مدنية" : where;
+                int count = s.optInt("ayah_count", 0);
+                if (rev != null && rev.length() > 0 && count > 0) {
+                    out = rev + " · " + Mushaf.arabic(count) + " آية";
+                }
+                break;
+            }
+        }
+        surahMetaCache.put(title, out);
+        return out;
+    }
+
+    /** للاختبارات: نص بيانات السورة اللي بيتكتب في الفاصل. */
+    String surahMetaForTests(String title) { return surahMeta(title); }
+
+    /** للاختبارات: موضع أول فاصل سورة في الصفحة الحالية (من أعلى الصفحة). */
+    float surahTitleYForTests() {
+        for (Row r : rows) {
+            if (r.kind == TITLE) return (r.lineTop + r.lineBottom) / 2f;
+        }
+        return -1f;
     }
 
     /** هل الصفحة دي فيها بداية سورة (فاصل اسم السورة)؟ */
