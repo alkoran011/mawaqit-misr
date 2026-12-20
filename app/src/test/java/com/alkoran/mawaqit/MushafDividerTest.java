@@ -63,14 +63,32 @@ public class MushafDividerTest {
         return bmp;
     }
 
-    /** بكسلات ذهبية في شريط رفيع حوالين حد الصفحة (نص الشاشة). */
-    private int goldAtBoundary(Bitmap bmp) {
+    /**
+     * عدد البكسلات اللي اتغيّرت في شريط رفيع حوالين حد الصفحة (نص الشاشة) بين صورتين.
+     * المقارنة بين صورتين أنضف من مطابقة لون بعينه، لأن ورق المصحف نفسه كريمي دافي.
+     */
+    private int changedAtBoundary(Bitmap a, Bitmap b) {
         int count = 0;
-        for (int y = H / 2 - 4; y <= H / 2 + 4; y++) {
+        for (int y = H / 2 - 6; y <= H / 2 + 6; y++) {
+            for (int x = 0; x < W; x++) {
+                int p = a.getPixel(x, y), q = b.getPixel(x, y);
+                int d = Math.abs(((p >> 16) & 0xFF) - ((q >> 16) & 0xFF))
+                        + Math.abs(((p >> 8) & 0xFF) - ((q >> 8) & 0xFF))
+                        + Math.abs((p & 0xFF) - (q & 0xFF));
+                if (d > 30) count++;
+            }
+        }
+        return count;
+    }
+
+    /** بكسلات ذهبية واضحة (الخط والرقم) في شريط حد الصفحة. */
+    private int strongGoldAtBoundary(Bitmap bmp) {
+        int count = 0;
+        for (int y = H / 2 - 6; y <= H / 2 + 6; y++) {
             for (int x = 0; x < W; x++) {
                 int c = bmp.getPixel(x, y);
                 int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
-                if (r > 100 && r - b > 25 && g > b) count++;
+                if (r > 180 && g > 140 && b < 205 && r - b > 55) count++;
             }
         }
         return count;
@@ -83,10 +101,10 @@ public class MushafDividerTest {
         Bitmap withDivider = shot(view(a, true, true), "mushaf-divider-on.png");
         Bitmap without = shot(view(a, true, false), "mushaf-divider-off.png");
 
-        int on = goldAtBoundary(withDivider);
-        int off = goldAtBoundary(without);
-        assertTrue("الفاصل مش ظاهر: ذهبي على الحد = " + on + "، من غيره = " + off,
-                on > off + 150);
+        int changed = changedAtBoundary(withDivider, without);
+        int gold = strongGoldAtBoundary(withDivider);
+        assertTrue("مفيش فرق على حد الصفحة: " + changed, changed > 200);
+        assertTrue("الفاصل مش ذهبي واضح: " + gold, gold > 150);
     }
 
     @Test
@@ -95,8 +113,8 @@ public class MushafDividerTest {
 
         Bitmap one = shot(view(a, false, true), "mushaf-divider-single-page.png");
         Bitmap off = shot(view(a, true, false), "mushaf-divider-off.png");
-        int single = goldAtBoundary(one);
-        int none = goldAtBoundary(off);
+        int single = strongGoldAtBoundary(one);
+        int none = strongGoldAtBoundary(off);
         assertTrue("وضع الصفحة الواحدة لازم يبقى من غير فاصل: " + single + " مقابل " + none,
                 single < none + 150);
     }
