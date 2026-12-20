@@ -151,7 +151,7 @@ public class AboutTest {
         shot(about, "about-screen.png");
 
         // بلوك المشاركة تحت الطية: صورة طويلة تشمل اللينك والزرار، واختبار إنهم موجودين
-        shotTall(about, "about-share.png", 3200);
+        shotTall(about, "about-share.png", 4400);
         List<TextView> shareTexts = new ArrayList<>();
         collect(about, shareTexts);
         boolean hasLink = false, hasShare = false;

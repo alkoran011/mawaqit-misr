@@ -875,8 +875,10 @@ public class MushafView extends View {
             String label = Mushaf.arabic(below.page.number);
             gold.setTypeface(Ui.body(getContext()));
             gold.setTextAlign(Paint.Align.CENTER);
-            gold.setTextSize(Math.max(Ui.dp(getContext(), 10), footH * 0.46f));
-            float gap = gold.measureText(label) / 2f + Ui.dp(getContext(), 10);
+            // الرقم أصغر من رقم التذييل عشان يبقى في المسافة بين تذييل الصفحة اللي فوق
+            // وترويسة الصفحة اللي تحت، وما يلزقش فيهم
+            gold.setTextSize(Math.max(Ui.dp(getContext(), 9), footH * 0.30f));
+            float gap = gold.measureText(label) / 2f + Ui.dp(getContext(), 8);
             gold.setColor(0x99E8C46A);
             gold.setStyle(Paint.Style.STROKE);
             gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
