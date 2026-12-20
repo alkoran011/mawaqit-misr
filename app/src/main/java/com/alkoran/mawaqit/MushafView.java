@@ -94,6 +94,8 @@ public class MushafView extends View {
     private final List<Sheet> sheets = new ArrayList<>();
     /** السكرول المتصل شغال دايمًا؛ الاختبارات بتقدر تقفله عشان تقيس صفحة واحدة. */
     private boolean continuous = true;
+    /** فاصل بين الصفحات في السحب المتصل: خط ذهبي رفيع ورقم الصفحة اللي بتبدأ تحته. */
+    private boolean pageDividers = true;
     private final RectF box = new RectF();
     private float padH, headH, footH, lineH, textSize, titleSize, bismSize;
     private Typeface markerFont;
@@ -405,6 +407,12 @@ public class MushafView extends View {
         if (listener != null) listener.onPosition();
         clampScroll();
         advanceIfNeeded();
+        invalidate();
+    }
+
+    /** للاختبارات: تشغيل/إطفاء الفاصل بين الصفحات عشان نقارن الصور. */
+    void setPageDividersForTests(boolean on) {
+        pageDividers = on;
         invalidate();
     }
 
@@ -850,8 +858,36 @@ public class MushafView extends View {
             canvas.restore();
         }
         activate(activeSheet());
+        if (continuous && pageDividers) drawPageDividers(canvas);
 
         canvas.restore();
+    }
+
+    /**
+     * فاصل بين كل صفحتين في السحب المتصل: خط ذهبي رفيع بعرض الصفحة، وفي نصه رقم
+     * الصفحة اللي بتبدأ تحته، عشان المستخدم يعرف الصفحة خلصت فين.
+     */
+    private void drawPageDividers(Canvas canvas) {
+        for (int i = 0; i < sheets.size() - 1; i++) {
+            Sheet above = sheets.get(i), below = sheets.get(i + 1);
+            if (below.offset != above.offset + 1) continue;
+            float y = below.offset * pageH;
+            String label = Mushaf.arabic(below.page.number);
+            gold.setTypeface(Ui.body(getContext()));
+            gold.setTextAlign(Paint.Align.CENTER);
+            gold.setTextSize(Math.max(Ui.dp(getContext(), 10), footH * 0.46f));
+            float gap = gold.measureText(label) / 2f + Ui.dp(getContext(), 10);
+            gold.setColor(0x99E8C46A);
+            gold.setStyle(Paint.Style.STROKE);
+            gold.setStrokeWidth(Math.max(1f, Ui.dp(getContext(), 0.9f)));
+            canvas.drawLine(padH * 0.6f, y, pageW / 2f - gap, y, gold);
+            canvas.drawLine(pageW / 2f + gap, y, pageW - padH * 0.6f, y, gold);
+            gold.setStyle(Paint.Style.FILL);
+            gold.setColor(Ui.GOLD_DEEP);
+            Paint.FontMetrics fm = gold.getFontMetrics();
+            float base = y - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(label, pageW / 2f, base, gold);
+        }
     }
 
     /** صفحة واحدة: الورقة، الترويسة، أرقام الآيات، والسطور. */
