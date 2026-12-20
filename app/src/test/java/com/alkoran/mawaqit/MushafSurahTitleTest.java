@@ -77,6 +77,21 @@ public class MushafSurahTitleTest {
         return "";
     }
 
+    /** فرق الصورة كلها (خطوة ٣ بكسل عشان يبقى سريع). */
+    private int changedAnywhere(Bitmap a, Bitmap b) {
+        int count = 0;
+        for (int y = 0; y < H; y += 3) {
+            for (int x = 0; x < W; x += 3) {
+                int p = a.getPixel(x, y), q = b.getPixel(x, y);
+                int d = Math.abs(((p >> 16) & 0xFF) - ((q >> 16) & 0xFF))
+                        + Math.abs(((p >> 8) & 0xFF) - ((q >> 8) & 0xFF))
+                        + Math.abs((p & 0xFF) - (q & 0xFF));
+                if (d > 30) count++;
+            }
+        }
+        return count;
+    }
+
     private int changedInBand(Bitmap a, Bitmap b, int centerY) {
         int count = 0;
         for (int y = Math.max(0, centerY - 40); y <= Math.min(H - 1, centerY + 40); y++) {
@@ -126,7 +141,9 @@ public class MushafSurahTitleTest {
         plain.scrollToForTests(y - H / 2f);
         Bitmap without = shot(plain, "mushaf-surah-title-single-off.png");
 
-        int changed = changedInBand(withMeta, without, H / 2);
-        assertTrue("الفاصل مش ظاهر في وضع الصفحة الواحدة: " + changed, changed > 300);
+        // وضع الصفحة الواحدة مابيسحبش، فالفاصل بيبقى في مكانه من غير تمرير:
+        // بنقارن الصورة كلها بدل شريط ثابت
+        int changed = changedAnywhere(withMeta, without);
+        assertTrue("الفاصل مش ظاهر في وضع الصفحة الواحدة: " + changed, changed > 200);
     }
 }
