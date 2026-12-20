@@ -152,10 +152,10 @@ public class AboutTest {
 
         // بلوك المشاركة تحت الطية: صورة طويلة تشمل اللينك والزرار، واختبار إنهم موجودين
         shotTall(about, "about-share.png", 3200);
-        List<TextView> all = new ArrayList<>();
-        collect(about, all);
+        List<TextView> shareTexts = new ArrayList<>();
+        collect(about, shareTexts);
         boolean hasLink = false, hasShare = false;
-        for (TextView t : all) {
+        for (TextView t : shareTexts) {
             String txt = t.getText() == null ? "" : t.getText().toString();
             if (txt.contains(AboutScreen.DOWNLOAD_URL)) hasLink = true;
             if ("مشاركة لينك التحميل".contentEquals(txt)) hasShare = true;
