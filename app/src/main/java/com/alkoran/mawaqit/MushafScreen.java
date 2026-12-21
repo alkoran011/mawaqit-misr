@@ -74,7 +74,9 @@ public final class MushafScreen {
 
         TextView title = Ui.text(a, "المصحف", 19, Ui.GOLD, Ui.display(a));
         title.setGravity(Gravity.CENTER);
-        title.setSingleLine(true);
+        // سطر واحد بـ maxLines مش setSingleLine: الوضع التاني بيسيب النص مايترسمش
+        // في بعض المقاسات (بان فاضي في صور الاختبار على شاشة ٣٦٠×٧٢٠)
+        title.setMaxLines(1);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         root.addView(top);
@@ -82,7 +84,7 @@ public final class MushafScreen {
         // شريحة الصفحة في صف لوحدها بعرض الشاشة: أرقام الصفحة والجزء والحزب والربع
         // واسم السورة كلهم في سطر واحد من غير ما يزنقوا عنوان الشاشة.
         final TextView pageChip = chip(a, "", true);
-        pageChip.setSingleLine(true);
+        pageChip.setMaxLines(1);
         LinearLayout chipRow = new LinearLayout(a);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
         chipRow.setGravity(Gravity.CENTER);
