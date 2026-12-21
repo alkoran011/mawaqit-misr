@@ -34,6 +34,8 @@ public final class QuranReader {
     public static final String SCOPE_FIRST = "mushaf_scope_first";
     public static final String SCOPE_LAST = "mushaf_scope_last";
     public static final String SCOPE_LABEL = "mushaf_scope_label";
+    /** مفتاح النطاق: "j:8" جزء، "s:110" سورة — بيخلّي «التالي» يكمّل للي بعده. */
+    public static final String SCOPE_KEY = "mushaf_scope_key";
 
     /** أول صفحة في الحدود، ٠ يعني مفيش حدود (المصحف كله). */
     public static int scopeFirst(Context c) {
@@ -54,8 +56,18 @@ public final class QuranReader {
     }
 
     public static void setScope(Context c, int first, int last, String label) {
+        setScope(c, first, last, label, "");
+    }
+
+    public static void setScope(Context c, int first, int last, String label, String key) {
         p(c).edit().putInt(SCOPE_FIRST, first).putInt(SCOPE_LAST, last)
-                .putString(SCOPE_LABEL, label == null ? "" : label).apply();
+                .putString(SCOPE_LABEL, label == null ? "" : label)
+                .putString(SCOPE_KEY, key == null ? "" : key).apply();
+    }
+
+    public static String scopeKey(Context c) {
+        String s = p(c).getString(SCOPE_KEY, "");
+        return s == null ? "" : s;
     }
 
     /* حدود الآيات نفسها: الصفحات بتحدد مساحة العرض، والآيات بتحدد اللي بيتقص منها
@@ -83,6 +95,7 @@ public final class QuranReader {
 
     public static void clearScope(Context c) {
         p(c).edit().remove(SCOPE_FIRST).remove(SCOPE_LAST).remove(SCOPE_LABEL)
+                .remove(SCOPE_KEY)
                 .remove(SCOPE_FROM_SURAH).remove(SCOPE_FROM_AYAH)
                 .remove(SCOPE_TO_SURAH).remove(SCOPE_TO_AYAH).apply();
     }

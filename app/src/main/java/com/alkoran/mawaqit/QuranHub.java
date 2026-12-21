@@ -151,7 +151,7 @@ public final class QuranHub {
     /** نفس الفتح، ومعاه حدود الآيات: "s:110" سورة، "j:8" جزء. */
     static void openMushaf(final Activity a, final FrameLayout host, int page,
                            int first, int last, String label, String key) {
-        QuranReader.setScope(a, first, last, label);
+        QuranReader.setScope(a, first, last, label, key);
         setAyahScope(a, key);
         QuranReader.setLastPage(a, Math.max(first, Math.min(last, page)));
         host.removeAllViews();
@@ -159,7 +159,7 @@ public final class QuranHub {
     }
 
     /** حدود الآيات بتتحدد من البيانات: السورة من عدد آياتها، والجزء من بدايات الأحزاب. */
-    private static void setAyahScope(Activity a, String key) {
+    static void setAyahScope(Activity a, String key) {
         if (key == null || key.length() < 3) return;
         try {
             if (key.startsWith("s:")) {

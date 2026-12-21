@@ -92,13 +92,15 @@ public final class MushafScreen {
 
         // الحدود المختارة: الجزء أو السورة اللي المستخدم فتحها من الفهرس
         final boolean scoped = QuranReader.hasScope(a);
-        final int lo = scoped ? QuranReader.scopeFirst(a) : 1;
-        final int hi = scoped ? QuranReader.scopeLast(a) : Mushaf.PAGES;
-        final String scopeLabel = QuranReader.scopeLabel(a);
+        // الحدود بتتغيّر من جوه القراءة: «التالي» على آخر صفحة في الجزء بيفتح الجزء
+        // اللي بعده على طول، و«السابق» بيرجع اللي قبله — من غير رجوع للفهرس.
+        final int[] range = {scoped ? QuranReader.scopeFirst(a) : 1,
+                scoped ? QuranReader.scopeLast(a) : Mushaf.PAGES};
+        final String[] scopeName = {QuranReader.scopeLabel(a)};
+        final String[] scopeKey = {QuranReader.scopeKey(a)};
         final TextView scopeChip = chip(a, "", true);
         if (scoped) {
-            scopeChip.setText("محدَّد: " + scopeLabel + " — من صفحة "
-                    + Mushaf.arabic(lo) + " لصفحة " + Mushaf.arabic(hi));
+            scopeChip.setText(scopeLine(scopeName[0], range[0], range[1]));
             LinearLayout scopeRow = new LinearLayout(a);
             scopeRow.setOrientation(LinearLayout.HORIZONTAL);
             scopeRow.setGravity(Gravity.CENTER);
@@ -135,7 +137,7 @@ public final class MushafScreen {
 
         // ---- page
         final MushafView view = new MushafView(a);
-        view.setPageRange(lo, hi);
+        view.setPageRange(range[0], range[1]);
         // حدود الآيات: أول وآخر صفحة بيتقص منهم اللي برّه السورة/الجزء المختار
         if (scoped && QuranReader.hasAyahScope(a)) {
             view.setAyahScope(QuranReader.scopeFromSurah(a), QuranReader.scopeFromAyah(a),
@@ -250,22 +252,39 @@ public final class MushafScreen {
         paint[0] = () -> {
             view.setPage(Mushaf.page(a, current[0]));
             header[0].run();
-            next.setAlpha(current[0] >= hi ? 0.35f : 1f);
-            prev.setAlpha(current[0] <= lo ? 0.35f : 1f);
+            // «التالي» بيفضل شغال على آخر صفحة في الجزء، لأنه بيكمّل للجزء اللي بعده
+            next.setAlpha(current[0] < range[1] || canStep(scopeKey[0], 1) ? 1f : 0.35f);
+            prev.setAlpha(current[0] > range[0] || canStep(scopeKey[0], -1) ? 1f : 0.35f);
         };
 
         // مسار واحد للتقليب: السحب والزرارين بينادوا نفس الحاجة
         final java.util.function.IntConsumer[] go = new java.util.function.IntConsumer[1];
         go[0] = target -> {
-            int t = Math.max(lo, Math.min(hi, target));
+            int t = Math.max(range[0], Math.min(range[1], target));
             if (t == current[0]) {
-                // واقف على حد الحدود المختارة: نقوله يرجع للفهرس بدل ما يفضل يسحب
-                if (scoped && target > hi) {
-                    Toast.makeText(a, "ده آخر صفحة في «" + scopeLabel
-                            + "» — ارجع للفهرس تختار اللي بعده", Toast.LENGTH_LONG).show();
-                } else if (scoped && target < lo) {
-                    Toast.makeText(a, "ده أول صفحة في «" + scopeLabel + "»", Toast.LENGTH_SHORT).show();
+                // واقف على حد النطاق: بنكمّل للجزء/السورة اللي بعده على طول
+                int dir = target > range[1] ? 1 : (target < range[0] ? -1 : 0);
+                if (dir == 0 || !scoped) return;
+                int[] next = stepScope(a, scopeKey[0], dir);
+                if (next == null) {
+                    Toast.makeText(a, lastLimitMessage(scopeKey[0], dir),
+                            Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                QuranReader.setScope(a, next[0], next[1], next[2] == 1
+                        ? juzLabel(next[3]) : surahLabel(a, next[3]), scopeKeyOf(scopeKey[0], next[3]));
+                QuranHub.setAyahScope(a, scopeKeyOf(scopeKey[0], next[3]));
+                range[0] = next[0];
+                range[1] = next[1];
+                scopeKey[0] = scopeKeyOf(scopeKey[0], next[3]);
+                scopeName[0] = next[2] == 1 ? juzLabel(next[3]) : surahLabel(a, next[3]);
+                if (scoped) scopeChip.setText(scopeLine(scopeName[0], range[0], range[1]));
+                view.setPageRange(range[0], range[1]);
+                view.setAyahScope(QuranReader.scopeFromSurah(a), QuranReader.scopeFromAyah(a),
+                        QuranReader.scopeToSurah(a), QuranReader.scopeToAyah(a));
+                current[0] = dir > 0 ? range[0] : range[1];
+                QuranReader.setLastPage(a, current[0]);
+                paint[0].run();
                 return;
             }
             current[0] = t;
@@ -296,9 +315,9 @@ public final class MushafScreen {
                 go[0].accept(nextPage ? current[0] + 1 : current[0] - 1);
             }
             @Override public void onPageChanged(int page) {
-                if (page < lo || page > hi) {
+                if (page < range[0] || page > range[1]) {
                     // الشبكة أمان: ما ينفعش نعرض صفحة برّه الحدود المختارة
-                    current[0] = Math.max(lo, Math.min(hi, page));
+                    current[0] = Math.max(range[0], Math.min(range[1], page));
                     QuranReader.setLastPage(a, current[0]);
                     view.setPage(Mushaf.page(a, current[0]));
                     header[0].run();
@@ -545,5 +564,89 @@ public final class MushafScreen {
                 })
                 .setNegativeButton("إغلاق", null)
                 .show();
+    }
+
+    /** «محدَّد: الجزء ٨ — من صفحة ١٤١ لصفحة ١٦٠». */
+    private static String scopeLine(String label, int lo, int hi) {
+        return "محدَّد: " + label + " — من صفحة " + Mushaf.arabic(lo)
+                + " لصفحة " + Mushaf.arabic(hi);
+    }
+
+    private static String juzLabel(int juz) {
+        return "الجزء " + Mushaf.arabic(juz);
+    }
+
+    private static String surahLabel(Activity a, int surah) {
+        return "سورة " + QuranReader.surahName(a, surah);
+    }
+
+    private static String scopeKeyOf(String key, int index) {
+        return (key != null && key.startsWith("s:") ? "s:" : "j:") + index;
+    }
+
+    /** أول صفحة في الجزء، من بيانات المصحف نفسها. */
+    private static int juzFirstPage(Activity a, int juz) {
+        for (int p = 1; p <= Mushaf.PAGES; p++) {
+            Mushaf.Page pg = Mushaf.page(a, p);
+            if (pg == null) continue;
+            if (pg.juz == juz) return p;
+            if (pg.juz > juz) break;
+        }
+        return 0;
+    }
+
+    /**
+     * نطاق الجزء أو السورة اللي بعده (+1) أو اللي قبله (-1):
+     * {أول صفحة, آخر صفحة, النوع (١ جزء و٢ سورة), الرقم}.
+     * null يعني مفيش — أول المصحف أو آخره.
+     */
+    private static int[] stepScope(Activity a, String key, int dir) {
+        if (key == null || key.length() < 3) return null;
+        int index;
+        try {
+            index = Integer.parseInt(key.substring(2));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        int next = index + dir;
+        if (key.startsWith("j:")) {
+            if (next < 1 || next > 30) return null;
+            int first = juzFirstPage(a, next);
+            if (first <= 0) return null;
+            int last = next >= 30 ? Mushaf.PAGES : juzFirstPage(a, next + 1) - 1;
+            if (last < first) last = Mushaf.PAGES;
+            return new int[]{first, last, 1, next};
+        }
+        if (key.startsWith("s:")) {
+            if (next < 1 || next > 114) return null;
+            int first = Mushaf.pageOfSurah(a, next);
+            if (first <= 0) return null;
+            int ayahs = QuranReader.ayahCount(a, next);
+            int lastPage = ayahs > 0 ? Mushaf.pageOfAyah(a, next, ayahs) : 0;
+            int last = lastPage > 0 ? Math.max(first, lastPage) : Mushaf.PAGES;
+            return new int[]{first, last, 2, next};
+        }
+        return null;
+    }
+
+    /** فيه جزء/سورة بعد كده؟ حساب رخيص، من غير قراءة بيانات الصفحات. */
+    private static boolean canStep(String key, int dir) {
+        if (key == null || key.length() < 3) return false;
+        int index;
+        try {
+            index = Integer.parseInt(key.substring(2));
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        int next = index + dir;
+        if (key.startsWith("j:")) return next >= 1 && next <= 30;
+        if (key.startsWith("s:")) return next >= 1 && next <= 114;
+        return false;
+    }
+
+    private static String lastLimitMessage(String key, int dir) {
+        boolean surah = key != null && key.startsWith("s:");
+        if (dir > 0) return surah ? "ده آخر سورة في المصحف" : "ده آخر جزء في المصحف";
+        return surah ? "ده أول سورة في المصحف" : "ده أول جزء في المصحف";
     }
 }
