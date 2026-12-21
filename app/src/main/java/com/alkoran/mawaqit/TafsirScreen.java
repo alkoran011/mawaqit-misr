@@ -329,7 +329,7 @@ public final class TafsirScreen {
         ayahActions.addView(saveAyah);
         box.addView(ayahActions);
 
-        box.addView(TafsirCard.build(a, surah, ayah, TafsirCard.defaultSource()),
+        box.addView(TafsirCard.build(a, surah, ayah, TafsirCard.defaultSource(), false),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT));
 

@@ -6,7 +6,9 @@ import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -32,6 +34,16 @@ final class TafsirCard {
 
     static LinearLayout build(final Activity a, final int surah, final int ayah,
                               final TafsirSources.Source initial) {
+        return build(a, surah, ayah, initial, true);
+    }
+
+    /**
+     * bounded = true: نص التفسير بيتحرك جوه الكارت في ارتفاع محدد، عشان الكارت
+     * ما ياخدش الشاشة كلها والأزرار تفضل ظاهرة تحته (شيت الآية في المصحف).
+     * bounded = false: النص بيمتد على طوله والصفحة كلها هي اللي بتتحرك.
+     */
+    static LinearLayout build(final Activity a, final int surah, final int ayah,
+                              final TafsirSources.Source initial, final boolean bounded) {
         final LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.rounded(a, Ui.CARD_ALT, 14, Ui.BORDER, 1));
@@ -49,7 +61,28 @@ final class TafsirCard {
         body.setLineSpacing(Ui.dp(a, TextSize.lineExtra(a, 4f)), 1f);
         body.setPadding(0, Ui.dp(a, 6), 0, 0);
         body.setContentDescription("نص التفسير");
-        card.addView(body);
+
+        if (bounded) {
+            // أقصى ارتفاع لنص التفسير: ٤٢٪ من الشاشة، والباقي للآية وللأزرار
+            final int cap = Math.max(Ui.dp(a, 140),
+                    (int) (a.getResources().getDisplayMetrics().heightPixels * 0.42f));
+            ScrollView scroller = new ScrollView(a) {
+                @Override
+                protected void onMeasure(int widthSpec, int heightSpec) {
+                    super.onMeasure(widthSpec,
+                            View.MeasureSpec.makeMeasureSpec(cap, View.MeasureSpec.AT_MOST));
+                }
+            };
+            scroller.setFillViewport(false);
+            scroller.setVerticalScrollBarEnabled(true);
+            scroller.setContentDescription("نص التفسير المتحرك");
+            scroller.addView(body, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(scroller, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            card.addView(body);
+        }
 
         final TextView src = Ui.text(a, "", 10, Ui.MUTED, Ui.body(a));
         src.setGravity(Gravity.RIGHT);
