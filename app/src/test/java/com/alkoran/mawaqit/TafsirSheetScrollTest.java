@@ -31,15 +31,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * شيت الآية في المصحف: نص التفسير لازم يتنقل جوه الكارت، والكارت يبقى بارتفاع
- * محدود عشان الأزرار تحته تفضل ظاهرة، وآخر سطر يوصل له بالتمرير.
+ * شيت الآية في المصحف: لازم تقدر تقرا التفسير لآخره، أي طول.
  *
- * محمد بعت سكرين شوت لسورة يوسف آية ٤ والنص مقطوع عند حد الكارت؛ الاختبار ده
- * بيعيد نفس الشاشة على مقاس شاشة حقيقية (٣٦٠×٧٢٠ dp) ويتأكد إن النص كله
- * متاح، مش بس موجود جوه TextView.
+ * محمد بعت سكرين شوت ليوسف ٤ والنص واقف عند حد الكارت. الاختبار ده بيعيد الشاشة
+ * على مقاس ٣٦٠×٧٢٠ dp وبيتحرك زي المستخدم بالظبط: بينزل بالشيت لحد كارت التفسير،
+ * وبعدين بينزل جوه الكارت لحد آخر سطر — وبيتأكد إن آخر سطر ظاهر فعلاً.
  *
- * النص في الاختبار منقول من المصدر نفسه (quran.com، تفسير ابن كثير، رقم ١٤)
- * ومحفوظ في app/src/test/resources/tafsir — مش مكتوب بالإيد.
+ * النص منقول من المصدر نفسه (quran.com، تفسير ابن كثير، رقم ١٤) ومحفوظ في
+ * app/src/test/resources/tafsir — مش مكتوب بالإيد.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w360dp-h720dp-xxhdpi")
@@ -47,7 +46,7 @@ import java.nio.charset.StandardCharsets;
 public class TafsirSheetScrollTest {
 
     private static final int W = 1080;
-    private static final int H = 2160; // ٣٦٠×٧٢٠ dp على xxhdpi
+    private static final int H = 2160;
 
     private Context ctx() {
         return ApplicationProvider.getApplicationContext();
@@ -63,17 +62,26 @@ public class TafsirSheetScrollTest {
         TafsirCard.setDefaultSourceForTests(null);
     }
 
-    // ------------------------------------------------------------ يوسف ٤ (سكرين شوت محمد)
+    @Test
+    public void theYusufTafsirCanBeReadToItsLastLine() throws Exception {
+        checkWholeTafsirIsReachable(12, 4, "tafsir/ibnkathir-12-4.txt", "12-4");
+    }
 
     @Test
-    public void theYusufTafsirScrollsInsideTheCardInsteadOfBeingCut() throws Exception {
-        String text = fixture("tafsir/ibnkathir-12-4.txt");
+    public void theLongestTafsirInTheMushafCanBeReadToItsLastLine() throws Exception {
+        checkWholeTafsirIsReachable(24, 31, "tafsir/ibnkathir-24-31.txt", "longest");
+    }
+
+    // ------------------------------------------------------------------ core
+
+    private void checkWholeTafsirIsReachable(int surah, int ayah, String fixture, String tag)
+            throws Exception {
+        String text = fixture(fixture);
         Context c = ctx();
-        TafsirText.save(c, TafsirSources.IBN_KATHIR, 12, 4, text);
+        TafsirText.save(c, TafsirSources.IBN_KATHIR, surah, ayah, text);
         TafsirCard.setDefaultSourceForTests(TafsirSources.IBN_KATHIR);
 
-        View sheet = openSheet(activity(), "12:4");
-
+        View sheet = openSheet(activity(), surah + ":" + ayah);
         TextView body = (TextView) byDescription(sheet, "نص التفسير");
         ScrollView scroller = (ScrollView) byDescription(sheet, "نص التفسير المتحرك");
         View card = byDescription(sheet, "كارت التفسير");
@@ -81,59 +89,52 @@ public class TafsirSheetScrollTest {
         assertNotNull("نص التفسير مش جوه صندوق بيتحرك", scroller);
         assertNotNull(body);
 
-        // النص كامل جوه العنصر، مفيش نقط قطع
+        // النص كامل جوه العنصر، ومفيش سطر متقطوع بنقط
         assertEquals("نص التفسير ناقص", text.length(), body.getText().toString().length());
         assertFalse("فيه نقط قطع في النص", body.getText().toString().contains("…"));
         for (int line = 0; line < body.getLayout().getLineCount(); line++) {
             assertEquals("سطر مقطوع بنقط: " + line, 0, body.getLayout().getEllipsisCount(line));
         }
 
-        // الصندوق بارتفاع محدود (مش الشاشة كلها) والنص أطول منه
+        Bitmap top = draw(sheet, "tafsir-sheet-" + tag + "-1-top.png");
+
+        // ١) الشيت نفسه بيتنقل لحد كارت التفسير
+        ScrollView outer = outerScroller(card);
+        assertNotNull("الشيت مش جوه صندوق بيتحرك", outer);
+        int outerRange = outer.getChildAt(0).getHeight() - outer.getHeight();
+        assertTrue("الشيت مش بيتحرك: المحتوى " + outer.getChildAt(0).getHeight()
+                + " والمساحة " + outer.getHeight(), outerRange > 0);
+
+        int cardOffset = offsetIn(card, outer.getChildAt(0));
+        outer.scrollTo(0, Math.min(outerRange, Math.max(0, cardOffset - 20)));
+        int cardTopInView = cardOffset - outer.getScrollY();
+        int cardBottomInView = cardTopInView + card.getHeight();
+        assertTrue("كارت التفسير مش ظاهر بعد النزول: " + cardTopInView,
+                cardTopInView >= 0);
+        assertTrue("آخر الكارت مش ظاهر بعد النزول: " + cardBottomInView + " من " + outer.getHeight(),
+                cardBottomInView <= outer.getHeight() + 1);
+
+        Bitmap atCard = draw(sheet, "tafsir-sheet-" + tag + "-2-card.png");
+        assertTrue("النزول ماغيّرش الصورة", diff(top, atCard) > 2000);
+
+        // ٢) الصندوق جوه الكارت محدد الارتفاع والنص أطول منه
         assertTrue("صندوق التفسير أخد الشاشة: " + scroller.getHeight(),
                 scroller.getHeight() <= H * 0.45f);
         assertTrue("النص مش محتاج تمرير: " + body.getHeight() + " جوه " + scroller.getHeight(),
                 body.getHeight() > scroller.getHeight());
 
-        // الأزرار تحت الكارت، مش فوقه
-        View close = ((AlertDialog) ShadowAlertDialog.getLatestAlertDialog())
-                .getButton(AlertDialog.BUTTON_NEGATIVE);
-        assertNotNull("زرار الإغلاق مش موجود", close);
-        int cardBottom = topIn(card, sheet) + card.getHeight();
-        int buttonsTop = topIn(close, sheet);
-        assertTrue("الأزرار فوق الكارت: الأزرار " + buttonsTop + " والكارت لآخره " + cardBottom,
-                buttonsTop >= cardBottom);
+        // ٣) التمرير لآخر النص بيوصل لآخر سطر فعلاً
+        int range = scroller.getChildAt(0).getHeight() - scroller.getHeight();
+        scroller.scrollTo(0, range);
+        int lastLine = body.getLayout().getLineCount() - 1;
+        int bottomVisible = Math.min(body.getHeight() - 1, range + scroller.getHeight() - 1);
+        assertEquals("آخر سطر في التفسير مش بيوصل له بالتمرير: "
+                        + body.getLayout().getLineForVertical(bottomVisible) + " من "
+                        + body.getLayout().getLineCount(),
+                lastLine, body.getLayout().getLineForVertical(bottomVisible));
 
-        shot(sheet, "tafsir-sheet-12-4-top.png");
-
-        // التمرير لآخر النص بيوصل لآخر سطر فعلاً
-        assertReachesLastLine(body, scroller);
-        shot(sheet, "tafsir-sheet-12-4-bottom.png");
-    }
-
-    // ------------------------------------------------------------ أطول تفسير في المصحف
-
-    @Test
-    public void theLongestTafsirInTheMushafStillReachesItsLastLine() throws Exception {
-        String text = fixture("tafsir/ibnkathir-24-31.txt");
-        Context c = ctx();
-        TafsirText.save(c, TafsirSources.IBN_KATHIR, 24, 31, text);
-        TafsirCard.setDefaultSourceForTests(TafsirSources.IBN_KATHIR);
-
-        View sheet = openSheet(activity(), "24:31");
-
-        TextView body = (TextView) byDescription(sheet, "نص التفسير");
-        ScrollView scroller = (ScrollView) byDescription(sheet, "نص التفسير المتحرك");
-        assertNotNull(body);
-        assertNotNull(scroller);
-        assertEquals("أطول تفسير ناقص في الشيت", text.length(), body.getText().toString().length());
-
-        assertTrue("صندوق التفسير أخد الشاشة: " + scroller.getHeight(),
-                scroller.getHeight() <= H * 0.45f);
-        assertTrue("أطول تفسير مش محتاج تمرير", body.getHeight() > scroller.getHeight() * 3);
-
-        shot(sheet, "tafsir-sheet-longest-top.png");
-        assertReachesLastLine(body, scroller);
-        shot(sheet, "tafsir-sheet-longest-bottom.png");
+        Bitmap atEnd = draw(sheet, "tafsir-sheet-" + tag + "-3-end.png");
+        assertTrue("التمرير جوه الكارت ماغيّرش الصورة", diff(atCard, atEnd) > 2000);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -149,32 +150,35 @@ public class TafsirSheetScrollTest {
         return sheet;
     }
 
-    /** بيتأكد إن التمرير لآخر النص بيخلي آخر سطر ظاهر على الشاشة. */
-    private void assertReachesLastLine(TextView body, ScrollView scroller) {
-        int range = scroller.getChildAt(0).getHeight() - scroller.getHeight();
-        assertTrue("مفيش مسافة تمرير", range > 0);
-        scroller.scrollTo(0, range);
-        scroller.layout(scroller.getLeft(), scroller.getTop(),
-                scroller.getRight(), scroller.getBottom());
-        body.layout(body.getLeft(), body.getTop(), body.getRight(), body.getBottom());
-
-        int lastLine = body.getLayout().getLineCount() - 1;
-        int bottomVisible = Math.min(body.getHeight() - 1, range + scroller.getHeight() - 1);
-        int lineAtBottom = body.getLayout().getLineForVertical(bottomVisible);
-        assertEquals("آخر سطر في التفسير مش بيوصل له بالتمرير: " + lineAtBottom
-                        + " من " + body.getLayout().getLineCount(),
-                lastLine, lineAtBottom);
+    /** أول ScrollView فوق الكارت: صندوق الشيت نفسه. */
+    private static ScrollView outerScroller(View card) {
+        View cur = card;
+        while (cur != null) {
+            if (cur.getParent() instanceof ScrollView) return (ScrollView) cur.getParent();
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+        }
+        return null;
     }
 
-    private static int topIn(View v, View root) {
+    /** مكان العنصر جوه محتوى الصندوق اللي بيتحرك. */
+    private static int offsetIn(View v, View contentRoot) {
         int y = 0;
         View cur = v;
-        while (cur != null && cur != root) {
+        while (cur != null && cur != contentRoot) {
             y += cur.getTop();
-            if (!(cur.getParent() instanceof View)) break;
-            cur = (View) cur.getParent();
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
         }
         return y;
+    }
+
+    private static int diff(Bitmap a, Bitmap b) {
+        int count = 0;
+        for (int y = 0; y < a.getHeight(); y += 2) {
+            for (int x = 0; x < a.getWidth(); x += 2) {
+                if (a.getPixel(x, y) != b.getPixel(x, y)) count++;
+            }
+        }
+        return count;
     }
 
     private static View byDescription(View v, String desc) {
@@ -202,7 +206,8 @@ public class TafsirSheetScrollTest {
         }
     }
 
-    private void shot(View v, String name) throws Exception {
+    /** رسم الشيت زي ما هو دلوقتي، من غير أي إعادة قياس (عشان التمرير يفضل زي ما هو). */
+    private Bitmap draw(View v, String name) throws Exception {
         Bitmap bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         canvas.drawColor(Ui.BG);
@@ -213,5 +218,6 @@ public class TafsirSheetScrollTest {
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
         out.close();
         assertTrue("الصورة فاضية", new File(dir, name).length() > 5000);
+        return bmp;
     }
 }

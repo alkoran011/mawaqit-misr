@@ -239,7 +239,7 @@ public final class MushafScreen {
                     + (quarter > 0 ? " • ر " + Mushaf.arabic(quarter) : "")
                     // في نطاق مختار بنعرض اسم السورة المختارة بس: أسماء السور التانية
                     // اللي على نفس الصفحة المطبوعة بتتناقض مع اللي معروض قدام المستخدم
-                    + (scoped && !scopeLabel.isEmpty() ? " • " + scopeLabel
+                    + (scoped && !scopeName[0].isEmpty() ? " • " + scopeName[0]
                         : (surah.isEmpty() ? "" : " • " + surah)));
             String mark = QuranReader.markLabel(a);
             markRow.setVisibility(mark.isEmpty() ? View.GONE : View.VISIBLE);
@@ -265,19 +265,19 @@ public final class MushafScreen {
                 // واقف على حد النطاق: بنكمّل للجزء/السورة اللي بعده على طول
                 int dir = target > range[1] ? 1 : (target < range[0] ? -1 : 0);
                 if (dir == 0 || !scoped) return;
-                int[] next = stepScope(a, scopeKey[0], dir);
-                if (next == null) {
+                int[] nxt = stepScope(a, scopeKey[0], dir);
+                if (nxt == null) {
                     Toast.makeText(a, lastLimitMessage(scopeKey[0], dir),
                             Toast.LENGTH_SHORT).show();
                     return;
                 }
-                QuranReader.setScope(a, next[0], next[1], next[2] == 1
-                        ? juzLabel(next[3]) : surahLabel(a, next[3]), scopeKeyOf(scopeKey[0], next[3]));
-                QuranHub.setAyahScope(a, scopeKeyOf(scopeKey[0], next[3]));
-                range[0] = next[0];
-                range[1] = next[1];
-                scopeKey[0] = scopeKeyOf(scopeKey[0], next[3]);
-                scopeName[0] = next[2] == 1 ? juzLabel(next[3]) : surahLabel(a, next[3]);
+                QuranReader.setScope(a, nxt[0], nxt[1], nxt[2] == 1
+                        ? juzLabel(nxt[3]) : surahLabel(a, nxt[3]), scopeKeyOf(scopeKey[0], nxt[3]));
+                QuranHub.setAyahScope(a, scopeKeyOf(scopeKey[0], nxt[3]));
+                range[0] = nxt[0];
+                range[1] = nxt[1];
+                scopeKey[0] = scopeKeyOf(scopeKey[0], nxt[3]);
+                scopeName[0] = nxt[2] == 1 ? juzLabel(nxt[3]) : surahLabel(a, nxt[3]);
                 if (scoped) scopeChip.setText(scopeLine(scopeName[0], range[0], range[1]));
                 view.setPageRange(range[0], range[1]);
                 view.setAyahScope(QuranReader.scopeFromSurah(a), QuranReader.scopeFromAyah(a),
