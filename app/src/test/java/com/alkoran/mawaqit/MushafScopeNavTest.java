@@ -57,7 +57,7 @@ public class MushafScopeNavTest {
         TextView next = findText(screen, "التالي");
         assertNotNull("زرار «التالي» مش موجود", next);
         assertEquals("«التالي» لازم يبقى شغال على آخر صفحة في الجزء", 1f, next.getAlpha(), 0.01f);
-        shot(screen, "mushaf-juz8-last-page.png");
+        shot(a, "mushaf-juz8-last-page.png");
 
         next.performClick();
 
@@ -75,7 +75,7 @@ public class MushafScopeNavTest {
         assertEquals(start9[1], QuranReader.scopeFromAyah(a));
         assertEquals(end9[0], QuranReader.scopeToSurah(a));
         assertEquals(end9[1], QuranReader.scopeToAyah(a));
-        shot(a.visiblePageForTests(), "mushaf-juz9-first-page.png");
+        shot(a, "mushaf-juz9-first-page.png");
     }
 
     @Test
@@ -111,7 +111,7 @@ public class MushafScopeNavTest {
 
         assertEquals("آخر جزء: النطاق اتغيّر", "الجزء ٣٠", QuranReader.scopeLabel(a));
         assertEquals(Mushaf.PAGES, QuranReader.lastPage(a));
-        shot(screen, "mushaf-last-juz.png");
+        shot(a, "mushaf-last-juz.png");
     }
 
     @Test
@@ -159,7 +159,9 @@ public class MushafScopeNavTest {
         return null;
     }
 
-    private void shot(View v, String name) throws Exception {
+    /** صورة الشاشة كاملة زي ما المستخدم شايفها: بنقيس الإطار بتاع النافذة نفسه. */
+    private void shot(MainActivity a, String name) throws Exception {
+        View v = a.getWindow().getDecorView();
         v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, W, H);
