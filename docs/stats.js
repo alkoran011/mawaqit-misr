@@ -10,6 +10,12 @@ var Stats = (function () {
   var API = 'https://abacus.jasoncameron.dev/hit/' + NS + '/';
   var OPEN_GAP = 30 * 60 * 1000;   // فتح جديد لو رجع للتطبيق بعد نص ساعة
   var off = /[?&]nocount=1/.test(location.search);
+  /* مصدر الزيارة: كود صغير بنحطه احنا في اللينك (?s=ig) — مفيش كوكيز ولا بيانات شخصية */
+  var SRC = (function () {
+    var m = /[?&]s=([a-z]{2,6})/i.exec(location.search);
+    var v = m ? m[1].toLowerCase() : '';
+    return /^(ig|fb|yt|tt|wa|tg|x)$/.test(v) ? v : 'direct';
+  })();
 
   function hit(key) {
     if (off) return;
@@ -49,6 +55,7 @@ var Stats = (function () {
      عن مين ولا من فين ولا أي زرار بالظبط — رقم واحد بس عشان نعرف إن الزرار بيتلمس. */
   function countCtaTap() {
     hit('cta_taps');
+    hit('cta_' + SRC);
   }
 
   function wireCtas() {
@@ -79,7 +86,7 @@ var Stats = (function () {
   function start() {
     if (off) return;   /* ?nocount=1: ما بيكتبش حتى علامة الجلسة، فما بيأثرش على أي عدّ تاني */
     /* زيارة: مرة واحدة في كل جلسة */
-    if (!ses('visited')) { ses('visited', '1'); hit('visits'); }
+    if (!ses('visited')) { ses('visited', '1'); hit('visits'); hit('src_' + SRC); }
     /* فتح */
     if (openedNow()) hit('opens');
     /* متثبت: فتح من التطبيق المتثبت + أول تثبيت على الجهاز */
