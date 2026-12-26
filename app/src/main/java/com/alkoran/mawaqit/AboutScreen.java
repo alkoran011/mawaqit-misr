@@ -26,7 +26,22 @@ public final class AboutScreen {
     /** نسخة الويب اللي بتفتح من أي متصفح من غير تثبيت. */
     public static final String WEB_URL = "https://alkoran011.github.io/mawaqit-misr/";
 
+    /** صفحة الخصوصية المنشورة: نفس اللي على الموقع، مفتوحة من جوه التطبيق. */
+    public static final String PRIVACY_URL = "https://alkoran011.github.io/mawaqit-misr/privacy.html";
+
     /** نص المشاركة: اسم التطبيق، واللينكين. */
+    /** بيفتح لينك في متصفح الجهاز، ولو مفيش متصفح بيقول للمستخدم بصراحة. */
+    static void openInBrowser(Activity a, String url) {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            a.startActivity(i);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(a, "مش قادر أفتح المتصفح من هنا",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     static String shareText() {
         return "مواقيتي — مواقيت الصلاة والقبلة والمصحف والأذكار، من غير إعلانات وبيشتغل من غير إنترنت.\n"
                 + "تحميل للأندرويد: " + DOWNLOAD_URL + "\n"
@@ -86,6 +101,16 @@ public final class AboutScreen {
         sources.setTextColor(Ui.GOLD);
         sources.setOnClickListener(v -> showSources(a));
         body.addView(sources, Ui.cardLp(a, 10));
+
+        // صفحة الخصوصية: مكتوب فيها بالظبط إيه اللي التطبيق بيبعته وإيه اللي ما بيبعتوش
+        Button privacy = new Button(a);
+        privacy.setText("سياسة الخصوصية");
+        privacy.setAllCaps(false);
+        privacy.setBackground(Ui.rounded(a, Ui.CARD, 18, Ui.BORDER, 1));
+        privacy.setTextColor(Ui.GOLD);
+        privacy.setContentDescription("سياسة الخصوصية");
+        privacy.setOnClickListener(v -> openInBrowser(a, PRIVACY_URL));
+        body.addView(privacy, Ui.cardLp(a, 8));
 
         if (!PAGE_URL.isEmpty()) {
             body.addView(paragraph(a, T_PAGE), Ui.cardLp(a, 8));

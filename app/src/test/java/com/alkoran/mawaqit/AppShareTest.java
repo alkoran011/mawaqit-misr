@@ -1,5 +1,6 @@
 package com.alkoran.mawaqit;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -64,6 +65,26 @@ public class AppShareTest {
                 hasTextContaining(about, AboutScreen.DOWNLOAD_URL));
         assertTrue("لينك التحميل لازم يكون ملف APK",
                 AboutScreen.DOWNLOAD_URL.endsWith(".apk"));
+    }
+
+    @Test
+    public void privacyPageIsLinkedFromAboutAndOpensThePublishedPage() {
+        Activity a = activity();
+        View about = AboutScreen.create(a);
+
+        TextView privacy = findText(about, "سياسة الخصوصية");
+        assertNotNull("لينك صفحة الخصوصية مش موجود جوه التطبيق", privacy);
+        assertTrue("لينك الخصوصية لازم يكون صفحة https منشورة",
+                AboutScreen.PRIVACY_URL.startsWith("https://")
+                        && AboutScreen.PRIVACY_URL.endsWith("/privacy.html"));
+
+        privacy.performClick();
+        Intent started = Shadows.shadowOf(a).getNextStartedActivity();
+        assertNotNull("دوسة لينك الخصوصية مافتحتش حاجة", started);
+        assertEquals(Intent.ACTION_VIEW, started.getAction());
+        assertNotNull(started.getData());
+        assertEquals("اللينك المفتوح مش صفحة الخصوصية",
+                AboutScreen.PRIVACY_URL, started.getData().toString());
     }
 
     @Test
