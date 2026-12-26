@@ -151,8 +151,9 @@ public class UpdateCheckTest {
 
     /** صورة الشاشة كاملة زي ما المستخدم شايفها. */
     private void shot(View v, String name) throws Exception {
+        // RGB مش ARGB: خلفية النافذة شفافة، والبايت الشفاف بيطلع أسود في الصورة
         android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
-                W, H, android.graphics.Bitmap.Config.ARGB_8888);
+                W, H, android.graphics.Bitmap.Config.RGB_565);
         android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
         canvas.drawColor(Ui.BG);
         v.draw(canvas);
