@@ -145,6 +145,7 @@ public class MainActivity extends Activity {
         handleIntent(getIntent());
         FirstRun.showSoundChoiceIfFirstRun(this);
         FirstRun.askNotificationsIfFirstRun(this);
+        UsagePing.onOpen(this);
     }
 
     // ------------------------------------------------------------------ shell
