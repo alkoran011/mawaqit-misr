@@ -93,11 +93,8 @@ public class UpdateCheckTest {
         View nav = ((ViewGroup) root).getChildAt(((ViewGroup) root).getChildCount() - 1);
         assertTrue("الشريط فوق المحتوى", content.getBottom() <= bar.getTop() + 1);
         assertTrue("الشريط فوق الشريط السفلي", bar.getBottom() <= nav.getTop() + 1);
-        View decor = a.getWindow().getDecorView();
-        decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
-        decor.layout(0, 0, W, H);
-        shot(decor, "update-bar.png");
+        // صورة الشريط نفسه زي ما هو مرسوم في التخطيط
+        shotBar(bar);
 
         // الإغلاق: بيتقفل ومش بيرجع تاني لنفس النسخة
         TextView close = findText(bar, "✕");
@@ -147,6 +144,24 @@ public class UpdateCheckTest {
         View found = byDescription(root, "شريط التحديث");
         assertNotNull("شريط التحديث مش موجود في الشاشة", found);
         return found;
+    }
+
+    /** صورة الشريط لوحده بعرض الشاشة، بنفس رسم التطبيق. */
+    private void shotBar(View bar) throws Exception {
+        int h = Math.max(bar.getHeight(), 1);
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                W, h, android.graphics.Bitmap.Config.RGB_565);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        canvas.translate((W - bar.getWidth()) / 2f, 0);
+        bar.draw(canvas);
+        java.io.File dir = new java.io.File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        java.io.FileOutputStream out = new java.io.FileOutputStream(
+                new java.io.File(dir, "update-bar.png"));
+        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue("الصورة فاضية", new java.io.File(dir, "update-bar.png").length() > 1000);
     }
 
     /** صورة الشاشة كاملة زي ما المستخدم شايفها. */
