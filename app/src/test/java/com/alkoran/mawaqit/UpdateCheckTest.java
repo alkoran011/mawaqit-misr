@@ -93,7 +93,11 @@ public class UpdateCheckTest {
         View nav = ((ViewGroup) root).getChildAt(((ViewGroup) root).getChildCount() - 1);
         assertTrue("الشريط فوق المحتوى", content.getBottom() <= bar.getTop() + 1);
         assertTrue("الشريط فوق الشريط السفلي", bar.getBottom() <= nav.getTop() + 1);
-        shot(root, "update-bar.png");
+        View decor = a.getWindow().getDecorView();
+        decor.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, W, H);
+        shot(decor, "update-bar.png");
 
         // الإغلاق: بيتقفل ومش بيرجع تاني لنفس النسخة
         TextView close = findText(bar, "✕");
