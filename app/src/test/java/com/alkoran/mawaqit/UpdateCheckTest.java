@@ -74,7 +74,7 @@ public class UpdateCheckTest {
     }
 
     @Test
-    public void barShowsForANewerVersionAndClosingItHidesItForGood() {
+    public void barShowsForANewerVersionAndClosingItHidesItForGood() throws Exception {
         UpdateCheck.setInstalledForTests(1515);
         UpdateCheck.setLoaderForTests(() -> 1600);
 
@@ -93,6 +93,7 @@ public class UpdateCheckTest {
         View nav = ((ViewGroup) root).getChildAt(((ViewGroup) root).getChildCount() - 1);
         assertTrue("الشريط فوق المحتوى", content.getBottom() <= bar.getTop() + 1);
         assertTrue("الشريط فوق الشريط السفلي", bar.getBottom() <= nav.getTop() + 1);
+        shot(root, "update-bar.png");
 
         // الإغلاق: بيتقفل ومش بيرجع تاني لنفس النسخة
         TextView close = findText(bar, "✕");
@@ -142,6 +143,21 @@ public class UpdateCheckTest {
         View found = byDescription(root, "شريط التحديث");
         assertNotNull("شريط التحديث مش موجود في الشاشة", found);
         return found;
+    }
+
+    /** صورة الشاشة كاملة زي ما المستخدم شايفها. */
+    private void shot(View v, String name) throws Exception {
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                W, H, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+        canvas.drawColor(Ui.BG);
+        v.draw(canvas);
+        java.io.File dir = new java.io.File("build/screenshots");
+        assertTrue(dir.exists() || dir.mkdirs());
+        java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, name));
+        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        out.close();
+        assertTrue("الصورة فاضية", new java.io.File(dir, name).length() > 5000);
     }
 
     private static View byDescription(View v, String desc) {
