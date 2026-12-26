@@ -49,6 +49,8 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int REQ_LOCATION = 7;
+    /** شريط «فيه نسخة أحدث»: رفيع، فوق الشريط السفلي، ومابيغطيش أي حاجة. */
+    private View updateBar;
     public static final int REQ_NOTIFICATIONS = 8;
     private static final int REQ_SOUND_FILE = 9;
     private static final int REQ_RINGTONE = 10;
@@ -146,6 +148,7 @@ public class MainActivity extends Activity {
         FirstRun.showSoundChoiceIfFirstRun(this);
         FirstRun.askNotificationsIfFirstRun(this);
         UsagePing.onOpen(this);
+        UpdateCheck.refresh(this, updateBar);
     }
 
     // ------------------------------------------------------------------ shell
@@ -188,6 +191,9 @@ public class MainActivity extends Activity {
         pages[25] = TafsirScreen.create(this);
         pages[26] = ContentScreens.favoritesPage(this);
         for (View p : pages) content.addView(p);
+
+        updateBar = UpdateCheck.bar(this);
+        root.addView(updateBar);
 
         final View nav = buildBottomNav();
         root.addView(nav);

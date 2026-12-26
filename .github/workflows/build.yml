@@ -79,13 +79,15 @@ jobs:
           if [ -z "$CODE" ]; then CODE="$GITHUB_RUN_NUMBER"; fi
           TAG="b${CODE}"
           cp "$APK" "/tmp/mawaqit-latest.apk"
+          # ملف ستاتيك فيه رقم النسخة بس — التطبيق بيقراه عشان يعرف فيه تحديث
+          printf '{"versionCode":%s}\n' "$CODE" > /tmp/version.json
           echo "release $TAG (versionCode $CODE, versionName $V)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             # إعادة تشغيل لنفس الرقم: نرفع فوق الملفات الموجودة بس، من غير حذف الريليز
-            gh release upload "$TAG" "$APK" "$AAB" /tmp/mawaqit-latest.apk alarm-report.md --clobber
+            gh release upload "$TAG" "$APK" "$AAB" /tmp/mawaqit-latest.apk /tmp/version.json alarm-report.md --clobber
           else
             gh release create "$TAG" \
-              "$APK" "$AAB" /tmp/mawaqit-latest.apk alarm-report.md \
+              "$APK" "$AAB" /tmp/mawaqit-latest.apk /tmp/version.json alarm-report.md \
               --title "بناء ${CODE} — مواقيتي ${V}" \
               --notes-file CHANGELOG.md
           fi
