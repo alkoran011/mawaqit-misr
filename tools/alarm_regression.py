@@ -160,11 +160,11 @@ def main():
               ""]
     with open(args.report, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print("\n".join(lines[:6]))
-    print("%d/%d passed" % (len(CHECKS) - len(failed), len(CHECKS)))
+    # اللوج على ريبو عام: سطر نتيجة واحد بس، من غير مسارات ولا تفاصيل داخلية
+    print("alarm regression: %d/%d passed" % (len(CHECKS) - len(failed), len(CHECKS)))
     if failed:
-        for name, _, detail in failed:
-            print("FAIL:", name, "-", detail)
+        for name, _, _detail in failed:
+            print("FAIL:", name)
         return 1
     return 0
 

@@ -4,3 +4,9 @@ local.properties
 
 # تقرير اختبار التنبيهات: ملف شغل داخلي، مش جزء من الريبو
 alarm-report.md
+
+# ملفات داخلية: مكانها مش الريبو العام
+CHECKLIST.md
+docs/pre-publish.md
+docs/release-readiness.md
+docs/stats.html
