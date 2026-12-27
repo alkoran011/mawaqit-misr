@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
     private static final int REQ_LOCATION = 7;
     /** شريط «فيه نسخة أحدث»: رفيع، فوق الشريط السفلي، ومابيغطيش أي حاجة. */
     private View updateBar;
+    /** تحذير «الأذان مش مضمون في وقته» في الرئيسية لما إذن الدقة ناقص. */
+    private View alarmWarning;
     public static final int REQ_NOTIFICATIONS = 8;
     private static final int REQ_SOUND_FILE = 9;
     private static final int REQ_RINGTONE = 10;
@@ -147,6 +149,7 @@ public class MainActivity extends Activity {
         handleIntent(getIntent());
         FirstRun.showSoundChoiceIfFirstRun(this);
         FirstRun.askNotificationsIfFirstRun(this);
+        FirstRun.askExactAlarmIfFirstRun(this);
         UsagePing.onOpen(this);
         UpdateCheck.refresh(this, updateBar);
     }
@@ -432,6 +435,10 @@ public class MainActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 72));
+
+        // تحذير إذن الدقة: في الرئيسية نفسها، مش مدفون في الإعدادات
+        alarmWarning = alarmWarningCard();
+        body.addView(alarmWarning, Ui.cardLp(this, 8));
 
         // ١) كارت الصلاة الجاية: الاسم والوقت بره، والدايرة فيها العد التنازلي بس
         LinearLayout card = new LinearLayout(this);
@@ -1302,6 +1309,30 @@ public class MainActivity extends Activity {
         locateLp.topMargin = Ui.dp(this, 6);
         body.addView(locate, locateLp);
 
+        // التوقيت: المستخدم بيشوف المنطقة الزمنية اللي التطبيق ماشي عليها، ويقدر يصلّحها
+        body.addView(Ui.section(this, "التوقيت"));
+        TextView tzLine = Ui.text(this, DeviceTime.zoneLine(this), 14, Ui.TEXT, Ui.body(this));
+        tzLine.setTextDirection(View.TEXT_DIRECTION_LTR);
+        tzLine.setGravity(Gravity.END);
+        tzLine.setContentDescription("المنطقة الزمنية");
+        body.addView(tzLine);
+        TextView tzNote = Ui.text(this,
+                "المواقيت بتتحسب بساعة الموبايل ومنطقته الزمنية، وبتتغيّر لوحدها مع التوقيت الصيفي. "
+                        + "لو الوقت مش مطابق، صلّح التاريخ والوقت في الموبايل من الزرار ده.",
+                11, Ui.MUTED, Ui.body(this));
+        tzNote.setLineSpacing(Ui.dp(this, 3), 1f);
+        tzNote.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 6));
+        body.addView(tzNote);
+        Button tzBtn = smallButton("إعدادات التاريخ والوقت");
+        tzBtn.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_DATE_SETTINGS));
+            } catch (Exception e) {
+                openSystem(Settings.ACTION_SETTINGS);
+            }
+        });
+        body.addView(tzBtn);
+
         if (Build.VERSION.SDK_INT >= 31) {
             AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
             if (am != null && !am.canScheduleExactAlarms()) {
@@ -1581,6 +1612,44 @@ public class MainActivity extends Activity {
         prefs.edit().putBoolean(PrayerScheduler.KEY_MASTER, true).apply();
         PrayerScheduler.initChannels(this);
         PrayerScheduler.schedule(this);
+        // التنبيه اتفعّل: لو إذن الدقة ناقص بنسأله دلوقتي، لأن ده اللي بيخلي الأذان يتأخر
+        if (PrayerScheduler.needsExact(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("خطوة أخيرة: الأذان في وقته")
+                    .setMessage("التنبيه اتفعّل. بس أندرويد لسه ممكن يأخره لأنه مش مسموح له "
+                            + "يضبط منبه في الدقيقة بالظبط.\n\n"
+                            + "من شاشة «المنبهات والتذكيرات» فعّل الإذن لمواقيتي.")
+                    .setPositiveButton("اسمح", (d, w) -> PrayerScheduler.askExact(this))
+                    .setNegativeButton("بعدين", null)
+                    .show();
+        }
+        refreshAlarmWarning();
+    }
+
+    /** كارت التحذير: بيظهر بس لما التنبيه مفعّل وإذن الدقة ناقص. */
+    private View alarmWarningCard() {
+        LinearLayout card = Ui.card(this, false);
+        card.setContentDescription("تحذير التنبيه في وقته");
+        card.addView(Ui.text(this, "الأذان مش مضمون في وقته", 15, Ui.GOLD, Ui.display(this)));
+        TextView detail = Ui.text(this,
+                "أندرويد مش مسموح له يضبط منبه في الدقيقة بالظبط، فممكن يأخر التنبيه دقايق. "
+                        + "دوس «اسمح» وفعّل «المنبهات والتذكيرات» لمواقيتي.",
+                12, Ui.MUTED, Ui.body(this));
+        detail.setLineSpacing(Ui.dp(this, 3), 1f);
+        detail.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 6));
+        card.addView(detail);
+        Button allow = smallButton("اسمح بالتنبيه في وقته");
+        allow.setOnClickListener(v -> PrayerScheduler.askExact(this));
+        card.addView(allow);
+        card.setVisibility(View.GONE);
+        return card;
+    }
+
+    /** بيحدّث التحذير من حالة النظام الحقيقية (بعد ما المستخدم يرجع من شاشة السماح). */
+    private void refreshAlarmWarning() {
+        if (alarmWarning == null) return;
+        boolean show = PrayerScheduler.masterOn(this) && PrayerScheduler.needsExact(this);
+        alarmWarning.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     // -------------------------------------------------------------- فحص الأذان
@@ -1725,6 +1794,20 @@ public class MainActivity extends Activity {
                         openSystem(Settings.ACTION_SETTINGS);
                     }
                 }
+                break;
+            case AdhanCheck.FIX_FULLSCREEN:
+                try {
+                    Intent fs = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+                    fs.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(fs);
+                } catch (Exception e) {
+                    openSystem(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                }
+                break;
+            case AdhanCheck.FIX_OEM:
+                AdhanCheck.openAutostart(this);
+                Toast.makeText(this, "فعّل التشغيل التلقائي والبطارية لمواقيتي زي ما مكتوب فوق",
+                        Toast.LENGTH_LONG).show();
                 break;
             case AdhanCheck.FIX_VOLUME:
                 try {
@@ -2141,6 +2224,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (PrayerScheduler.masterOn(this)) PrayerScheduler.schedule(this);
         fillAdhanCheck();
+        refreshAlarmWarning();
         refreshTimes();
     }
 

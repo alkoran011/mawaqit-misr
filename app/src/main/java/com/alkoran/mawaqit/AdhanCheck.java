@@ -30,6 +30,8 @@ public final class AdhanCheck {
     public static final int FIX_VOLUME = 6;
     public static final int FIX_MASTER = 7;
     public static final int FIX_CHOOSE = 8;
+    public static final int FIX_FULLSCREEN = 9;
+    public static final int FIX_OEM = 10;
 
     public static final class Item {
         public final String label;
@@ -114,6 +116,27 @@ public final class AdhanCheck {
         out.add(new Item("البطارية مش موقفة التطبيق", battery,
                 battery ? "التطبيق مستثنى من تحسين البطارية" : "محتاج تستثنيه عشان التنبيه ما يتأخرش",
                 battery ? FIX_NONE : FIX_BATTERY, "اسمح"));
+
+        // أندرويد ١٤+: إذن «الشاشة الكاملة» بقى لازم يتسمح يدوي. لو مرفوض، الصوت بيشتغل
+        // لكن شاشة الأذان فوق القفل مش بتطلع.
+        if (Build.VERSION.SDK_INT >= 34 && nm != null) {
+            boolean full;
+            try {
+                full = nm.canUseFullScreenIntent();
+            } catch (Exception e) {
+                full = true;   // لو النظام مش بيرد، ما نزعجش المستخدم بسطر ناقص
+            }
+            out.add(new Item("شاشة الأذان فوق القفل", full,
+                    full ? "مسموحة" : "غير مسموحة — الصوت هيشتغل بس الشاشة مش هتطلع",
+                    full ? FIX_NONE : FIX_FULLSCREEN, "اسمح"));
+        }
+
+        // شركات الموبايلات بتمنع التطبيق من الشغل في الخلفية، والحل خطوات يدوية عندها
+        String maker = maker();
+        if (!maker.isEmpty()) {
+            out.add(new Item("تشغيل مواقيتي في الخلفية — " + maker, true,
+                    steps(maker), FIX_OEM, "افتح الإعدادات"));
+        }
 
         out.add(clockItem(ctx));
         out.add(lastAttempt(ctx));
@@ -229,5 +252,80 @@ public final class AdhanCheck {
         if (s.startsWith("android.resource://")) return "أذان مضمّن في التطبيق";
         if (s.contains("mawaqit")) return "ملف أذان محفوظ في التطبيق";
         return "نغمة من الجهاز";
+    }
+
+    /** اسم الشركة بالعربي، وبس للماركات اللي معروفة إنها بتقتل التطبيقات. */
+    static String maker() {
+        String m = ((Build.MANUFACTURER == null ? "" : Build.MANUFACTURER) + " "
+                + (Build.BRAND == null ? "" : Build.BRAND)).toLowerCase();
+        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) return "شاومي";
+        if (m.contains("oppo") || m.contains("realme")) return "أوبو";
+        if (m.contains("vivo") || m.contains("iqoo")) return "فيفو";
+        if (m.contains("huawei") || m.contains("honor")) return "هواوي";
+        if (m.contains("samsung")) return "سامسونج";
+        if (m.contains("oneplus")) return "ون بلس";
+        return "";
+    }
+
+    /** خطوات الجهاز اللي مع المستخدم، بلغته. */
+    static String steps(String maker) {
+        switch (maker) {
+            case "شاومي":
+                return "الإعدادات ← التطبيقات ← إدارة التطبيقات ← مواقيتي: فعّل «تشغيل تلقائي»، "
+                        + "وخلّي «توفير البطارية» على «بدون قيود».";
+            case "أوبو":
+                return "الإعدادات ← التطبيقات ← مواقيتي ← استخدام البطارية: اختار «السماح بالتشغيل "
+                        + "في الخلفية»، وفعّل «التشغيل التلقائي».";
+            case "فيفو":
+                return "الإعدادات ← التطبيقات ← مواقيتي ← التشغيل في الخلفية: فعّله، "
+                        + "وفي «i Manager» ← إدارة التشغيل التلقائي فعّل مواقيتي.";
+            case "هواوي":
+                return "الإعدادات ← التطبيقات ← مواقيتي ← استهلاك الطاقة: اختار «إدارة يدوي»، "
+                        + "وفعّل «تشغيل تلقائي» و«تشغيل في الخلفية».";
+            case "سامسونج":
+                return "الإعدادات ← العناية بالجهاز ← البطارية ← حدود استخدام الخلفية: "
+                        + "شيل مواقيتي من «التطبيقات النائمة»، وخليها «بدون قيود».";
+            case "ون بلس":
+                return "الإعدادات ← التطبيقات ← مواقيتي ← البطارية: اختار «بدون قيود»، "
+                        + "وفعّل «تشغيل تلقائي».";
+            default:
+                return "";
+        }
+    }
+
+    /**
+     * بيفتح شاشة التشغيل التلقائي عند الشركة لو موجودة، وإلا شاشة بيانات التطبيق
+     * (منها البطارية والأذونات). كل حاجة في try/catch لأن الشاشات دي مش مضمونة.
+     */
+    static void openAutostart(android.app.Activity a) {
+        String[][] known = {
+                {"شاومي", "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"},
+                {"أوبو", "com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                {"فيفو", "com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+                {"هواوي", "com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+        };
+        String maker = maker();
+        for (String[] row : known) {
+            if (!row[0].equals(maker)) continue;
+            try {
+                android.content.Intent i = new android.content.Intent();
+                i.setComponent(new android.content.ComponentName(row[1], row[2]));
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                a.startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            android.content.Intent i = new android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            i.setData(Uri.parse("package:" + a.getPackageName()));
+            a.startActivity(i);
+        } catch (Exception e) {
+            try {
+                a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));
+            } catch (Exception ignored) {
+            }
+        }
     }
 }

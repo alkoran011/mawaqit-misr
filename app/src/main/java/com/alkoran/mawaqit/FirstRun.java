@@ -77,6 +77,36 @@ public final class FirstRun {
                 .show();
     }
 
+    /** سؤال إذن «التنبيه في وقته بالظبط»: مرة واحدة في أول تشغيل، وبيتفلتر لو الإذن ممنوح. */
+    public static final String KEY_EXACT_ASKED = "exact_asked";
+
+    public static boolean exactAsked(Context c) {
+        return PrayerScheduler.prefs(c).getBoolean(KEY_EXACT_ASKED, false);
+    }
+
+    static void markExactAsked(Context c) {
+        PrayerScheduler.prefs(c).edit().putBoolean(KEY_EXACT_ASKED, true).apply();
+    }
+
+    /**
+     * من أندرويد ١٤ إذن المنبهات الدقيقة مرفوض افتراضيًا، ولو المستخدم ما سمحش
+     * التنبيه ممكن يتأخر دقايق أو أكتر. بنسأله مرة واحدة وبنشرح ليه بالعربي.
+     */
+    public static void askExactAlarmIfFirstRun(final Activity a) {
+        if (a.isFinishing() || exactAsked(a)) return;
+        if (!PrayerScheduler.needsExact(a)) return;
+        markExactAsked(a);
+        new AlertDialog.Builder(a)
+                .setTitle("عشان الأذان يضرب في وقته")
+                .setMessage("أندرويد بيرفض افتراضيًا إن التطبيق يضبط تنبيه في الدقيقة بالظبط، "
+                        + "ولما يرفض بيأخر التنبيه دقايق — وأحيانًا أكتر — عشان يوفّر بطارية.\n\n"
+                        + "دوس «اسمح» وهتلاقي شاشة فيها «المنبهات والتذكيرات» فعّلها لمواقيتي.\n"
+                        + "من غيرها الأذان هييجي، بس مش مضمون في وقته.")
+                .setPositiveButton("اسمح", (d, w) -> PrayerScheduler.askExact(a))
+                .setNegativeButton("بعدين", null)
+                .show();
+    }
+
     /** شاشة أول تشغيل: أذان التطبيق / نغمة الجهاز / بدون صوت. */
     public static void showSoundChoiceIfFirstRun(final Activity a) {
         if (asked(a) || a.isFinishing()) return;

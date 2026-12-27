@@ -1,5 +1,6 @@
 package com.alkoran.mawaqit;
 
+import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -12,6 +13,7 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.widget.RemoteViews;
 
 import java.util.Calendar;
@@ -414,6 +416,38 @@ public final class PrayerScheduler {
         }
     }
 
+    // ---------------------------------------------- إذن «التنبيه في وقته المضبوط»
+
+    /**
+     * هل النظام بيسمح بمنبهات دقيقة؟ من أندرويد ١٢ الإذن ده ممكن يبقى مرفوض،
+     * ومن أندرويد ١٤ هو مرفوض افتراضيًا لأي تطبيق targetSdk 33+.
+     */
+    public static boolean exactAllowed(Context ctx) {
+        if (Build.VERSION.SDK_INT < 31) return true;
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
+    /** محتاج المستخدم يسمح بالمنبهات الدقيقة. */
+    public static boolean needsExact(Context ctx) {
+        return Build.VERSION.SDK_INT >= 31 && !exactAllowed(ctx);
+    }
+
+    /** بيفتح شاشة النظام اللي فيها السماح. */
+    public static void askExact(Activity a) {
+        if (Build.VERSION.SDK_INT < 31) return;
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+            i.setData(android.net.Uri.parse("package:" + a.getPackageName()));
+            a.startActivity(i);
+        } catch (Exception e) {
+            try {
+                a.startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
     /** كود الحارس اليومي، بعيد عن أكواد الصلوات (0..29) والتذكيرات (100..129). */
     public static final int WATCHDOG_CODE = 900;
     /** كل ٦ ساعات: أقصر من نافذة الـ٣ أيام بكتير، وخفيف على النظام. */
@@ -551,10 +585,18 @@ public final class PrayerScheduler {
             long when = startMs + Math.round(t[i] * 60000.0);
             if (when > now) return new long[]{i, when};
         }
-        // بعد العشاء: الفجر بتاع بكرة
-        double[] tomorrow = timesFor(ctx, now + 86400000L);
+        // بعد العشاء: الفجر بتاع بكرة. بنمشي على اليوم اللي بعده بالتقويم مش +٢٤ ساعة،
+        // عشان ليلة تغيير التوقيت الصيفي اليوم بيبقى ٢٣ أو ٢٥ ساعة.
+        Calendar tomorrow = Calendar.getInstance();
+        tomorrow.add(Calendar.DAY_OF_MONTH, 1);
+        tomorrow.set(Calendar.HOUR_OF_DAY, 0);
+        tomorrow.set(Calendar.MINUTE, 0);
+        tomorrow.set(Calendar.SECOND, 0);
+        tomorrow.set(Calendar.MILLISECOND, 0);
+        long tomorrowStart = tomorrow.getTimeInMillis();
+        double[] t2 = timesFor(ctx, tomorrowStart);
         return new long[]{PrayerCalc.FAJR,
-                startMs + 86400000L + Math.round(tomorrow[PrayerCalc.FAJR] * 60000.0)};
+                tomorrowStart + Math.round(t2[PrayerCalc.FAJR] * 60000.0)};
     }
 
     /**
