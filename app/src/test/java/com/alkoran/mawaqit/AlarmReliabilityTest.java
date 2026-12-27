@@ -68,10 +68,27 @@ public class AlarmReliabilityTest {
             want.add(Calendar.DAY_OF_MONTH, 1);
             assertEquals("تاريخ بكرة غلط عند " + from.getTime(),
                     want.get(Calendar.DAY_OF_MONTH), got.get(Calendar.DAY_OF_MONTH));
-            assertEquals(0, got.get(Calendar.HOUR_OF_DAY));
+            // في يوم بداية التوقيت الصيفي منتصف الليل مش موجود (٢٣:٥٩ ← ٠١:٠٠)،
+            // فالمسموح إن أول لحظة في اليوم تبقى ٠٠:٠٠ أو ٠١:٠٠، والمهم التاريخ نفسه
+            assertTrue("أول لحظة في اليوم غلط: " + got.get(Calendar.HOUR_OF_DAY),
+                    got.get(Calendar.HOUR_OF_DAY) <= 1);
             assertEquals(0, got.get(Calendar.MINUTE));
             from.add(Calendar.DAY_OF_MONTH, 1);
         }
+    }
+
+    @Test
+    public void prayerTimesKeepTheirWallClockOnTheDaylightSavingChangeDay() {
+        TimeZone cairo = TimeZone.getTimeZone("Africa/Cairo");
+        // آخر جمعة في أبريل: اليوم اللي الساعة بتنط فيه من ٢٣:٥٩ لـ٠١:٠٠
+        Calendar day = Calendar.getInstance(cairo);
+        day.set(2026, Calendar.APRIL, 24, 12, 0, 0);
+        long ms = PrayerScheduler.at(day, 4 * 60 + 12);   // ٤:١٢ صباحًا
+        Calendar got = Calendar.getInstance(cairo);
+        got.setTimeInMillis(ms);
+        assertEquals("الساعة اتزحزحت مع التوقيت الصيفي",
+                4, got.get(Calendar.HOUR_OF_DAY));
+        assertEquals(12, got.get(Calendar.MINUTE));
     }
 
     // ---------------------------------------------------------- إذن التنبيه الدقيق

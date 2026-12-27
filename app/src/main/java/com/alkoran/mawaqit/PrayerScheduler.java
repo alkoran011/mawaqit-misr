@@ -369,6 +369,25 @@ public final class PrayerScheduler {
     }
 
     /** Cancel and re-create the alarms for the next days, for the prayers that are switched on. */
+    /**
+     * لحظة وقت الصلاة في يوم معيّن، على ساعة اليوم نفسه.
+     *
+     * ليه مش «منتصف الليل + الدقايق»؟ لأن في يوم بداية التوقيت الصيفي (مصر: آخر جمعة في
+     * أبريل) الساعة ٢٣:٥٩ بتنط لـ٠١:٠٠، يعني منتصف الليل مش موجود أصلاً، وأي جمع دقايق على
+     * «منتصف ليل» اتقرّب لـ٠١:٠٠ بيطلّع كل مواقيت اليوم متأخرة ساعة.
+     */
+    static long at(Calendar day, double minutesAfterMidnight) {
+        Calendar c = Calendar.getInstance(day.getTimeZone());
+        c.clear();
+        c.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
+        int total = (int) Math.round(minutesAfterMidnight);
+        c.set(Calendar.HOUR_OF_DAY, total / 60);
+        c.set(Calendar.MINUTE, total % 60);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
     public static void schedule(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -387,26 +406,18 @@ public final class PrayerScheduler {
         Calendar day = Calendar.getInstance();
         for (int d = 0; d < DAYS_AHEAD; d++) {
             double[] t = timesFor(ctx, day.getTimeInMillis());
-            Calendar start = Calendar.getInstance();
-            start.setTimeInMillis(day.getTimeInMillis());
-            start.set(Calendar.HOUR_OF_DAY, 0);
-            start.set(Calendar.MINUTE, 0);
-            start.set(Calendar.SECOND, 0);
-            start.set(Calendar.MILLISECOND, 0);
-            long startMs = start.getTimeInMillis();
-
             for (int i = 0; i < 6; i++) {
                 // الشروق مش صلاة، بس المستخدم ممكن يفعّل تنبيه بيه (افتراضيًا مقفول)
                 if (!prayerOn(ctx, i)) continue;
 
-                long at = startMs + Math.round(t[i] * 60000.0);
-                if (at > now + 5000) {
-                    arm(ctx, am, exact, at, CODE_PRAYER + d * 10 + i, i, false, 0);
+                long when = at(day, t[i]);
+                if (when > now + 5000) {
+                    arm(ctx, am, exact, when, CODE_PRAYER + d * 10 + i, i, false, 0);
                 }
 
                 int pre = preMinutes(ctx, i);
                 if (pre > 0) {
-                    long preAt = at - pre * 60000L;
+                    long preAt = when - pre * 60000L;
                     if (preAt > now + 5000) {
                         arm(ctx, am, exact, preAt, CODE_PRE + d * 10 + i, i, true, pre);
                     }
@@ -574,15 +585,10 @@ public final class PrayerScheduler {
     public static long[] nextPrayer(Context ctx) {
         long now = System.currentTimeMillis();
         double[] t = timesFor(ctx, now);
-        Calendar start = Calendar.getInstance();
-        start.set(Calendar.HOUR_OF_DAY, 0);
-        start.set(Calendar.MINUTE, 0);
-        start.set(Calendar.SECOND, 0);
-        start.set(Calendar.MILLISECOND, 0);
-        long startMs = start.getTimeInMillis();
+        Calendar today = Calendar.getInstance();
         for (int i = 0; i < 6; i++) {
             if (i == PrayerCalc.SUNRISE) continue;
-            long when = startMs + Math.round(t[i] * 60000.0);
+            long when = at(today, t[i]);
             if (when > now) return new long[]{i, when};
         }
         // بعد العشاء: الفجر بتاع بكرة. بنمشي على اليوم اللي بعده بالتقويم مش +٢٤ ساعة،
@@ -593,10 +599,8 @@ public final class PrayerScheduler {
         tomorrow.set(Calendar.MINUTE, 0);
         tomorrow.set(Calendar.SECOND, 0);
         tomorrow.set(Calendar.MILLISECOND, 0);
-        long tomorrowStart = tomorrow.getTimeInMillis();
-        double[] t2 = timesFor(ctx, tomorrowStart);
-        return new long[]{PrayerCalc.FAJR,
-                tomorrowStart + Math.round(t2[PrayerCalc.FAJR] * 60000.0)};
+        double[] t2 = timesFor(ctx, tomorrow.getTimeInMillis());
+        return new long[]{PrayerCalc.FAJR, at(tomorrow, t2[PrayerCalc.FAJR])};
     }
 
     /**
@@ -731,17 +735,12 @@ public final class PrayerScheduler {
     /** Posts a sample notification for the next prayer, so the user can hear the chosen sound. */
     public static void showTest(Context ctx) {
         double[] t = timesFor(ctx, System.currentTimeMillis());
-        Calendar start = Calendar.getInstance();
-        start.set(Calendar.HOUR_OF_DAY, 0);
-        start.set(Calendar.MINUTE, 0);
-        start.set(Calendar.SECOND, 0);
-        start.set(Calendar.MILLISECOND, 0);
-        long startMs = start.getTimeInMillis();
+        Calendar today = Calendar.getInstance();
         long now = System.currentTimeMillis();
         int next = PrayerCalc.FAJR;
         for (int i = 0; i < 6; i++) {
             if (i == PrayerCalc.SUNRISE) continue;
-            if (startMs + Math.round(t[i] * 60000.0) > now) { next = i; break; }
+            if (at(today, t[i]) > now) { next = i; break; }
         }
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
