@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        UsagePing.onOpen(this);
         Ui.applySaved(this);
         setTheme(Ui.dark ? R.style.AppTheme : R.style.AppTheme_Light);
         applySystemBars();
@@ -150,7 +151,6 @@ public class MainActivity extends Activity {
         FirstRun.showSoundChoiceIfFirstRun(this);
         FirstRun.askNotificationsIfFirstRun(this);
         FirstRun.askExactAlarmIfFirstRun(this);
-        UsagePing.onOpen(this);
         UpdateCheck.refresh(this, updateBar);
     }
 
