@@ -1,0 +1,61 @@
+name: إضافة لينك المواقيت
+# مرة واحدة: يضيف سطر لينك لصفحة المواقيت في docs/index.html، ويتحقق، ويكوميت.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  addlink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: إضافة السطر مع حماية
+        run: |
+          python3 - <<'PY'
+          import sys
+          p = 'docs/index.html'
+          raw = open(p, encoding='utf-8').read()
+          link = '  <p><a href="https://alkoran011.github.io/prayer-times/">مواقيت الصلاة لكل مدينة مصرية</a></p>\n'
+          if link in raw:
+              print('SKIP: السطر موجود بالفعل')
+              open('/tmp/changed','w').write('0')
+              sys.exit(0)
+          anchor = '  <p class="sub2">لأي حد بيصلي — في مصر وغيرها — من غير إعلانات مزعجة ومن غير اشتراك، وبتشتغل من غير إنترنت بعد أول فتحة.</p>\n'
+          if anchor not in raw:
+              print('FAIL: مكان الإدراج مش موجود')
+              sys.exit(1)
+          new = raw.replace(anchor, anchor + link, 1)
+          d = len(new) - len(raw)
+          print('size diff:', d)
+          if not (96 <= d <= 120):
+              print('FAIL: الفرق بره المدى المسموح')
+              sys.exit(1)
+          if new.count('<h1>مواقيتي</h1>') != raw.count('<h1>مواقيتي</h1>'):
+              print('FAIL: حاجة اتغيرت غير المتوقع')
+              sys.exit(1)
+          open(p, 'w', encoding='utf-8').write(new)
+          open('/tmp/changed','w').write('1')
+          print('OK: اتضاف')
+          PY
+
+      - name: كوميت
+        run: |
+          if [ "$(cat /tmp/changed)" != "1" ]; then echo "مفيش تغيير — مفيش كوميت"; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "لينك لصفحة مواقيت المدن في صفحة التطبيق"
+          git push
+
+      - name: تحقق من الملف المرفوع
+        run: |
+          sleep 10
+          code=$(curl -s -o /tmp/idx.html -w "%{http_code}" https://raw.githubusercontent.com/alkoran011/mawaqit-misr/main/docs/index.html)
+          echo "raw status=$code"
+          [ "$code" = "200" ] || { echo "FAIL: الملف مش 200"; exit 1; }
+          grep -q "prayer-times/" /tmp/idx.html || { echo "FAIL: اللينك مش في الملف"; exit 1; }
+          grep -q "<h1>مواقيتي</h1>" /tmp/idx.html || { echo "FAIL: العنوان مش موجود"; exit 1; }
+          echo "OK: الملف فيه اللينك والعنوان سليم"
